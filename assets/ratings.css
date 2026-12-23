@@ -106,3 +106,6 @@
 /* Badge frame: the circle, ring and shadow live on the wrapper so per-badge zoom (assets/badgecrop.js) stays inside it */
 #rateDeck .card .ph .artw{width:clamp(130px,52%,200px);aspect-ratio:1/1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 6px #fff,0 6px 18px rgba(0,0,0,.12);background:#fff;display:block;pointer-events:none;isolation:isolate}
 #rateDeck .card .ph .artw img.art{width:100%;height:100%;max-height:none;box-shadow:none;border-radius:0;display:block;transform-origin:50% 50%}
+
+/* OK icon same size as thumbs */
+#rateDeck .acts .s{font-size:26px;line-height:1;font-family:inherit}

@@ -4,25 +4,28 @@ const M=()=>window.MK, $=s=>document.querySelector(s);
 const RT={love:['❤️','Loved',4],rec:['👍','Liked',3],neutral:['🆗','Okay',2],no:['👎','Not for me',1]};
 const hsh=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
 const WHC=()=>{ if(!WHC.s) WHC.s=new Set((window.WHC||[]).map(r=>r[0])); return WHC.s; };
-function typeOf(c,n){ const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(P.site||[]).includes(n)) return 'site'; return 'nature'; }
-const TL={country:'Country',city:'City',site:'UNESCO site',nature:'Nature'}, TI={country:'🌍',city:'🏙️',site:'🏛️',nature:'🌲'};
+function typeOf(c,n){ if(M().isTerr&&M().isTerr(c,n)) return 'territory'; const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(P.site||[]).includes(n)) return 'site'; return 'nature'; }
+const TL={territory:'Territory',country:'Country',city:'City',site:'UNESCO site',nature:'Nature'}, TI={territory:'🏝️',country:'🌍',city:'🏙️',site:'🏛️',nature:'🌲'};
 // fictional swipe ratings derived from each friend's real demo trips
 function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
   m.S.trips.filter(t=>t.user===uid).forEach(t=>{ if(!seen.has(t.country)){ seen.add(t.country); out.push({c:t.country,n:null,t:'country'}); }
     (t.places||[]).forEach(n=>{ const k=t.country+'|'+n; if(seen.has(k)) return; seen.add(k); out.push({c:t.country,n,t:typeOf(t.country,n)}); }); });
   out.forEach(x=>{ let r=hsh(uid+(x.n||x.c)); if(uid===M().ME&&x.t==='nature') r=.55+r*.45; x.v=r<.38?'love':r<.72?'rec':r<.9?'neutral':'no'; x.sc=RT[x.v][2]+hsh(x.c+(x.n||'')+uid); });
-  ['country','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
+  ['country','territory','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
+  if(uid===M().ME&&window.AtlasRate&&AtlasRate.all){ const C=window.ATLAS_CANON, cf=(c,n)=>C?C.of(c,n):n, have=new Set(out.filter(x=>x.n).map(x=>x.c+'|'+cf(x.c,x.n)));
+    // every real rating (parks, extras, places off any trip) shows too, once per linked place
+    Object.keys(AtlasRate.all()).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(!c||!n||have.has(c+'|'+cf(c,n))) return; have.add(c+'|'+cf(c,n)); out.push({c,n,t:typeOf(c,n),v:'rec',sc:0}); }); }
   if(uid===M().ME&&window.AtlasRate) out.forEach(x=>{ const v=x.n&&AtlasRate.get(x.c,x.n); if(v&&RT[v]){ x.v=v; x.sc=RT[v][2]+hsh(x.c+x.n+uid); } });
-  ['country','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
+  ['country','territory','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
   return out; }
 const RC={}; const ratingsC=uid=>uid===M().ME?ratingsOf(uid):(RC[uid]||(RC[uid]=ratingsOf(uid)));
 const friends=()=>M().S.users.filter(u=>u.id!==M().ME);
 const nm=x=>x.n||M().cname(x.c);
-const ofLbl=(x)=>`#${x.rank} of ${x.of} ${x.t==='country'?'countries':x.t==='city'?'cities':x.t==='site'?'UNESCO sites':'nature spots'}`;
+const ofLbl=(x)=>`#${x.rank} of ${x.of} ${x.t==='country'?'countries':x.t==='city'?'cities':x.t==='site'?'UNESCO sites':x.t==='territory'?'territories':'nature spots'}`;
 const av=(u,sz)=>`<span class="av" style="background:${M().avBg(u)}${sz?`;width:${sz}px;height:${sz}px`:''}">${M().avIn(u)}</span>`;
 const stack=us=>`<span class="mkstack">${us.slice(0,4).map(u=>av(u)).join('')}</span>`;
 const grpPill=()=>{ const m=M(); return `<button type="button" class="gpill"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${m.esc(m.curG().name)}</span><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`; };
-const art=(x,big)=>{ const m=M(), src=x.n?m.art(x.c,x.n):(m.banner(x.c)||''); return `<span class="mkart mkbadge${big?' big':''}">${src?`<img class="mkbimg${x.n?"":" mkban"}" src="${src}" alt="">`:m.circFlag(x.c)}<i class="mkfl">${m.circFlag(x.c)}</i></span>`; };
+const art=(x,big)=>{ const m=M(), src=x.n?m.art(x.c,x.n):(m.banner(x.c)||''); return `<span class="mkart mkbadge${big?' big':''}">${src?`<img class="mkbimg${x.n?"":" mkban"}" src="${src}" alt="">`:m.circFlag(x.c)}<i class="mkfl">${m.placeFlag?m.placeFlag(x.c,x.n):m.circFlag(x.c)}</i></span>`; };
 const atlasTog=fy=>`<div class="mktog"><a${fy?'':' class="on"'} href="#/passport">Explored</a><a${fy?' class="on"':''} href="#/foryou">For you</a></div>`;
 const subl=x=>{ const m=M(); return x.t==='country'?'<span class="mkcn">Country</span>':`<span class="mkcn">${m.esc(m.cname(x.c))}</span> · ${TL[x.t]}`; };
 const MATCHTIP='Match is the average of how friends in this group rated this place, with each friend weighted by how similarly they rated places you have both visited. Friends whose taste matches yours count more.';
@@ -125,7 +128,7 @@ function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[];
   const rated=rows.filter(r=>r.x).sort((a,b)=>b.x.sc-a.x.sc), not=rows.filter(r=>!r.x), cnt=k=>rated.filter(r=>r.x.v===k).length, avg=rated.length?rated.reduce((a,r)=>a+RT[r.x.v][2],0)/rated.length:0;
   const been=u=>!!(m.hasUser&&m.hasUser(c,n,u.id)), notR=not.filter(r=>n?been(r.u):(m.S.trips||[]).some(x=>x.user===r.u.id&&x.country===c)), notB=not.filter(r=>!notR.includes(r)), pillU=r=>`<a class="mkpill" href="#/friend/${r.u.id}">${av(r.u)}<b>${r.u.id===M().ME?'You':m.esc(m.dn(r.u))}</b></a>`;
   const P=(window.PLACES||{})[c]||{}, opts=[['','🌍 '+m.cname(c)],...(P.city||[]).slice(0,10).map(x=>[x,'🏙️ '+x]),...(P.site||[]).map(x=>[x,'🏛️ '+x])];
-  m.openSheet(`<div class="row mehead">${art({c,n},1)}<div style="flex:1;min-width:0"><h2 style="margin:0">${m.esc(n||m.cname(c))}</h2><div class="sub">${n?`<span class="mkcn">${m.esc(m.cname(c))}</span>`:subl({c,n,t})}</div></div><button type="button" class="mkwish mkwishsm${isWished(c,n)?' on':''}" data-c="${c}" data-n="${m.esc(n||'')}" aria-label="${isWished(c,n)?'On wish list':'Add to wish list'}">${isWished(c,n)?'★':'☆'}</button></div>
+  m.openSheet(`<div class="row mehead">${art({c,n},1)}<div style="flex:1;min-width:0"><h2 style="margin:0">${m.esc(n||m.cname(c))}</h2><div class="sub">${n?`<span class="mkcn">${m.esc(m.cname(c))}</span>${t==='territory'?' · Territory':''}`:subl({c,n,t})}</div></div><button type="button" class="mkwish mkwishsm${isWished(c,n)?' on':''}" data-c="${c}" data-n="${m.esc(n||'')}" aria-label="${isWished(c,n)?'On wish list':'Add to wish list'}">${isWished(c,n)?'★':'☆'}</button></div>
    <select class="mkplace" aria-label="Place"${n?' hidden style="display:none"':''}>${opts.map(([v,l])=>`<option value="${m.esc(v)}"${(n||'')===v?' selected':''}>${m.esc(l)}</option>`).join('')}</select>
    <h3 class="lbgh lbtop">${grpPill()}</h3>
    <div class="card mkverdict"><div class="mkvh"><b>Ratings</b><span>${rated.length} of ${rows.length} rated</span></div>

@@ -3,7 +3,7 @@
 const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co','sb_publishable_Wr83wupk9MrKXt2MuCIUPg_wg3GkTXy');
 window.ATLAS_SB=SB;
 const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !/^atlas\.(rl|rateAsked)$/.test(k);
-const APPS=['app.js?v=20261223211111','assets/social.js?v=20261223211111','assets/dropdown.js?v=20261223211111'];
+const APPS=['app.js?v=20261223211851','assets/social.js?v=20261223211851','assets/dropdown.js?v=20261223211851'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
 const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=localStorage.getItem(k); } return o; };
@@ -15,12 +15,19 @@ async function push(){ if(!uid) return; const st=snapshot(); if(!st['passport.v2
   const ids=mine.map(t=>t.id);
   if(mine.length) await SB.from('trips').upsert(mine);
   const del=SB.from('trips').delete().eq('user_id',uid); await (ids.length?del.not('id','in','('+ids.map(i=>'"'+i+'"').join(',')+')'):del);
-  const err=r1.error||r2.error; window.ATLAS_LAST_SYNC=err?('error: '+err.message):new Date().toISOString(); }
-const queue=()=>{ if(!uid||!ready) return; clearTimeout(timer); timer=setTimeout(push,1200); };
+  const err=r1.error||r2.error; if(!r1.error) _rm.call(localStorage,'atlasDirty'); window.ATLAS_LAST_SYNC=err?('error: '+err.message):new Date().toISOString(); }
+const SBURL='https://zmisajxjslnntptvtlqz.supabase.co', SBKEY='sb_publishable_Wr83wupk9MrKXt2MuCIUPg_wg3GkTXy'; let tok=null;
+SB.auth.onAuthStateChange((e,s)=>{ tok=s&&s.access_token||null; });
+// synchronous flush for pagehide / version reload: keepalive fetch survives unload
+function flush(){ if(!uid||!tok) return; const st=snapshot(); if(!st['passport.v2']) return;
+  try{ fetch(SBURL+'/rest/v1/app_state?on_conflict=user_id',{method:'POST',keepalive:true,headers:{'apikey':SBKEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,state:st,updated_at:new Date().toISOString()})}).catch(()=>{}); }catch(e){} }
+window.ATLAS_FLUSH=()=>{ if(timer){ clearTimeout(timer); timer=null; flush(); } };
+const queue=()=>{ if(!uid||!ready) return; _set.call(localStorage,'atlasDirty',String(Date.now())); clearTimeout(timer); timer=setTimeout(push,1200); };
 const _set=localStorage.setItem.bind(localStorage), _rm=localStorage.removeItem.bind(localStorage);
 Storage.prototype.setItem=function(k,v){ _set.call(this,k,v); if(this===localStorage&&SYNC(k)) queue(); };
 Storage.prototype.removeItem=function(k){ _rm.call(this,k); if(this===localStorage&&SYNC(k)) queue(); };
-addEventListener('pagehide',()=>{ if(timer){ clearTimeout(timer); push(); } });
+addEventListener('pagehide',()=>window.ATLAS_FLUSH());
+addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') window.ATLAS_FLUSH(); });
 function clearLocal(){ Object.keys(snapshot()).forEach(k=>_rm(k)); }
 // account chip + sign-in sheet
 const css=document.createElement('style'); css.textContent='#menu .acctpill{border-radius:999px;box-shadow:none;background:var(--cream2,#f4ecdf)}#menu .acctpill .mic{background:#fff;border-radius:50%}#menu .acctmail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#menu .mitem.acct{cursor:pointer}#cloudDlg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}#cloudDlg form{background:#fff;color:#111;border-radius:16px;padding:20px;width:min(340px,90vw);font:14px system-ui;display:grid;gap:10px}#cloudDlg input{padding:10px;border:1px solid #ccc;border-radius:10px;font-size:16px}#cloudDlg button{padding:10px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:600}#cloudDlg .alt{background:#eee;color:#111}#cloudMsg{min-height:1em;font-size:12px;color:#a00}';
@@ -49,7 +56,8 @@ function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; 
   f.onsubmit=e=>{ e.preventDefault(); go(f.querySelector('button[type=submit]').dataset.m); }; f.querySelectorAll('button[type=button]').forEach(b=>b.onclick=()=>go(b.dataset.m)); }
 (async()=>{ let email=null;
   try{ const {data:{session}}=await SB.auth.getSession();
-    if(session){ uid=session.user.id; email=session.user.email; const {data,error}=await SB.from('app_state').select('state').eq('user_id',uid).maybeSingle();
-      if(!error){ if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>_set(k,v)); } ready=true; if(!data) queue(); } } }catch(e){ console.warn('cloud',e); }
+    if(session){ uid=session.user.id; email=session.user.email; tok=session.access_token; const {data,error}=await SB.from('app_state').select('state,updated_at').eq('user_id',uid).maybeSingle();
+      const dirty=+localStorage.getItem('atlasDirty')||0, localNewer=dirty&&data&&localStorage.getItem('passport.v2')&&dirty>Date.parse(data.updated_at||0);
+      if(!error){ if(localNewer){ ready=true; queue(); } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>_set(k,v)); } ready=true; if(!data) queue(); } } }catch(e){ console.warn('cloud',e); }
   const start=()=>{ chip(email); boot(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
 })();

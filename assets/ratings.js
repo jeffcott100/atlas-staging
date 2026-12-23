@@ -2,7 +2,14 @@
 (function(){
 const RK='atlas.ratings';
 const load=()=>{ try{ return JSON.parse(localStorage.getItem(RK))||{}; }catch(e){ return {}; } };
-const store=(code,n,v)=>{ const d=load(), k=code+'|'+n; v?d[k]=v:delete d[k]; localStorage.setItem(RK,JSON.stringify(d)); };
+const CN=()=>window.ATLAS_CANON, cof=(c,n)=>CN()?CN().of(c,n):n, grp=(c,n)=>CN()?CN().group(c,n):[n];
+// A linked place (park + UNESCO site, curated + official name) keeps ONE rating under its canonical key.
+const store=(code,n,v)=>{ const d=load(), k=code+'|'+cof(code,n); grp(code,n).forEach(a=>{ if(code+'|'+a!==k) delete d[code+'|'+a]; }); if(v){ delete d[k]; d[k]=v; } else delete d[k]; localStorage.setItem(RK,JSON.stringify(d)); };
+const getR=(code,n)=>{ const d=load(); const v=d[code+'|'+cof(code,n)]; if(v) return norm(v); const g=grp(code,n); for(let i=g.length-1;i>=0;i--){ const x=d[code+'|'+g[i]]; if(x) return norm(x); } return null; };
+// One-time merge of duplicate keys already stored: the latest-written (last in insertion order) wins; the original object is backed up, nothing is lost.
+function migrate(){ if(!CN()) return 0; const d=load(), out={}, ks=Object.keys(d); let moved=0;
+  ks.forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1), ck=c+'|'+cof(c,n); if(ck!==k) moved++; if(ck in out){ moved++; delete out[ck]; } out[ck]=d[k]; });
+  if(!moved) return 0; if(!localStorage.getItem('atlas.ratingsBak')) localStorage.setItem('atlas.ratingsBak',JSON.stringify(d)); localStorage.setItem(RK,JSON.stringify(out)); return moved; }
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GR={Territory:['#7fd0c8','#e2f4f1'],City:['#7fb7d6','#dcecf3'],UNESCO:['#b9a6d6','#eeeaf3'],Nature:['#8fc9a0','#e3f3e6']};
 const ICO={'love':'❤️','rec':'👍','no':'👎','neutral':'🆗'}, LBL={love:'Loved',rec:'Liked',neutral:'Okay',no:'Not for me'};
@@ -18,7 +25,7 @@ const flagSrc=code=>{ const a=iso2(code); return a?'assets/flags-circle/'+a+'.sv
 // Build cards: trip places (cities / UNESCO / nature) + parks & natural sites ticked with the trip.
 function cropSt(src){ const m=String(src||'').match(/assets\/(.+)$/), c=m&&(window.BADGECROP||{})[m[1]]; return c?` style="transform:translate(${c[1]}%,${c[2]}%) scale(${c[0]})"`:''; }
 function items(code,places,extras,out=[],seen=new Set()){
-  const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+n)) return; seen.add(code+'|'+n); out.push({c:code,n,grp,kind,art:artOf(code,n,grp),sym:H.sym?H.sym(grp,code,n):''}); };
+  const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+cof(code,n))) return; seen.add(code+'|'+cof(code,n)); out.push({c:code,n,grp,kind,art:artOf(code,n,grp),sym:H.sym?H.sym(grp,code,n):''}); };
   (places||[]).forEach(n=>{ const t=typeOf(code,n), w=whcIco(n);
     if(H.isTerr&&H.isTerr(code,n)) add(n,'Territory','🏝️ Territory');
     else if(t==='City') add(n,'City','🏙️ City');
@@ -30,7 +37,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const CS=[...new Set(P.map(p=>p.c))], code=CS[0], MC=CS.length>1;
   const PM=o.mode==='place', N=P.length, cn=MC?CS.length+' countries':cname(code), fl=MC?'':flagSrc(code), d=new Date(String(o.start||'').length>=7?String(o.start).slice(0,10)+'T12:00':Date.now()), dt=isNaN(d)?new Date():d;
   const mon=dt.toLocaleDateString('en-US',{month:'long',year:'numeric'}), short=dt.toLocaleDateString('en-US',{month:'short',year:'numeric'});
-  const R0=load(), R=P.map(p=>norm(R0[p.c+'|'+p.n])||'neutral'); let i=0;
+  const R0=load(), R=P.map(p=>getR(p.c,p.n)||'neutral'); let i=0;
   const me=H.me, mc=H.countries||0, mp=H.nplaces||0;
   const ak=localStorage.getItem('atlas.avatar');
   const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tf" src="${fl}" alt="">`:''}<div><b>${E(cn)} · ${N} place${N===1?'':'s'}</b>${MC?'':E(mon)}</div></div>`;
@@ -55,7 +62,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const close=()=>{ root.remove(); document.removeEventListener('keydown',key); if(o.onClose) setTimeout(o.onClose,50); };
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
-  function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=flagSrc(p.c), cn=cname(p.c);
+  function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=(H.terrFlag&&H.terrFlag(p.c,p.n))||flagSrc(p.c), cn=cname(p.c);
     c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><span class="artw"><img class="art" src="${E(p.art||p.sym)}" alt=""${cropSt(p.art)}></span></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
     return c; }
   function render(){ deck.innerHTML=''; $('.prog').textContent=Math.min(i+1,N)+'/'+N; $('.bar i').style.width=(i/N*100)+'%';
@@ -80,5 +87,5 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
     if(v==='tutok'){ const t=$('.tut'); if(t.querySelector('input').checked) localStorage.setItem('atlas.rateTutOff','1'); t.remove(); return; } if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
   render(); }
-window.AtlasRate={open, LBL, ICO, get:(code,n)=>norm(load()[code+'|'+n])||null};
+window.AtlasRate={open, LBL, ICO, get:getR, migrate, all:()=>{ const d=load(), o={}; Object.keys(d).forEach(k=>{ const v=norm(d[k]); if(v) o[k]=v; }); return o; }};
 })();
