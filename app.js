@@ -1391,8 +1391,8 @@ function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALL
   const theme=c=>document.documentElement.style.setProperty('--jeff', LT(c));
   if(step==='color'){
     openSheet(`<div class="pkstep">Step 1 of 4</div><h2>Welcome to Atlas! Pick your color</h2><div class="sub">It colors your map and the app. Change it anytime in Profile.</div>
-     <div class="swatches onbsw2">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>
-     <button class="btn" id="onbNext">Next</button>`,'full');
+     <div class="swatches onbsw2">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}></button>`; }).join('')}</div>
+     <button class="btn" id="onbNext">Next</button>`,'full onb1');
     body.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; theme(b.dataset.c); save(); body.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); });
     $('#onbNext').onclick=()=>{ location.hash='#/start/avatar'; }; return; }
   const cur=localStorage.getItem('atlas.avatar')||'';
