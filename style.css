@@ -1386,3 +1386,19 @@ body.sheetroot #sheetBack{display:none!important}
   .mehead .mebtns .sharesm .ico{width:13px;height:13px}
 }
 .sheet.onb1 #sheetBack{display:none!important}
+/* map friend filter: one scrolling row on mobile */
+@media (max-width:599px){
+  #legend{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;left:0;right:0;padding:4px 14px;scroll-padding:0 14px;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}
+  #legend::-webkit-scrollbar{display:none}
+  #legend .pchip{flex:none;white-space:nowrap}
+  #legend::after{content:'';flex:none;width:14px}
+}
+/* country stats popout: ranking-card style */
+.rbars{gap:6px;padding:8px 10px 10px}
+.rb{grid-template-columns:24px minmax(0,1fr) 44px 38px;column-gap:8px;font:800 12.5px Nunito,sans-serif;background:var(--bg,#faf6ef);border-radius:12px;padding:4px 8px 4px 4px}
+.rb .rav{width:24px;height:24px;border-radius:8px;font-size:11px}
+.rb .tr{height:5px;background:#0000000f}
+.rb.top{font-size:12.5px}.rb.top .tr{height:5px}
+.rb b{font-variant-numeric:tabular-nums;text-align:right}
+@media (max-width:599px){#dockLb .rb{grid-template-columns:24px minmax(0,1fr) auto}#dockLb .rb .tr{display:none}#dockLb .rcard{min-width:170px}}
