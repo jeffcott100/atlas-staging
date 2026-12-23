@@ -1478,10 +1478,13 @@ function rqLive(){ if(!window.AtlasRate) return []; return rqLoad().filter(x=>!A
 // 'Ask me to rate' setting: 'each' (default) opens one deck of every unrated place right after logging; 'daily' asks once at the start of the day for what was logged before today.
 const RMK='atlas.rateMode', rateMode=()=>localStorage.getItem(RMK)==='daily'?'daily':'each';
 const rqAdd=(code,n,k)=>{ if(!window.AtlasRate || !n || AtlasRate.get(code,n)) return; const q=rqLoad(); if(!q.some(x=>x.c===code&&x.n===n)){ q.push({c:code,n,k:k||'',d:today()}); rqSave(q); } };
-let RATET=null; const rateSoon=ms=>{ clearTimeout(RATET); RATET=setTimeout(()=>{ if(document.getElementById('rateDeck')||document.getElementById('onb')) return rateBadge(); ratePrompt(); }, ms); };
-function ratePrompt(){ const due=rateDue(); if(!due.length) return rateBadge(); let p=document.getElementById('ratePrompt'); if(!p){ p=document.createElement('div'); p.id='ratePrompt'; p.setAttribute('role','dialog'); document.body.appendChild(p); }
+// Never prompt while the user is picking places/countries (onboarding picker, add/edit trip); 'Later' snoozes the prompt for 4 hours.
+const RSK='atlas.rateSnooze', rateSnoozed=()=>Date.now() < (+localStorage.getItem(RSK)||0), ratePicking=()=>!!document.getElementById('onb') || ['start','add','edit'].includes(location.hash.replace(/^#\/?/,'').split('/')[0]);
+let RATET=null; const rateSoon=ms=>{ clearTimeout(RATET); RATET=setTimeout(()=>{ if(document.getElementById('rateDeck')||ratePicking()||rateSnoozed()) return rateBadge(); ratePrompt(); }, ms); };
+addEventListener('hashchange', ()=>{ const p=document.getElementById('ratePrompt'); if(p && ratePicking()) p.remove(); });
+function ratePrompt(){ if(ratePicking()||rateSnoozed()) return rateBadge(); const due=rateDue(); if(!due.length) return rateBadge(); let p=document.getElementById('ratePrompt'); if(!p){ p=document.createElement('div'); p.id='ratePrompt'; p.setAttribute('role','dialog'); document.body.appendChild(p); }
   const n=due.length, last=due[due.length-1]; p.innerHTML=`<b>Rate ${n===1?esc(ptxt(last.n)):n+' places'} now?</b><div class="rpb"><button type="button" class="rpl">Later</button><button type="button" class="rpy">⭐ Rate now</button></div>`;
-  const x=()=>{ p.remove(); rateBadge(); }; p.querySelector('.rpl').onclick=x; p.querySelector('.rpy').onclick=()=>{ p.remove(); openRateQueue(); }; clearTimeout(p._t); p._t=setTimeout(()=>{ if(p.isConnected) x(); },9000); }
+  const x=()=>{ p.remove(); rateBadge(); }; p.querySelector('.rpl').onclick=()=>{ localStorage.setItem(RSK, String(Date.now()+4*3600e3)); x(); }; p.querySelector('.rpy').onclick=()=>{ p.remove(); openRateQueue(); }; clearTimeout(p._t); p._t=setTimeout(()=>{ if(p.isConnected) x(); },9000); }
 function rateNew(code, n, k){ rqAdd(code,n,k); if(rateMode()==='each') rateSoon(2500); rateBadge(); }
 function rateDue(){ if(rateMode()==='each') return rqLive(); const t=today(); return rqLive().filter(x=>x.d<t); }
 function rateBadge(){ let b=document.getElementById('rateBadge'); const due=(typeof RO==='function'&&RO())?[]:rateDue();
@@ -1516,7 +1519,7 @@ function showToRate(){ const l=rateBacklog(), cs=[...new Set(l.map(x=>x.c))].sor
   body.querySelectorAll('.trrow').forEach(r=>r.onclick=()=>openRateList([{c:r.dataset.c,n:r.dataset.n,k:r.dataset.k}])); }
 addEventListener('hashchange',()=>setTimeout(syncToRate,300)); setTimeout(syncToRate,2600);
 // Once a day: at the start of the day, open the deck for everything logged before today.
-function rateDaily(){ if(rateMode()!=='daily' || document.getElementById('onb') || document.getElementById('rateDeck')) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().length) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(); }
+function rateDaily(){ if(rateMode()!=='daily' || ratePicking() || rateSnoozed() || document.getElementById('rateDeck')) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().length) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(); }
 addEventListener('hashchange',()=>setTimeout(rateBadge,300)); setTimeout(rateBadge,2500); setTimeout(rateDaily,3000); setInterval(()=>{ rateBadge(); rateDaily(); },60000);
 function rateAfterSave(code, places, start){ if(!window.AtlasRate) return; (places||[]).forEach(n=>rqAdd(code,n)); ['np','nat'].forEach(k=>extraOf(code,k).forEach(n=>rqAdd(code,n,k)));
   if(rateMode()==='each') rateSoon(600); else rateBadge(); }
