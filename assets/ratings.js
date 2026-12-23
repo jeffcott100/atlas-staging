@@ -96,5 +96,5 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
     if(v==='tutok'){ const t=$('.tut'); if(t.querySelector('input').checked) localStorage.setItem('atlas.rateTutOff','1'); t.remove(); return; } if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
   render(); }
-window.AtlasRate={open, LBL, ICO, get:getR, migrate, all:()=>{ const d=load(), o={}; Object.keys(d).forEach(k=>{ const v=norm(d[k]); if(v) o[k]=v; }); return o; }};
+window.AtlasRate={open, LBL, ICO, get:getR, migrate, set:(c,n,v)=>{ if(LBL[v]) store(c,n,v); }, cat:(c,n,k,h)=>{ if(h) H=h; const it=items(c,k?[]:[n],k?[[n,k]]:[])[0]; return it?it.grp:''; }, all:()=>{ const d=load(), o={}; Object.keys(d).forEach(k=>{ const v=norm(d[k]); if(v) o[k]=v; }); return o; }};
 })();

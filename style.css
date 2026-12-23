@@ -1413,3 +1413,17 @@ body.sites #siteKey{gap:10px!important;padding:10px 14px!important;border-radius
 #siteKey .sk button{padding:5px 12px}
 #siteKey a.skbadge{gap:5px;background:var(--ink);color:#fff;padding:6px 12px;border-radius:999px;font:800 11.5px Nunito,sans-serif}
 #siteKey a.skbadge svg{stroke:#fff}
+/* Rate screen: category toggle, collapsible sections, change a past rating in place */
+.rtcat{overflow-x:auto;scrollbar-width:none;gap:2px}.rtcat::-webkit-scrollbar{display:none}.rtcat button{flex:1 0 auto;white-space:nowrap;padding:9px 12px}
+.rtsec{background:#fff;border-radius:16px;padding:12px 14px;margin:12px 0 6px;box-shadow:0 2px 8px rgba(80,60,30,.06);font-size:15px}
+.rtbody{padding:0 2px 4px}.rtnone{margin:8px 4px 4px}
+.rtdone{margin-bottom:6px}.rtdone .trrow{margin-bottom:0}.rtdone.ed .trrow{border-radius:14px 14px 0 0}
+.rtv{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--soft)!important}
+.rtpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#fff;border-radius:0 0 14px 14px;padding:4px 10px 10px;box-shadow:0 6px 8px rgba(80,60,30,.06)}
+.rtpick button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid #efe8db;background:#fff;border-radius:12px;padding:8px 2px;font:inherit;cursor:pointer;color:var(--ink)}
+.rtpick button small{font-size:11px;font-weight:800;white-space:nowrap}.rtpick button.on{border-color:var(--jeff);background:#fbf6ec}
+/* Add trip: times visited stepper */
+.ftimes{align-items:center;gap:8px}.ftimes input{width:64px;flex:none;text-align:center}
+.ftb{width:40px;height:40px;flex:none;border:none;border-radius:12px;background:#efe8db;color:var(--ink);font:inherit;font-size:20px;font-weight:900;cursor:pointer}
+.ftl{font-weight:800;color:var(--soft)}.fth{display:block;margin-top:6px;color:var(--soft);font-size:12px;font-weight:600}
+#addBody .frow.ftimes>.ftb{flex:0 0 44px;width:44px}#addBody .frow.ftimes>input{flex:0 0 72px;width:72px}#addBody .frow.ftimes>.ftl{flex:1}

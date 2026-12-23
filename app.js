@@ -1551,10 +1551,32 @@ function rateBacklog(){ if(!window.AtlasRate) return []; const out=[], seen=new 
 function openRateList(list){ if(!list.length) return; const cs=[...new Set(list.map(x=>x.c))], groups=cs.map(c=>{ const g=list.filter(x=>x.c===c); return {code:c, places:g.filter(x=>!x.k).map(x=>x.n), extras:g.filter(x=>x.k).map(x=>[x.n,x.k])}; });
   AtlasRate.open({groups, mode:'place', onClose:()=>{ rateBadge(); syncToRate(); if(/^#\/torate/.test(location.hash)) showToRate(); }, h:rateH()}); }
 function syncToRate(){ const a=document.querySelector('#nav a[data-r="profile"]'); if(!a) return; const n=(typeof RO==='function'&&RO())?0:rateBacklog().length; let c=a.querySelector('.trchip'); if(!n){ if(c) c.remove(); return; } if(!c){ c=document.createElement('span'); c.className='trchip'; a.appendChild(c); } c.textContent=''; c.title=n+' to rate'; c.setAttribute('aria-label',n+' to rate'); }
-function showToRate(){ const l=rateBacklog(), cs=[...new Set(l.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b)));
-  openSheet(`<h2>To rate</h2><div class="sub">${l.length?`${pl(l.length,'place')} to rate. Tap one, or rate them all.`:'Nothing left to rate. New places land here until you rate them.'}</div>${l.length?`<button class="btn" id="trAll">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate all ${l.length}</button>`:''}<div class="trlist">${cs.map(c=>`<h3 class="trh">${flagImg(c,18)} ${esc(cname(c))}<em>${l.filter(x=>x.c===c).length}</em></h3>${l.filter(x=>x.c===c).map(x=>`<button type="button" class="trrow" data-c="${c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(rateArt(c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`).join('')}`).join('')}</div>`,'full');
+// Rate screen: 'To rate' on top, 'Your ratings' below; both collapsible, filtered by category. Past ratings change in place.
+let RTCAT='all'; const RTOPEN={todo:true, done:true}; let RTEDIT='';
+const RTCATS=[['all','All'],['City','Cities'],['UNESCO','UNESCO'],['Nature','Parks & nature'],['Territory','Territories']];
+function rateMine(){ if(!window.AtlasRate) return []; const all=AtlasRate.all(), out=[];
+  Object.keys(all).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(c&&n) out.push({c,n,v:all[k]}); }); return out; }
+function showToRate(){ const R=window.AtlasRate, RH=rateH(), CC={}, cat=x=>CC[x.c+'|'+x.n]||(CC[x.c+'|'+x.n]=(R&&R.cat?R.cat(x.c,x.n,x.k,RH):'')||'Nature');
+  const todoAll=rateBacklog(), doneAll=rateMine(), cats=RTCATS.filter(([k])=>k==='all'||todoAll.concat(doneAll).some(x=>cat(x)===k));
+  if(!cats.some(([k])=>k===RTCAT)) RTCAT='all';
+  const f=l=>RTCAT==='all'?l:l.filter(x=>cat(x)===RTCAT), l=f(todoAll), d=f(doneAll);
+  const byC=(arr,row)=>[...new Set(arr.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>`<h3 class="trh">${flagImg(c,18)} ${esc(cname(c))}<em>${arr.filter(x=>x.c===c).length}</em></h3>${arr.filter(x=>x.c===c).sort((a,b)=>ptxt(a.n).localeCompare(ptxt(b.n))).map(row).join('')}`).join('');
+  const sec=(k,t,n,inner)=>`<button type="button" class="bsec bsect rtsec${RTOPEN[k]?' open':''}" data-s="${k}" aria-expanded="${!!RTOPEN[k]}"><span>${t} <em>${n}</em></span><span class="bsecchev">›</span></button>${RTOPEN[k]?`<div class="rtbody">${inner}</div>`:''}`;
+  const todoRow=x=>`<button type="button" class="trrow" data-c="${x.c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`;
+  const V=['love','rec','neutral','no'], id=x=>x.c+'|'+x.n;
+  const doneRow=x=>{ const ed=RTEDIT===id(x); return `<div class="rtdone${ed?' ed':''}"><button type="button" class="trrow rtr" data-id="${esc(id(x))}" aria-expanded="${ed}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i class="rtv rtv-${x.v}">${R.ICO[x.v]||''} ${R.LBL[x.v]||''}</i></button>${ed?`<div class="rtpick">${V.map(v=>`<button type="button" class="${v===x.v?'on':''}" data-id="${esc(id(x))}" data-v="${v}">${R.ICO[v]}<small>${R.LBL[v]}</small></button>`).join('')}</div>`:''}</div>`; };
+  const sc=body&&body.scrollTop;
+  openSheet(`<h2>Rate</h2><div class="sub">${todoAll.length?`${pl(todoAll.length,'place')} to rate.`:'Nothing left to rate.'} Tap a past rating to change it.</div>
+   <div class="seg rtcat">${cats.map(([k,t])=>`<button type="button" data-k="${k}" class="${RTCAT===k?'on':''}">${t}</button>`).join('')}</div>
+   ${sec('todo','To rate',l.length,l.length?`<button class="btn" id="trAll">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate all ${l.length}</button><div class="trlist">${byC(l,todoRow)}</div>`:`<div class="sub rtnone">${todoAll.length?'Nothing to rate in this category.':'Nothing left to rate. New places land here until you rate them.'}</div>`)}
+   ${sec('done','Your ratings',d.length,d.length?`<div class="trlist">${byC(d,doneRow)}</div>`:`<div class="sub rtnone">No ratings${RTCAT==='all'?' yet':' in this category'}.</div>`)}`,'full');
+  if(sc) body.scrollTop=sc;
+  body.querySelectorAll('.rtcat button').forEach(b=>b.onclick=()=>{ RTCAT=b.dataset.k; RTEDIT=''; showToRate(); });
+  body.querySelectorAll('.rtsec').forEach(b=>b.onclick=()=>{ RTOPEN[b.dataset.s]=!RTOPEN[b.dataset.s]; showToRate(); });
   const b=$('#trAll'); if(b) b.onclick=()=>openRateList(l);
-  body.querySelectorAll('.trrow').forEach(r=>r.onclick=()=>openRateList([{c:r.dataset.c,n:r.dataset.n,k:r.dataset.k}])); }
+  body.querySelectorAll('.trrow:not(.rtr)').forEach(r=>r.onclick=()=>openRateList([{c:r.dataset.c,n:r.dataset.n,k:r.dataset.k}]));
+  body.querySelectorAll('.rtr').forEach(r=>r.onclick=()=>{ RTEDIT=RTEDIT===r.dataset.id?'':r.dataset.id; showToRate(); });
+  body.querySelectorAll('.rtpick button').forEach(p=>p.onclick=()=>{ const k=p.dataset.id, i=k.indexOf('|'); R.set(k.slice(0,i),k.slice(i+1),p.dataset.v); RTEDIT=''; toast('Rating updated'); showToRate(); syncToRate(); rateBadge(); }); }
 addEventListener('hashchange',()=>setTimeout(syncToRate,300)); setTimeout(syncToRate,2600);
 // Once a day: at the start of the day, open the deck for everything logged before today.
 function rateDaily(){ if(rateMode()!=='daily' || ratePicking() || rateSnoozed() || document.getElementById('rateDeck')) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().length) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(); }
@@ -1582,6 +1604,7 @@ function manualForm(pre, prefill){
   box.innerHTML = `<div class="fcard"><label for="fCountry">Country</label><select id="fCountry"><option value="" disabled${code?'':' selected'}>Choose a country</option>${countryOptions(code)}</select></div>
    <div class="fcard"><label for="fWeeks" id="fLenL">How long</label><div class="frow"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" inputmode="decimal"><select id="fUnit"></select></div>
     <label class="fcheck"><input type="checkbox" id="fLived"><span class="box">✓</span><span><b>Lived here</b><small>Count it as time living in the country, in months or years</small></span></label></div>
+   <div class="fcard" id="fTimesC"><label for="fTimes">Times visited</label><div class="frow ftimes"><button type="button" class="ftb" data-d="-1" aria-label="One fewer trip">−</button><input type="number" id="fTimes" min="1" max="50" step="1" value="1" inputmode="numeric"><button type="button" class="ftb" data-d="1" aria-label="Add another trip">+</button><span class="ftl">trip</span></div><small class="fth">Been more than once? Each visit counts as its own trip.</small></div>
    <div class="fcard"><label for="fYear">Year you first went <small style="font-weight:600;color:var(--soft)">optional</small></label><select id="fYear">${yrOpts(prefill&&(prefill.year||(prefill.start&&String(prefill.start).slice(0,4)))||null).replace('>Year you first went<','>Not set<')}</select></div>
    <div class="fcard fpl"><label>Places visited</label><div id="fPlaces"></div></div>
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
@@ -1596,21 +1619,25 @@ function manualForm(pre, prefill){
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };
   const lv = () => $('#fLived').checked;
-  const units = () => { $('#fUnit').innerHTML = (lv()?[['m','months'],['y','years']]:[['w','weeks'],['m','months']]).map(([v,l],i)=>`<option value="${v}"${i===(lv()?1:0)?' selected':''}>${l}</option>`).join(''); $('#fWeeks').value = 1; $('#fLenL').textContent = lv()?'How long you lived there':'How long'; if(!(prefill&&prefill.id)) $('#fSave').textContent = lv()?'Save lived here':'Save trip'; };
+  const units = () => { $('#fUnit').innerHTML = (lv()?[['m','months'],['y','years']]:[['d','days'],['w','weeks']]).map(([v,l],i)=>`<option value="${v}"${i===1?' selected':''}>${l}</option>`).join(''); $('#fWeeks').value = 1; $('#fTimesC').style.display = lv()||(prefill&&prefill.id) ? 'none' : ''; tl(); };
+  const nT = () => lv()||(prefill&&prefill.id) ? 1 : Math.min(50,Math.max(1,Math.round(+$('#fTimes').value||1)));
+  const tl = () => { const n=nT(); $('.ftl').textContent = n===1?'trip':'trips'; $('#fLenL').textContent = lv()?'How long you lived there':n>1?'How long each trip':'How long'; if(!(prefill&&prefill.id)) $('#fSave').textContent = lv()?'Save lived here':n>1?`Save ${n} trips`:'Save trip'; };
+  $('#fTimes').oninput = tl; $('#fTimes').onchange = () => { $('#fTimes').value = nT(); tl(); };
+  body.querySelectorAll('.ftb').forEach(b=>b.onclick=()=>{ $('#fTimes').value = Math.min(50,Math.max(1,nT()+(+b.dataset.d))); tl(); });
   $('#fLived').onchange = units; units();
-  if(prefill && prefill.id){ if(prefill.lived){ $('#fLived').checked=true; units(); const y=prefill.lived%12===0; $('#fUnit').value=y?'y':'m'; $('#fWeeks').value=y?prefill.lived/12:prefill.lived; } else { const w=+prefill.weeks||1, m=w>=8&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; $('#fUnit').value=m?'m':'w'; $('#fWeeks').value=m?Math.round(w/4.35):+w.toFixed(1); } $('#fSave').textContent='Save changes'; }
+  if(prefill && prefill.id){ if(prefill.lived){ $('#fLived').checked=true; units(); const y=prefill.lived%12===0; $('#fUnit').value=y?'y':'m'; $('#fWeeks').value=y?prefill.lived/12:prefill.lived; } else { const w=+prefill.weeks||1, dd=Math.max(1,Math.round(w*7)), wk=dd%7===0; $('#fUnit').value=wk?'w':'d'; $('#fWeeks').value=wk?dd/7:dd; } $('#fSave').textContent='Save changes'; }
   $('#fCountry').onchange = draw; draw();
   $('#fSave').onclick = () => {
     if(!$('#fCountry').value){ toast('Choose a country first'); $('#fCountry').focus(); return; }
     const t = {id:'t'+Date.now(), user:ME, country:normCode($('#fCountry').value), start:yrStart($('#fYear').value,(prefill&&prefill.start)||new Date().toISOString().slice(0,10)), ...($('#fYear').value?{year:+$('#fYear').value}:{}), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
-        return lv() ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='m'?v*4.35:v).toFixed(2)}; })(),
+        return lv() ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='d'?v/7:v).toFixed(2)}; })(),
       places:[...$('#fPlaces').querySelectorAll('.pcard.on:not(.xch)')].map(c=>c.dataset.p)};
     S.extra=S.extra||{}; ['np','nat'].forEach(k=>{ const b=[...$('#fPlaces').querySelectorAll(`.xch[data-k="${k}"]`)]; if(b.length) S.extra[t.country+'|'+k]=b.filter(x=>x.classList.contains('on')).map(x=>x.dataset.x); });
     const before = board(t.country)[0], firstTime = t.user===ME && !stats(ME, t.country);
     if(EDIT){ t.id=EDIT.id; const i=S.trips.findIndex(x=>x.id===EDIT.id); EDIT=null; if(i>=0) S.trips[i]=t; else S.trips.push(t); save(); refresh(); toast('Trip updated'); location.hash='#/country/'+t.country; return; }
-    S.trips.push(t); save(); refresh();
+    const times = nT(); S.trips.push(t); for(let k=1;k<times;k++) S.trips.push({...t, id:t.id+'r'+k, places:[]}); save(); refresh();
     const after = board(t.country)[0];
-    toast(after.uid===t.user && (!before || before.uid!==t.user) ? `👑 ${dn(user(t.user))==="Me"?"You are":user(t.user).name+" is"} now the top explorer of ${cname(t.country)} in ${curG().name}!` : 'Trip saved');
+    toast(after.uid===t.user && (!before || before.uid!==t.user) ? `👑 ${dn(user(t.user))==="Me"?"You are":user(t.user).name+" is"} now the top explorer of ${cname(t.country)} in ${curG().name}!` : 'Trip saved'+(times>1?` · ${times} trips`:''));
     location.hash = (firstTime ? '#/new/' : '#/country/')+t.country;
     rateAfterSave(t.country, t.places, t.start);
   };
