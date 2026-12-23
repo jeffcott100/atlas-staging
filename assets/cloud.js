@@ -7,7 +7,7 @@ const APPS=['app.js?v=20261223192102','assets/social.js?v=20261223195418','asset
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
 const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=localStorage.getItem(k); } return o; };
-async function push(){ if(!uid) return; const st=snapshot(); let P={}; try{ P=JSON.parse(st['passport.v2']||'{}'); }catch(e){}
+async function push(){ if(!uid) return; const st=snapshot(); if(!st['passport.v2']) return; let P={}; try{ P=JSON.parse(st['passport.v2']||'{}'); }catch(e){}
   const me=(P.users||[]).find(u=>u.id==='jeff')||{};
   const r1=await SB.from('app_state').upsert({user_id:uid,state:st,updated_at:new Date().toISOString()});
   const r2=await SB.from('profiles').upsert({id:uid,display_name:me.name||null,username:st.pp_user||null,avatar:st['atlas.avatar']||null,home_country:me.born||null,color:me.color||null,updated_at:new Date().toISOString()});
