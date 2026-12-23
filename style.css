@@ -1354,3 +1354,12 @@ body.sheetroot #sheetBack{display:none!important}
 }
 
 .sheet.pkdetails #sheetBack{display:none!important}
+/* mobile (<=560px) country map key: small, quiet, content-sized pills (no dead space) */
+@media(max-width:560px){
+  #cmapKey{left:auto!important;right:10px!important;max-width:calc(100% - 76px);width:auto!important;padding:3px!important;border-radius:14px!important;background:#fffdf7b3!important;box-shadow:0 1px 4px #503c1e1a!important}
+  #cmapKey .fchips{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end;gap:3px!important;width:auto!important}
+  #cmapKey .fchip{font-size:9.5px!important;line-height:1.1;padding:1px 6px 1px 1px!important;gap:3px!important;min-height:0!important;width:auto!important;flex:0 0 auto}
+  #cmapKey .fchip.off{opacity:.65}
+  #cmapKey .tsym{width:14px!important;height:14px!important;border-width:1px!important}
+  #cmapKey .tsym svg{width:9px;height:9px}
+}

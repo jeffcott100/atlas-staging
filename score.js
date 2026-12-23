@@ -74,8 +74,8 @@ window.SCORE3 = (function(){
     const tDays = ctx.weeks*7, lDays = ctx.livedMo*30.4, days = tDays + lDays, yrs = ctx.livedMo/12, g = 0.8 + 0.2*Math.min(1,3*B);
     const there = (ctx.trips>0 || ctx.livedMo>0) ? 1 : 0;
     const dDays = (there*11 + 9*(1-Math.exp(-days/30)))*g, dTrips = 5*(1-Math.exp(-Math.max(0,ctx.trips-1)/1.5))*g;
-    // Home country (birth country): you are a local, so years there add only a little (<=6) on top of presence/days.
-    const lived = (ctx.home ? 6 : 30)*(1-Math.exp(-yrs/2.5))*g;
+    // Home country counts the same as abroad: years lived add up to 30 either way.
+    const lived = 30*(1-Math.exp(-yrs/2.5))*g;
     const icon = 6*(1-Math.exp(-v1/0.7));
     const parts = {cities: got? br*cityGot/got : 0, sites: (got? br*(siteGot-parkGot)/got : 0)+icon, parks: got? br*parkGot/got : 0, depth:dDays, freq:dTrips, born:0, lived, icon};
     return {B, parts, score: Math.min(100, br+dDays+dTrips+lived+icon), tiers:{t1,t2,t3,v1,v2,v3,n,mass}, icons};
