@@ -297,6 +297,7 @@ function applyBase(){
   G.setPaintProperty('bg','background-color', '#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', fillColor());
+  if(G.getLayer('terrbase')){ const tOp=OPEN?['case',['==',['get','code'],OPEN],0,st?.1:.55]:1; G.setPaintProperty('terrbase','fill-opacity',tOp); G.setPaintProperty('terrfill','fill-opacity',OPEN?['case',['==',['get','code'],OPEN],0,.6]:.6); } // country view: own territories (PR, Guam...) show basemap detail like the mainland
   if(G.getLayer('lakes')) G.setPaintProperty('lakes','fill-opacity', st ? 0 : 1);
   G.setPaintProperty('cline','line-width', OPEN ? ['interpolate',['linear'],['zoom'],1,['case',['==',['get','code'],OPEN],2,.6],5,['case',['==',['get','code'],OPEN],2,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
   G.setPaintProperty('cline','line-opacity', OPEN ? 0 : st ? .8 : 1);
