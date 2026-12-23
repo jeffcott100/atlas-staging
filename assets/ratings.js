@@ -1,6 +1,15 @@
 // Trip ratings swipe deck: after a trip is saved, rate each place once (❤️ / 👍 / 🆗 / 👎). localStorage only, never scored.
 (function(){
 const RK='atlas.ratings';
+// App-style line icons for ratings + the rate star (replace native emoji so they match the deck's icon set). Shared via window.ATLAS_RI.
+const RIP={love:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.2a4.3 4.3 0 017.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor" fill-opacity=".22"/>',
+  rec:'<path d="M7.5 11v9h-3.5v-9zM7.5 11l3.8-7c1.5 0 2.5 1.2 2.1 2.7L12.6 10h5.6a2 2 0 012 2.3l-1.2 5.9a2.2 2.2 0 01-2.2 1.8H7.5"/>',
+  no:'<g transform="rotate(180 12 12)"><path d="M7.5 11v9h-3.5v-9zM7.5 11l3.8-7c1.5 0 2.5 1.2 2.1 2.7L12.6 10h5.6a2 2 0 012 2.3l-1.2 5.9a2.2 2.2 0 01-2.2 1.8H7.5"/></g>',
+  neutral:'<circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.6h6.8"/><circle cx="9.2" cy="9.8" r=".6" fill="currentColor"/><circle cx="14.8" cy="9.8" r=".6" fill="currentColor"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="currentColor" fill-opacity=".25"/>'};
+const RIC={love:'#d9534f',rec:'#2c8a45',neutral:'#8a8494',no:'#6a6480',star:'#d9a520'};
+const RI=(k,sz=20,col)=>RIP[k]?`<svg class="rico rico-${k}" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:${col||RIC[k]};vertical-align:middle;flex:none" aria-hidden="true">${RIP[k]}</svg>`:'';
+window.ATLAS_RI=RI;
 const load=()=>{ try{ return JSON.parse(localStorage.getItem(RK))||{}; }catch(e){ return {}; } };
 const CN=()=>window.ATLAS_CANON, cof=(c,n)=>CN()?CN().of(c,n):n, grp=(c,n)=>CN()?CN().group(c,n):[n];
 // A linked place (park + UNESCO site, curated + official name) keeps ONE rating under its canonical key.
@@ -12,7 +21,7 @@ function migrate(){ if(!CN()) return 0; const d=load(), out={}, ks=Object.keys(d
   if(!moved) return 0; if(!localStorage.getItem('atlas.ratingsBak')) localStorage.setItem('atlas.ratingsBak',JSON.stringify(d)); localStorage.setItem(RK,JSON.stringify(out)); return moved; }
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GR={Territory:['#7fd0c8','#e2f4f1'],City:['#7fb7d6','#dcecf3'],UNESCO:['#b9a6d6','#eeeaf3'],Nature:['#8fc9a0','#e3f3e6']};
-const ICO={'love':'❤️','rec':'👍','no':'👎','neutral':'🆗'}, LBL={love:'Loved',rec:'Liked',neutral:'Okay',no:'Not for me'};
+const ICO={love:RI('love',18),rec:RI('rec',18),no:RI('no',18),neutral:RI('neutral',18)}, LBL={love:'Loved',rec:'Liked',neutral:'Okay',no:'Not for me'};
 const norm=v=>v==='skipped'||v==='skip'?'neutral':v;
 let WHCI=null, H={};
 const typeOf=(c,n)=>H.typeOf(c,n), cname=c=>H.cname(c), iso2=c=>H.iso2(c), ptxt=n=>H.ptxt?H.ptxt(n):n, avSrc=k=>H.avSrc(k), bannerUrl=c=>H.bannerUrl?H.bannerUrl(c):'', npIcon=n=>H.npIcon?H.npIcon(n):'';
@@ -46,13 +55,13 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
     <div class="bar"><i></i></div><div class="glg" aria-label="Gestures"><span>👉 <b>Right</b> Liked</span><span>👈 <b>Left</b> Not for me</span><span>👇 <b>Down</b> Okay</span><span>👆👆 <b>Double tap</b> Love</span></div>
     <div class="deck"></div>
-    <div class="acts"><button class="n" data-a="left" aria-label="Not for me">👎</button><button class="s" data-a="neutral" aria-label="Okay">🆗</button><button class="y" data-a="right" aria-label="Liked">👍</button><button class="lv" data-a="love" aria-label="Loved">❤️</button></div>
+    <div class="acts"><button class="n" data-a="left" aria-label="Not for me">${RI('no',28)}</button><button class="s" data-a="neutral" aria-label="Okay">${RI('neutral',24)}</button><button class="y" data-a="right" aria-label="Liked">${RI('rec',28)}</button><button class="lv" data-a="love" aria-label="Loved">${RI('love',30)}</button></div>
 
     <div class="tut" role="dialog" aria-label="How to rate"><div class="tbox"><h2>How to rate</h2><p>Swipe the card, or use the buttons below it.</p>
-     <div class="tg"><div class="tr"><div class="tm"><i class="tc sr"></i><em class="tf">👉</em></div><div><b>Swipe right</b><span>👍 Liked it</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc sl"></i><em class="tf">👈</em></div><div><b>Swipe left</b><span>👎 Not for me</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc sd"></i><em class="tf">👇</em></div><div><b>Swipe down</b><span>🆗 Okay</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc dt"></i><em class="tf tap">👆</em><em class="th">❤️</em></div><div><b>Double tap photo</b><span>❤️ Loved it</span></div></div></div>
+     <div class="tg"><div class="tr"><div class="tm"><i class="tc sr"></i><em class="tf">👉</em></div><div><b>Swipe right</b><span>${RI('rec',16)} Liked it</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc sl"></i><em class="tf">👈</em></div><div><b>Swipe left</b><span>${RI('no',16)} Not for me</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc sd"></i><em class="tf">👇</em></div><div><b>Swipe down</b><span>${RI('neutral',16)} Okay</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc dt"></i><em class="tf tap">👆</em><em class="th">${RI('love',22)}</em></div><div><b>Double tap photo</b><span>${RI('love',16)} Loved it</span></div></div></div>
      <button class="cta" data-a="tutok">Got it</button><label class="tno"><input type="checkbox"> Don't show again</label></div></div>
     <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Rate ${N} place${N===1?'':'s'}. Saved as you go.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
@@ -73,7 +82,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     const mv=dir==='left'?'left':'right'; if(dir==='left'||dir==='right') stamps(c,mv==='right'?120:-120); ;
     c.style.transition='transform .4s ease-in,opacity .4s'; c.style.transform=dir==='neutral'?'translateY(120%) scale(.9)':mv==='right'?'translate(160%,-10%) rotate(25deg)':'translate(-160%,-10%) rotate(-25deg)'; c.style.opacity=0;
     const u=deck.querySelector('.under'); if(u){ u.style.transition='transform .3s'; u.style.transform='none'; } setTimeout(()=>{ i++; render(); },380); }
-  function pop(){ const h=document.createElement('div'); h.className='hpop'; h.textContent='❤️'; deck.append(h); setTimeout(()=>h.remove(),900); }
+  function pop(){ const h=document.createElement('div'); h.className='hpop'; h.innerHTML=RI('love',64); deck.append(h); setTimeout(()=>h.remove(),900); }
   function drag(c){ let sx,sy,on=false,dx=0,dy=0;
     c.addEventListener('pointerdown',e=>{ on=true; sx=e.clientX; sy=e.clientY; c.setPointerCapture(e.pointerId); c.style.transition='none'; });
     c.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-sx; dy=e.clientY-sy; c.style.transform=`translate(${dx}px,${Math.max(0,dy)*.6}px) rotate(${dx/14}deg)`; stamps(c,dx); });

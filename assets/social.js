@@ -1,7 +1,8 @@
 /* Social: friend invites, For you recommendations, friends' rankings per place. Friend ratings are fictional demo data. Hooks into the app shell via window.MK. */
 (function(){
 const M=()=>window.MK, $=s=>document.querySelector(s);
-const RT={love:['❤️','Loved',4],rec:['👍','Liked',3],neutral:['🆗','Okay',2],no:['👎','Not for me',1]};
+const RI=(k,z)=>window.ATLAS_RI?window.ATLAS_RI(k,z||14):'';
+const RT={love:[RI('love'),'Loved',4],rec:[RI('rec'),'Liked',3],neutral:[RI('neutral'),'Okay',2],no:[RI('no'),'Not for me',1]};
 const hsh=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
 const WHC=()=>{ if(!WHC.s) WHC.s=new Set((window.WHC||[]).map(r=>r[0])); return WHC.s; };
 function typeOf(c,n){ if(M().isTerr&&M().isTerr(c,n)) return 'territory'; const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(P.site||[]).includes(n)) return 'site'; return 'nature'; }
@@ -103,7 +104,7 @@ function recs(){ const m=M(), mine=ratingsC(M().ME), seen=new Set(mine.map(x=>x.
     let fs=null; if(r.by.length){ let ws=0,wv=0; r.by.forEach(b=>{ const w=SIM[b.u.id].w; ws+=w; wv+=w*RT[b.x.v][2]; }); fs=(wv/ws-1)/3; }
     r.score=Math.round(100*(fs==null?.25+.55*cs:.6*fs+.4*cs));
     const lk=r.n?lovedOf(r.c,r.t):null;
-    r.why=[love.length>1?`${love.length} friends loved it`:love.length?`${love[0].u.name} loved it`:lk?`Like ${lk.n}, which you ${lk.v==='love'?'loved':'liked'}`:r.by.length?`${r.by.length} friend${r.by.length>1?'s':''} rated it ${RT[r.by[0].x.v][0]}`:`You loved ${m.continentOf(r.c)}`];
+    r.why=[love.length>1?`${love.length} friends loved it`:love.length?`${love[0].u.name} loved it`:lk?`Like ${lk.n}, which you ${lk.v==='love'?'loved':'liked'}`:r.by.length?`${r.by.length} friend${r.by.length>1?'s':''} rated it ${RT[r.by[0].x.v][1].toLowerCase()}`:`You loved ${m.continentOf(r.c)}`];
     r.src=r.by.length?'friends':'taste'; r.love=love; return r; }).filter(r=>!r.by.length||r.by.some(b=>b.x.v!=='no')).sort((a,b)=>b.score-a.score||b.love.length-a.love.length); }
 // compact swipeable strip (Explored page)
 function recStrip(){ const m=M(), R=recs(), A=R.filter(r=>r.src==='friends'), B=R.filter(r=>r.src!=='friends'), L=[]; for(let i=0;i<Math.max(A.length,B.length);i++){ if(A[i]) L.push(A[i]); if(B[i]) L.push(B[i]); } const pick=[], seenT={}; L.forEach(r=>{ if(pick.length<10&&(seenT[r.c]||0)<2){ pick.push(r); seenT[r.c]=(seenT[r.c]||0)+1; } });
@@ -129,7 +130,7 @@ function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[];
   const been=u=>!!(m.hasUser&&m.hasUser(c,n,u.id)), notR=not.filter(r=>n?been(r.u):(m.S.trips||[]).some(x=>x.user===r.u.id&&x.country===c)), notB=not.filter(r=>!notR.includes(r)), pillU=r=>`<a class="mkpill" href="#/friend/${r.u.id}">${av(r.u)}<b>${r.u.id===M().ME?'You':m.esc(m.dn(r.u))}</b></a>`;
   const P=(window.PLACES||{})[c]||{}, opts=[['','🌍 '+m.cname(c)],...(P.city||[]).slice(0,10).map(x=>[x,'🏙️ '+x]),...(P.site||[]).map(x=>[x,'🏛️ '+x])];
   m.openSheet(`<div class="row mehead">${art({c,n},1)}<div style="flex:1;min-width:0"><h2 style="margin:0">${m.esc(n||m.cname(c))}</h2><div class="sub">${n?`<span class="mkcn">${m.esc(m.cname(c))}</span>${t==='territory'?' · Territory':''}`:subl({c,n,t})}</div></div><button type="button" class="mkwish mkwishsm${isWished(c,n)?' on':''}" data-c="${c}" data-n="${m.esc(n||'')}" aria-label="${isWished(c,n)?'On wish list':'Add to wish list'}">${isWished(c,n)?'★':'☆'}</button></div>
-   <select class="mkplace" aria-label="Place"${n?' hidden style="display:none"':''}>${opts.map(([v,l])=>`<option value="${m.esc(v)}"${(n||'')===v?' selected':''}>${m.esc(l)}</option>`).join('')}</select>
+   ${n?'':`<select class="mkplace" aria-label="Place">${opts.map(([v,l])=>`<option value="${m.esc(v)}"${(n||'')===v?' selected':''}>${m.esc(l)}</option>`).join('')}</select>`}
    <h3 class="lbgh lbtop">${grpPill()}</h3>
    <div class="card mkverdict"><div class="mkvh"><b>Ratings</b><span>${rated.length} of ${rows.length} rated</span></div>
     <div class="mkbar">${['love','rec','neutral','no'].map(k=>cnt(k)?`<i class="v-${k}" style="flex:${cnt(k)}">${RT[k][0]} ${cnt(k)}</i>`:'').join('')}</div>
@@ -138,7 +139,7 @@ function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[];
    ${notR.length?`<div class="mknot"><div class="mkvh"><b>Not rated yet</b></div><div class="mkpills">${notR.map(pillU).join('')}</div></div>`:''}
    ${notB.length?`<div class="mknot"><div class="mkvh"><b>Not explored yet</b></div><div class="mkpills">${notB.map(pillU).join('')}</div></div>`:''}`,'full');
   document.body.classList.toggle('mkplace1',!!n);
-  wireActs(m.body(),()=>showPlace(c,n)); const s=m.body().querySelector('.mkplace'); s.onchange=()=>location.hash=`#/place/${c}${s.value?'/'+encodeURIComponent(s.value):''}`; }
+  wireActs(m.body(),()=>showPlace(c,n)); const s=m.body().querySelector('.mkplace'); if(s) s.onchange=()=>location.hash=`#/place/${c}${s.value?'/'+encodeURIComponent(s.value):''}`; }
 let FRT='country';
 function showFriend(uid){ const m=M(), u=m.user(uid)||friends()[0], L=ratingsC(u.id).filter(x=>x.t===FRT||(FRT==='site'&&x.t==='site')).sort((a,b)=>a.rank-b.rank), mine=ratingsC(M().ME);
   m.openSheet(`<div class="row mehead">${av(u,52)}<div style="flex:1"><h2 style="margin:0" class="pname">${m.esc(u.name)}'s rankings</h2><div class="sub">${ratingsC(u.id).length} places rated after trips</div></div></div>
