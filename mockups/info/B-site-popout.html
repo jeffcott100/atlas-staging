@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockup B: Site popout</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="../../style.css">
+<style>
+html,body{overflow:auto}
+.mk-tag{position:fixed;left:12px;top:12px;z-index:99;background:var(--ink);color:#fff;font:800 11px Nunito;letter-spacing:1px;text-transform:uppercase;padding:6px 10px;border-radius:999px}
+.mk-new{outline:2px dashed var(--gold);outline-offset:6px;border-radius:18px}
+.about{background:#fff;border:2px solid var(--line);border-radius:22px;padding:14px}
+.about p{font-size:14px;line-height:1.45;color:var(--ink);margin-bottom:12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fact{background:var(--bg);border-radius:14px;padding:8px 10px}
+.fact small{display:block;font:900 10px Nunito;letter-spacing:1.1px;text-transform:uppercase;color:var(--soft)}
+.fact b{font-size:14px}
+.months{display:flex;gap:3px;margin-top:6px}.months i{flex:1;height:18px;border-radius:5px;background:#eee;font:800 9px Nunito;font-style:normal;color:var(--soft);display:grid;place-items:center}.months i.g{background:#cdeccf;color:#2c7a39}.months i.ok{background:#fbe2a6;color:#8a6510}
+.tops{display:flex;gap:8px;margin-top:12px}.top3{flex:1;background:var(--bg);border-radius:14px;padding:8px;text-align:center;font:800 12px Nunito}.top3 img{width:44px;height:44px;display:block;margin:0 auto 4px}
+.src{font:700 10.5px Nunito;color:var(--soft);margin-top:10px}
+</style></head><body><style>body{background:var(--ocean)}
+.stage{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start;padding:70px 16px 40px;min-height:100vh;background:radial-gradient(circle at 30% 20%,#e7f2f6,#cfe4ec)}
+.mkpop{position:static;transform:none!important}
+.mkpop .maplibregl-popup-content{padding:0;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(30,25,40,.25);width:300px;max-width:calc(100vw - 32px)}
+.mkpop .rcard{max-width:none;width:auto}
+.sx{padding:0 12px 12px;font-family:Nunito}.sxtags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.sxtags span{font:800 11px Nunito;padding:3px 8px;border-radius:999px;background:var(--bg);color:var(--soft)}
+.sxtags .cultural{background:#fde6e2;color:#c2513f}.sxtags .natural{background:#dff2e1;color:#2c7a39}
+.sx p{font-size:13px;line-height:1.45;color:var(--ink);margin-bottom:10px}.sxl{font:900 10px Nunito;letter-spacing:1.1px;text-transform:uppercase;color:var(--soft);margin-bottom:6px}
+.nchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.nchip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:3px 9px 3px 3px;font:800 12px Nunito}.nchip img{width:22px;height:22px}
+.sxbtn{width:100%;margin:0;padding:10px}.sxbtn.done{background:#fff;color:var(--ink);border:2px solid var(--line)}</style><div class="mk-tag">Mockup B · Site popout</div><div id="globe" style="position:static;height:auto"><div class="stage"><div class="maplibregl-popup rpop mkpop"><div class="maplibregl-popup-content">
+<div class="rcard spop"><img class="bico" src="../../assets/badges/mont-saint-michel-and-its-bay.svg" alt="" width="44" height="44" style="flex:none;width:44px;height:44px"><div><b>Mont-Saint-Michel and its Bay</b><small>France · ✓ You explored</small></div></div>
+<div class="sx"><div class="sxtags"><span class="cat cultural">Cultural</span><span>Inscribed 1979</span></div>
+<p>A Benedictine abbey on a tidal island, built between the 11th and 16th centuries. One of the great feats of medieval architecture, set in a bay with some of the strongest tides in Europe.</p><div class="sxl">Nearby sites</div><div class="nchips"><span class="nchip"><img src="../../assets/badges/chartres.svg" alt="">Chartres</span><span class="nchip"><img src="../../assets/badges/loire-valley.svg" alt="">Loire Valley</span><span class="nchip"><img src="../../assets/badges/le-havre.svg" alt="">Le Havre</span></div>
+<button class="btn sxbtn done">✓ Visited</button></div></div></div><div class="maplibregl-popup rpop mkpop"><div class="maplibregl-popup-content">
+<div class="rcard spop"><img class="bico" src="../../assets/badges/frank-lloyd-wright.svg" alt="" width="44" height="44" style="flex:none;width:44px;height:44px"><div><b>Fallingwater</b><small>Pennsylvania, United States · Not yet</small></div></div>
+<div class="sx"><div class="sxtags"><span class="cat cultural">Cultural</span><span>Inscribed 2019</span></div>
+<p>Frank Lloyd Wright's 1935 house cantilevered over a waterfall at Bear Run. Inscribed as part of “The 20th-Century Architecture of Frank Lloyd Wright”, the first US modern architecture on the list.</p><div class="sxl">Nearby sites</div><div class="nchips"><span class="nchip"><img src="../../assets/badges/independence-hall.svg" alt="">Independence Hall</span><span class="nchip"><img src="../../assets/badges/monticello.svg" alt="">Monticello</span></div>
+<button class="btn sxbtn">Mark visited</button></div></div></div></div></div></body></html>

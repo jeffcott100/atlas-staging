@@ -1,0 +1,104 @@
+/* Trip ratings swipe deck (opens after a trip is saved). Scoped to #rateDeck. */
+#rateDeck{position:fixed;inset:0;z-index:9000;background:var(--bg);color:var(--ink);font-family:Nunito,sans-serif;overflow:hidden}
+#rateDeck *{box-sizing:border-box}
+#rateDeck .wrap{display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:20px;height:100%}
+#rateDeck .prof{width:340px;background:#fff;border-radius:24px;padding:18px;box-shadow:0 4px 18px rgba(80,60,30,.08);flex:none}
+#rateDeck .prof .me{display:flex;gap:12px;align-items:center}#rateDeck .prof .av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;overflow:hidden;color:#fff;font:800 20px Nunito}#rateDeck .prof .av img{width:100%;height:100%;object-fit:cover}
+#rateDeck .prof h2{font:600 22px Fredoka;margin:0;letter-spacing:0}#rateDeck .prof small{font:700 13px Nunito;color:var(--soft)}
+#rateDeck .trip{margin-top:14px;border:2px solid var(--line);border-radius:18px;padding:12px 14px;font:700 13px Nunito;color:var(--soft);display:flex;align-items:center;gap:12px}
+#rateDeck .trip .tf{width:36px;height:36px;border-radius:50%;flex:none}#rateDeck .trip b{font:600 17px Fredoka;color:var(--ink);display:block}
+#rateDeck .ptrip{display:none;margin:0 0 14px;border:2px solid var(--line);background:#fff;text-align:left}
+#rateDeck .screen{width:420px;max-width:100%;display:flex;flex-direction:column;align-items:center;height:100%;position:relative}
+#rateDeck .top{width:100%;display:flex;align-items:center;justify-content:space-between;font:800 14px Nunito}
+#rateDeck .top .x{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(80,60,30,.08);cursor:pointer;border:none}
+#rateDeck .top h1{font:600 20px Fredoka;margin:0}#rateDeck .prog{color:var(--soft);min-width:36px;text-align:right}
+#rateDeck .bar{width:100%;height:6px;background:var(--line);border-radius:9px;margin:10px 0 4px;overflow:hidden}#rateDeck .bar i{display:block;height:100%;background:var(--jeff);border-radius:9px;transition:width .3s}
+#rateDeck .hints{width:100%;display:flex;justify-content:space-between;font:800 12px Nunito;color:var(--soft);padding:4px 2px}
+#rateDeck .hints .l{color:#8a5a52}#rateDeck .hints .r{color:#2f7d4f}
+#rateDeck .deck{position:relative;width:100%;flex:1;max-height:470px;min-height:300px;margin:4px 0}
+#rateDeck .card{position:absolute;inset:8px 10px;background:#fff;border-radius:26px;box-shadow:0 8px 28px rgba(80,60,30,.14);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;will-change:transform;display:flex;flex-direction:column;padding:0;margin:0}
+#rateDeck .card.under{transform:scale(.95) translateY(12px)}
+#rateDeck .card .ph{flex:1;position:relative;display:grid;place-items:center;min-height:0}
+#rateDeck .card .ph img.art{width:min(62%,210px);max-height:80%;aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 6px #fff,0 6px 18px rgba(0,0,0,.12);pointer-events:none;background:#fff}
+#rateDeck .card .kind{position:absolute;top:14px;left:14px;background:#fffe;border-radius:999px;padding:5px 11px;font:800 12px Nunito}
+#rateDeck .heart{position:absolute;top:10px;right:12px;width:48px;height:48px;border-radius:50%;border:none;background:#fff;box-shadow:0 3px 10px rgba(80,60,30,.15);font-size:24px;cursor:pointer;display:grid;place-items:center;z-index:4;filter:grayscale(1);opacity:.75;transition:transform .15s}
+#rateDeck .heart.on{filter:none;opacity:1;background:#fde3df;transform:scale(1.12)}
+#rateDeck .card .bd{padding:14px 18px 16px;display:flex;align-items:center;gap:12px}#rateDeck .card .bd .flag{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.12)}
+#rateDeck .card .bd .nm{min-width:0;flex:1}#rateDeck .card .bd .date{margin-left:auto;font:800 13px Nunito;color:var(--soft);white-space:nowrap}
+#rateDeck .card h3{font:600 28px Fredoka;margin:0;line-height:1.1;overflow-wrap:anywhere}#rateDeck .card .when{font:700 14px Nunito;color:var(--soft)}
+#rateDeck .stamp{position:absolute;top:60px;font-size:84px;line-height:1;opacity:0;z-index:3;filter:drop-shadow(0 4px 10px #0006);pointer-events:none}
+#rateDeck .stamp.y{left:18px;transform:rotate(-12deg)}#rateDeck .stamp.n{right:18px;transform:rotate(12deg)}#rateDeck .stamp.l{left:50%;top:40%;transform:translate(-50%,-50%);font-size:110px}
+#rateDeck .acts{display:flex;gap:18px;align-items:center;margin:8px 0 12px}
+#rateDeck .acts button{border:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(80,60,30,.12);font-size:26px;width:64px;height:64px}
+#rateDeck .acts .n{background:#f3e3df}#rateDeck .acts .y{background:#dff0e5}#rateDeck .acts .s{width:44px;height:44px;font:800 12px Nunito;background:#fff;color:var(--soft)}
+#rateDeck .panel{position:absolute;inset:50px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:var(--bg);z-index:10;overflow-y:auto}
+#rateDeck .panel>*{flex:none}#rateDeck .panel.tall{justify-content:flex-start}
+#rateDeck .panel .big{font-size:54px}#rateDeck .panel h2{font:600 28px Fredoka;margin:8px 0 4px;letter-spacing:0}#rateDeck .panel p{font:700 15px Nunito;color:var(--soft);margin:0 0 16px}
+#rateDeck .thumbs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20px}#rateDeck .thumbs img{width:48px;height:48px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff;background:#fff}
+#rateDeck .cta{background:var(--jeff);color:#fff;border:none;border-radius:999px;padding:13px 26px;font:800 16px Nunito;cursor:pointer}
+#rateDeck .later{margin-top:10px;background:none;border:none;font:800 14px Nunito;color:var(--soft);text-decoration:underline;cursor:pointer}
+#rateDeck .sum{display:flex;gap:10px;margin:6px 0 18px;flex-wrap:wrap;justify-content:center}#rateDeck .sum div{background:#fff;border-radius:16px;padding:12px 14px;min-width:90px;box-shadow:0 2px 10px rgba(80,60,30,.08)}#rateDeck .sum div{text-align:center}#rateDeck .sum .em{display:block;font-size:30px;line-height:1.1}#rateDeck .sum b{display:block;font:600 26px Fredoka}#rateDeck .sum span{font:800 12px Nunito;color:var(--soft)}
+#rateDeck .list{width:100%;max-width:340px;text-align:left;margin-bottom:16px}#rateDeck .list .row{display:flex;width:100%;align-items:center;gap:10px;padding:5px 0;font:700 14px Nunito;text-align:left}#rateDeck .list .ico{margin-left:auto;background:none;border:none;font-size:20px;padding:4px 6px;cursor:pointer;border-radius:10px}#rateDeck .list .ico:active{transform:scale(1.2)}#rateDeck .list img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}#rateDeck .list em{margin-left:auto;font-style:normal}
+#rateDeck .hide{display:none}
+@media(max-width:899px){#rateDeck .prof{display:none}#rateDeck .wrap{padding:14px;padding-top:max(14px,env(safe-area-inset-top))}#rateDeck .ptrip{display:flex}#rateDeck .sum div{min-width:0;flex:1}#rateDeck .sum{width:100%;max-width:360px;gap:8px;flex-wrap:nowrap}#rateDeck .sum div{padding:10px 4px}#rateDeck .sum .em{font-size:28px}#rateDeck .panel .big{font-size:44px}}
+@media(max-height:700px){#rateDeck .deck{min-height:260px}#rateDeck .acts button{width:56px;height:56px}}
+
+/* centered panel on desktop: profile card floats left, rating screen sits at viewport center */
+#rateDeck .wrap{position:relative}
+@media(min-width:1220px){#rateDeck .prof{position:absolute;top:20px;left:calc(50% - 210px - 28px - 340px)}}
+@media(min-width:900px) and (max-width:1219px){#rateDeck .prof{display:none}#rateDeck .ptrip{display:flex}}
+/* one card format for every place type (city, UNESCO, nature, territory) */
+#rateDeck .card .ph{flex:1 1 0;min-height:0}
+#rateDeck .card .ph img.art{width:clamp(130px,52%,200px);height:auto;max-height:none;aspect-ratio:1/1;object-fit:cover}
+#rateDeck .card .bd{flex:none;height:96px;padding:12px 18px}
+#rateDeck .card h3{font-size:24px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#rateDeck .card .when{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rateDeck .card .kind{white-space:nowrap}
+
+#rateDeck .hints{align-items:flex-start;text-align:center;gap:6px;font-weight:700;line-height:1.25}
+#rateDeck .hints span{flex:1}#rateDeck .hints .l{text-align:left}#rateDeck .hints .r{text-align:right}#rateDeck .hints .m{color:var(--soft)}
+#rateDeck .hints b{font-weight:900}
+#rateDeck .hint2{width:100%;text-align:center;font:700 11px Nunito,sans-serif;color:var(--soft);padding:0 2px 4px}
+
+#rateDeck .acts .lv{background:#fde0e0;width:52px;height:52px;font-size:22px}
+#rateDeck .list .ico small{font:800 11px Nunito;color:var(--soft);margin-left:2px}
+#rateDeck .list .ico{width:auto;white-space:nowrap}
+
+/* r: simpler hints, bigger heart, full place names */
+#rateDeck .hints{display:flex;justify-content:space-between;gap:4px;font:800 13px Nunito,sans-serif;color:var(--soft);padding:6px 4px}
+#rateDeck .hints span{flex:none;text-align:center!important;color:var(--soft)!important}
+#rateDeck .heart{width:72px;height:72px;font-size:36px;top:12px;right:12px;filter:none;opacity:1}
+#rateDeck .heart:not(.on){filter:grayscale(.6);opacity:.9}
+#rateDeck .acts .lv{width:72px;height:72px;font-size:34px}
+#rateDeck .acts{gap:14px}
+#rateDeck .card .bd{height:auto;min-height:84px}
+#rateDeck .card h3{font-size:clamp(18px,5.4vw,24px);-webkit-line-clamp:4;overflow-wrap:normal;word-break:normal;hyphens:auto}
+#rateDeck .card .kind{display:inline-flex;align-items:center;gap:6px}
+/* Gesture legend + tutorial + double-tap heart pop */
+#rateDeck .glg{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px 0 2px}
+#rateDeck .glg span{background:#fff;border:2px solid var(--line);border-radius:999px;padding:3px 10px;font:700 12px Nunito;color:var(--soft);white-space:nowrap}
+#rateDeck .glg b{font-weight:900;color:var(--ink)}
+#rateDeck .deck{position:relative}
+#rateDeck .hpop{position:absolute;left:50%;top:42%;font-size:120px;line-height:1;z-index:20;pointer-events:none;transform:translate(-50%,-50%) scale(0);filter:drop-shadow(0 6px 14px #0005);animation:hpop .9s ease-out forwards}
+@keyframes hpop{0%{transform:translate(-50%,-50%) scale(0);opacity:0}25%{transform:translate(-50%,-50%) scale(1.25);opacity:1}45%{transform:translate(-50%,-50%) scale(.95)}70%{transform:translate(-50%,-50%) scale(1.05);opacity:1}100%{transform:translate(-50%,-60%) scale(1.1);opacity:0}}
+#rateDeck .tut{position:absolute;inset:0;z-index:50;background:rgba(40,30,20,.55);display:grid;place-items:center;padding:16px;animation:tfade .25s}
+@keyframes tfade{from{opacity:0}}
+#rateDeck .tbox{background:var(--bg);border-radius:26px;padding:22px 18px 16px;width:100%;max-width:360px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#rateDeck .tbox h2{font:600 24px Fredoka;margin:0 0 2px}#rateDeck .tbox p{font:700 14px Nunito;color:var(--soft);margin:0 0 14px}
+#rateDeck .tg{display:grid;gap:8px;margin-bottom:16px;text-align:left}
+#rateDeck .tr{display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;padding:8px 12px}
+#rateDeck .tr b{display:block;font:600 16px Fredoka}#rateDeck .tr span{font:700 13px Nunito;color:var(--soft)}
+#rateDeck .tm{position:relative;width:64px;height:50px;flex:none;border-radius:14px;background:var(--line);overflow:hidden}
+#rateDeck .tc{position:absolute;left:21px;top:9px;width:22px;height:30px;border-radius:6px;background:linear-gradient(160deg,#7fb7d6,#dcecf3);box-shadow:0 2px 5px #0002}
+#rateDeck .tf{position:absolute;left:24px;top:22px;font-size:20px;font-style:normal}
+#rateDeck .tc.sr{animation:tsr 1.8s infinite}#rateDeck .tc.sl{animation:tsl 1.8s infinite}#rateDeck .tc.sd{animation:tsd 1.8s infinite}
+#rateDeck .tr:nth-child(1) .tf{animation:tsr 1.8s infinite}#rateDeck .tr:nth-child(2) .tf{animation:tsl 1.8s infinite}#rateDeck .tr:nth-child(3) .tf{animation:tsd 1.8s infinite}
+@keyframes tsr{0%,15%{transform:none;opacity:1}60%{transform:translateX(28px) rotate(18deg);opacity:0}61%,100%{transform:none;opacity:1}}
+@keyframes tsl{0%,15%{transform:none;opacity:1}60%{transform:translateX(-28px) rotate(-18deg);opacity:0}61%,100%{transform:none;opacity:1}}
+@keyframes tsd{0%,15%{transform:none;opacity:1}60%{transform:translateY(24px) scale(.85);opacity:0}61%,100%{transform:none;opacity:1}}
+#rateDeck .tf.tap{animation:ttap 1.8s infinite}
+@keyframes ttap{0%,10%,30%,50%{transform:scale(1)}20%,40%{transform:scale(.75)}}
+#rateDeck .th{position:absolute;left:22px;top:8px;font-size:20px;font-style:normal;opacity:0;animation:thp 1.8s infinite}
+@keyframes thp{0%,42%{opacity:0;transform:scale(0)}55%{opacity:1;transform:scale(1.3)}75%{opacity:1;transform:scale(1)}100%{opacity:0}}
+#rateDeck .tno{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font:800 14px Nunito;color:var(--soft);cursor:pointer}
+#rateDeck .tno input{width:18px;height:18px;accent-color:var(--jeff)}

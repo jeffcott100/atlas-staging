@@ -1,0 +1,84 @@
+// ===== Atlas country score (v3.3). Ported from Jeff's approved model. =====
+// B = share of a country's total importance you have captured (cities by rank + sites by tier).
+// score = 104*B^0.8 + time (presence+days <=20, repeat trips <=5) + living (<=30, grows with years), lightly scaled by B + icon bonus; cap 100.
+window.SCORE3 = (function(){
+  const TW = {1:1.8, 2:1.2, 3:0.4};                       // site tiers: world icon / major / minor
+  const cw = k => 2/Math.pow(k, 0.85);                    // city weight by rank in country top-100 (neighborhoods stripped)
+  // Hand-tuned catalog: [cities in top list, world icons, major sites, minor sites]
+  const CAT = {FRA:[100,5,30,120], USA:[100,12,60,250], PER:[40,2,8,30], COL:[50,2,12,30], MAR:[30,3,6,20], ZAF:[40,3,12,40],
+    KEN:[30,2,12,20], EGY:[30,4,6,20], ITA:[100,6,16,60], JPN:[100,6,30,120], MEX:[80,4,20,80], IND:[100,6,35,150]};
+  // World icons (tier 1), matched on normalized place names (also catches official UNESCO names)
+  const ICONS = {
+    FRA:'eiffel|louvre|mont saint michel|versailles|banks of the seine|notre dame de paris',
+    USA:'statue of liberty|grand canyon|yellowstone|golden gate|times square|yosemite|niagara|las vegas strip|hollywood|white house|independence hall|mount rushmore',
+    ITA:'colosseum|historic centre of rome|pompeii|venice|leaning tower|piazza del duomo pisa|pisa square|historic centre of florence|vatican|amalfi',
+    JPN:'mount fuji|fujisan|kyoto temples|ancient kyoto|hiroshima peace|itsukushima|himeji|nara',
+    MEX:'chichen itza|teotihuacan|tulum|palenque', IND:'taj mahal|red fort|amber fort|hampi|varanasi|golden temple',
+    PER:'machu picchu|nazca|nasca', COL:'cartagena|coffee triangle|coffee cultural landscape|eje cafetero', MAR:'fes medina|medina of fez|jemaa|medina of marrakesh|ait benhaddou|ksar of ait|sahara|merzouga|chefchaouen',
+    ZAF:'table mountain|robben island|kruger|cape of good hope', KEN:'maasai mara|masai mara|amboseli',
+    EGY:'giza pyramids|pyramid fields|memphis and its necropolis|abu simbel|nubian monuments|valley of the kings|ancient thebes|karnak',
+    ESP:'alhambra|sagrada familia|works of antoni gaudi|prado', GBR:'stonehenge|big ben|tower of london|westminster palace|buckingham',
+    GRC:'acropolis|santorini|meteora|delphi', CHN:'great wall|forbidden city|imperial palaces|terracotta|mausoleum of the first qin',
+    AUS:'sydney opera house|great barrier reef|uluru', BRA:'christ the redeemer|iguacu|sugarloaf|carioca landscapes', ARG:'iguazu|perito moreno|los glaciares',
+    CAN:'niagara|banff|canadian rocky|old quebec', TUR:'hagia sophia|historic areas of istanbul|cappadocia|goreme|ephesus|pamukkale|hierapolis',
+    DEU:'neuschwanstein|brandenburg gate|cologne cathedral', NLD:'canal ring|kinderdijk|anne frank', CHE:'matterhorn|jungfrau',
+    AUT:'schonbrunn|hallstatt', CZE:'prague center|historic centre of prague|charles bridge', HRV:'dubrovnik|plitvice',
+    PRT:'belem|sintra', THA:'grand palace|ayutthaya|wat arun', VNM:'ha long|hoi an', IDN:'borobudur|komodo',
+    NZL:'milford|fiordland|hobbiton|te wahipounamu', KOR:'gyeongbokgung|changdeokgung|jeju', ISL:'ingvellir|thingvellir|blue lagoon|gullfoss|vatnajokull',
+    NOR:'geirangerfjord|preikestolen|lofoten', IRL:'cliffs of moher|skellig|bru na boinne', MNE:'kotor', CRI:'arenal|monteverde|manuel antonio', BEL:'grand place|bruges'};
+  // Famous non-UNESCO places that rate as major (tier 2) rather than minor
+  const MAJOR = {FRA:'sacre coeur|arc de triomphe|musee d orsay|loire|calanques|chamonix|provence|cote d azur', USA:'central park|empire state|smithsonian|disney|french quarter|space needle',
+    COL:'tayrona|ciudad perdida|lost city|cano cristales|salt cathedral|zipaquira|guatape|piedra del penol|san agustin|villa de leyva|cocora|comuna 13|monserrate|mompox|santa cruz de mompox|providencia|chiribiquete',
+    KEN:'lamu|mount kenya|mt kenya|diani|tsavo|lake nakuru|hell s gate|samburu|nairobi national park|giraffe centre|sheldrick|fort jesus|watamu|ol pejeta|lake naivasha|lake turkana',
+    ITA:'trevi|uffizi|lake como|cinque terre|dolomites', JPN:'shibuya|senso ji|fushimi inari|arashiyama|dotonbori', GBR:'british museum|edinburgh castle|lake district'};
+  const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  const RX = {}; const rx = (o,c) => { const k=o===ICONS?'i'+c:'m'+c; if(!(k in RX)) RX[k] = o[c] ? new RegExp('\\b('+o[c]+')') : null; return RX[k]; };
+  const ranks = code => (window.CITYRANK||{})[code] || [];
+  function catalog(code, ctx){  // [n cities, t1, t2, t3]
+    if(CAT[code]) return CAT[code];
+    const n = (window.CITYN||{})[code] || Math.min(10, ranks(code).length || (ctx.p.city||[]).length || 10);
+    const t1 = ICONS[code] ? Math.min(3, ICONS[code].split('|').length) : 1;
+    const t2 = Math.max(6, ctx.siteList.length - t1);
+    return [n, t1, t2, 3*t2];
+  }
+  // ctx: {p, siteList, all:Set, majorSet:Set(names counted as major), weeks, livedMo, trips}
+  function score(code, ctx){
+    const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
+    const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = !ICONS[code] && ctx.p.site && ctx.p.site[0];
+    // Population-proportional cities: visited cities fill the cities category max (the full city mass) by population share,
+    // largest city biggest, cascading down. All top-list cities ticked = exactly the category max.
+    const POP = ctx.cityPop || {}, TOPN = R.slice(0,n), popOK = TOPN.length && TOPN.every(c=>POP[c]>0), popTot = popOK ? TOPN.reduce((a,c)=>a+POP[c],0) : 0;
+    let cmass=0; for(let k=1;k<=n;k++) cmass+=cw(k);
+    const cwt = (x, rankW) => popTot ? cmass*(POP[x]||0)/popTot : rankW;
+    let cityGot = 0; const cnt = {1:0,2:0,3:0}, icons = [], PK = ctx.parkSet||new Set(); let pk = 0;
+    ctx.all.forEach(x=>{
+      const q = norm(x), isIcon = (ic && ic.test(q)) || x===gen1, curated = (ctx.p.city||[]).includes(x);
+      if(PK.has(x) && !isIcon){ pk++; return; }              // national parks: own line, never crowded out by the major-site cap
+      if(isIcon && !curated){ cnt[1]++; icons.push(x); return; }      // e.g. Versailles: the palace, not the commune
+      if(RI[x]) { cityGot += cwt(x, cw(RI[x])); return; }
+      if(ctx.isCity(x)) { cityGot += popTot ? cmass*(POP[x]||0)/popTot : cw(n); return; }  // outside the top list: its own population share (total capped at the max)             
+      if(isIcon){ cnt[1]++; icons.push(x); }
+      else if(ctx.majorSet.has(x) || (mj && mj.test(q))) cnt[2]++;
+      else cnt[3]++;
+    });
+    cityGot = Math.min(cityGot, cmass);
+    const v1=Math.min(cnt[1],t1), v2=Math.min(cnt[2],t2), v3=Math.min(cnt[3],t3);
+    let cm=0; for(let k=1;k<=n;k++) cm+=cw(k);
+    const mass = cm + TW[1]*t1 + TW[2]*t2 + TW[3]*t3, parkGot = TW[2]*pk, siteGot = TW[1]*v1+TW[2]*v2+TW[3]*v3+parkGot, got = cityGot+siteGot;
+    // v3.3: small catalogs (e.g. Montenegro, Iceland) use a steeper curve so one trip is not half the country; full completion still = 104.
+    const pe = 0.8 + 0.35*Math.max(0, Math.min(1, (60-mass)/32));
+    const B = Math.min(1, got/mass), br = 104*Math.pow(B,pe);
+    // v3.2 time model: presence/time is only lightly scaled by breadth (g), so trips and living clearly count.
+    // Trips: base for being there + days (diminishing) + repeat visits. Living: counts as presence and days, plus a
+    // years term that grows past any trips-only total, so lived time always outweighs trips and never lowers the score.
+    const tDays = ctx.weeks*7, lDays = ctx.livedMo*30.4, days = tDays + lDays, yrs = ctx.livedMo/12, g = 0.8 + 0.2*Math.min(1,3*B);
+    const there = (ctx.trips>0 || ctx.livedMo>0) ? 1 : 0;
+    const dDays = (there*11 + 9*(1-Math.exp(-days/30)))*g, dTrips = 5*(1-Math.exp(-Math.max(0,ctx.trips-1)/1.5))*g;
+    // Home country (birth country): you are a local, so years there add only a little (<=6) on top of presence/days.
+    const lived = (ctx.home ? 6 : 30)*(1-Math.exp(-yrs/2.5))*g;
+    const icon = 6*(1-Math.exp(-v1/0.7));
+    const parts = {cities: got? br*cityGot/got : 0, sites: (got? br*(siteGot-parkGot)/got : 0)+icon, parks: got? br*parkGot/got : 0, depth:dDays, freq:dTrips, born:0, lived, icon};
+    return {B, parts, score: Math.min(100, br+dDays+dTrips+lived+icon), tiers:{t1,t2,t3,v1,v2,v3,n,mass}, icons};
+  }
+  return {score, cw, CAT, ICONS};
+})();

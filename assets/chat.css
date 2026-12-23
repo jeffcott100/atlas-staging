@@ -1,0 +1,56 @@
+/* Explorers Club group chat (front-end only) */
+.chx .ch-head{display:flex;align-items:center;gap:10px;padding-right:44px}
+.chx .ch-head h2{margin:0;padding:0}
+.chx .ch-stack{display:flex;flex:none}.chx .ch-stack .av{width:30px;height:30px;border-radius:50%;margin-left:-8px;box-shadow:0 0 0 2.5px var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px}.chx .ch-stack .av:first-child{margin-left:0}
+.chx .av .avi{width:100%;height:100%;object-fit:cover;display:block}
+.chx .chseg{display:flex;background:#f1ebe0;border-radius:14px;padding:3px;margin:12px 0}
+.chx .chseg button{flex:1;border:none;background:none;text-align:center;padding:7px;border-radius:11px;font:800 13px Nunito,sans-serif;color:var(--soft);cursor:pointer}
+.chx .chseg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(80,60,30,.1)}
+.chx .thread{display:flex;flex-direction:column;gap:12px;margin:14px 0 16px}
+.chx .msg{display:flex;gap:8px;align-items:flex-end;animation:pop .35s ease both;min-width:0}
+.chx .msg>div{min-width:0;max-width:calc(100% - 38px);display:flex;flex-direction:column;align-items:flex-start}
+.chx .msg.me>div{align-items:flex-end}
+.chx .msg .av{width:30px;height:30px;border-radius:50%;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px}
+.chx .msg.me{flex-direction:row-reverse}
+.chx .bub{background:#fff;border-radius:18px 18px 18px 6px;padding:9px 12px;max-width:min(78vw,420px);box-shadow:0 2px 8px rgba(80,60,30,.06);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.chx .msg.me .bub{background:var(--jeff);color:#fff;border-radius:18px 18px 6px 18px}
+.chx .bub .who{font:800 11.5px Nunito,sans-serif;margin-bottom:2px}
+.chx .trip{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px rgba(80,60,30,.08);width:250px;max-width:100%;text-decoration:none;color:inherit;display:block}
+.chx .trip .tmap{height:92px;background:linear-gradient(160deg,#dcecf3,#cfe4ee);position:relative}
+.chx .trip .tmap svg{position:absolute}
+.chx .trip .tb{padding:10px 12px}
+.chx .trip .tt{display:flex;align-items:center;gap:8px;font:600 16px Fredoka,sans-serif}.chx .trip .tt img{width:24px;height:24px;border-radius:50%}
+.chx .trip .ts{font:700 12px Nunito,sans-serif;color:var(--soft);margin-top:2px}
+.chx .trip .tpts{display:inline-block;margin-top:6px;background:var(--goldsoft);color:#8a5a00;border-radius:999px;padding:2px 8px;font:800 11.5px Nunito,sans-serif}
+.chx .reacts{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.chx .reacts button{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:1px 7px;font:800 11.5px Nunito,sans-serif;cursor:pointer;color:var(--ink)}
+.chx .reacts button.mine{border-color:var(--jeff);background:#fff3ea}
+.chx .sys{align-self:center;background:#f1ebe0;border-radius:999px;padding:4px 12px;font:800 11.5px Nunito,sans-serif;color:var(--soft);text-align:center}
+.chx .pinrow{display:flex;gap:6px;margin-top:6px}.chx .pinrow img{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.chx .composer{position:sticky;bottom:0;margin:0 -16px;padding:10px 12px 14px;background:linear-gradient(transparent,var(--bg) 30%);display:flex;gap:8px;align-items:center;z-index:2}
+.chx .composer input{flex:1;min-width:0;background:#fff;border:2px solid var(--line);border-radius:999px;padding:10px 14px;color:var(--ink);font:600 14px Nunito,sans-serif;outline:none}
+.chx .composer input:focus{border-color:var(--jeff)}
+.chx .composer .ib{width:40px;height:40px;flex:none;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(80,60,30,.1);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
+.chx .composer .send{background:var(--jeff);color:#fff}
+.chx .typing{font:700 12px Nunito,sans-serif;color:var(--soft);display:flex;gap:6px;align-items:center}
+.chx .typing i{width:6px;height:6px;border-radius:50%;background:var(--soft);animation:bob 1s infinite}.chx .typing i:nth-child(2){animation-delay:.15s}.chx .typing i:nth-child(3){animation-delay:.3s}
+.chx .chlist{display:flex;flex-direction:column;gap:10px;margin:14px 0 20px}
+.chx .chrow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 2px 8px rgba(80,60,30,.06);text-decoration:none;color:inherit}
+.chx .chrow img.fl{width:30px;height:30px;border-radius:50%;flex:none}
+.chx .chrow b{font:600 15px Fredoka,sans-serif;display:block}.chx .chrow small{font:700 12px Nunito,sans-serif;color:var(--soft)}
+.chx .chrow .r{margin-left:auto;font:800 12px Nunito,sans-serif;color:var(--soft);white-space:nowrap}
+.lbchat{display:inline-flex;align-items:center;gap:7px;margin-left:8px;border:0;background:var(--ink);color:#fff;font:700 16px Fredoka,sans-serif;line-height:normal;padding:7px 13px 7px 11px;border-radius:999px;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}.lbchat svg{color:#fff;flex:none}.lbchat:hover{background:#000}
+
+.chx .trip .tt img.rf{width:28px;height:auto;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.chx .reacts{position:relative}
+.chx .reacts .radd{color:var(--soft)}
+.empick{position:fixed;z-index:100000;background:#fff;border-radius:16px;box-shadow:0 8px 26px rgba(80,60,30,.2);padding:8px;width:252px}
+.emgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.emgrid button{border:0;background:none;font-size:21px;padding:4px;border-radius:10px;cursor:pointer}
+.emgrid button:hover{background:#f1ebe0}
+.emown{display:flex;gap:6px;margin-top:6px}
+.emown input{flex:1;min-width:0;border:2px solid var(--line);border-radius:999px;padding:6px 10px;font:600 14px Nunito,sans-serif}
+.emown button{border:0;background:var(--jeff);color:#fff;border-radius:999px;padding:6px 12px;font:800 13px Nunito,sans-serif;cursor:pointer}
+
+.chx .bub .tm{display:block;text-align:right;font:700 10.5px Nunito,sans-serif;color:var(--soft);margin-top:2px}.chx .msg.me .bub .tm{color:rgba(255,255,255,.8)}.chx .tm.tmo{font:700 10.5px Nunito,sans-serif;color:var(--soft);margin-top:3px}
+.chx .reacts button.mine{background:color-mix(in srgb,var(--jeff) 14%,#fff)}
