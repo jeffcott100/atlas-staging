@@ -102,3 +102,7 @@
 @keyframes thp{0%,42%{opacity:0;transform:scale(0)}55%{opacity:1;transform:scale(1.3)}75%{opacity:1;transform:scale(1)}100%{opacity:0}}
 #rateDeck .tno{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font:800 14px Nunito;color:var(--soft);cursor:pointer}
 #rateDeck .tno input{width:18px;height:18px;accent-color:var(--jeff)}
+
+/* Badge frame: the circle, ring and shadow live on the wrapper so per-badge zoom (assets/badgecrop.js) stays inside it */
+#rateDeck .card .ph .artw{width:clamp(130px,52%,200px);aspect-ratio:1/1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 6px #fff,0 6px 18px rgba(0,0,0,.12);background:#fff;display:block;pointer-events:none;isolation:isolate}
+#rateDeck .card .ph .artw img.art{width:100%;height:100%;max-height:none;box-shadow:none;border-radius:0;display:block;transform-origin:50% 50%}

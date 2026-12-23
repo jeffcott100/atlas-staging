@@ -16,6 +16,7 @@ function artOf(code,n,grp){ if(grp==='City'){ const ci=(window.CITYIMG||{})[code
   return (H.sym&&H.sym(grp,code,n)) || flagSrc(code); }
 const flagSrc=code=>{ const a=iso2(code); return a?'assets/flags-circle/'+a+'.svg':''; };
 // Build cards: trip places (cities / UNESCO / nature) + parks & natural sites ticked with the trip.
+function cropSt(src){ const m=String(src||'').match(/assets\/(.+)$/), c=m&&(window.BADGECROP||{})[m[1]]; return c?` style="transform:translate(${c[1]}%,${c[2]}%) scale(${c[0]})"`:''; }
 function items(code,places,extras,out=[],seen=new Set()){
   const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+n)) return; seen.add(code+'|'+n); out.push({c:code,n,grp,kind,art:artOf(code,n,grp),sym:H.sym?H.sym(grp,code,n):''}); };
   (places||[]).forEach(n=>{ const t=typeOf(code,n), w=whcIco(n);
@@ -55,7 +56,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
   function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=flagSrc(p.c), cn=cname(p.c);
-    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><img class="art" src="${E(p.art||p.sym)}" alt=""></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
+    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><span class="artw"><img class="art" src="${E(p.art||p.sym)}" alt=""${cropSt(p.art)}></span></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
     return c; }
   function render(){ deck.innerHTML=''; $('.prog').textContent=Math.min(i+1,N)+'/'+N; $('.bar i').style.width=(i/N*100)+'%';
     if(i>=N) return finish(); if(i+1<N){ const u=mk(i+1); u.classList.add('under'); deck.append(u); } const c=mk(i); deck.append(c); drag(c); }
