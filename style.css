@@ -1371,7 +1371,7 @@ body.sheetroot #sheetBack{display:none!important}
   #cmapKey .fchips{flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:3px!important;width:auto!important;max-width:none!important}
   #cmapKey .fchip{font-size:9.5px!important;padding:1px 7px 1px 2px!important;gap:3px!important;white-space:nowrap}
   #cmapKey .tsym{width:13px!important;height:13px!important}
-  body.incountry #dockLb{width:200px;max-width:calc(100vw - 150px);box-sizing:border-box}
+  body.incountry #dockLb{top:calc(var(--ly1,80px) + 64px)!important;width:200px;max-width:calc(100vw - 150px);box-sizing:border-box}
   #dockLb .rcard{width:100%;max-width:none!important;min-width:0!important}
   #dockLb .rbars{display:block!important;max-height:0;overflow:hidden;opacity:0;transition:max-height .25s ease,opacity .2s ease}
   #dockLb.exp .rbars{max-height:400px;opacity:1}
