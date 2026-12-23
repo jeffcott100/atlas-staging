@@ -1394,7 +1394,7 @@ function startDetails(){
   const opts=lv=>U(lv).map(([v,t])=>`<option value="${v}"${v===(lv?'y':'w')?' selected':''}>${t}</option>`).join('');
   openSheet(`<div class="pkstep">Step 2 of 2 · optional</div><h2>Any details?</h2><div class="sub">How long you stayed, or mark where you lived. Defaults are fine, edit later anytime.</div>
    <div class="pkdet">${l.map(c=>`<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b></div><div class="pkf"><input type="number" class="pkn" min="1" step="1" value="1" inputmode="numeric" aria-label="How long"><select class="pku" aria-label="Unit">${opts(false)}</select><label class="pkl"><input type="checkbox" class="pklv"> Lived here</label><select class="pky" aria-label="Year you first went">${yrOpts()}</select></div></div>`).join('')}</div>
-   <button class="btn" id="pkSave">Save ${l.length} ${l.length===1?'country':'countries'}</button><button class="btn ghost" id="pkBack">‹ Back to picking</button>`, 'full pick');
+   <button class="btn" id="pkSave">Save ${l.length} ${l.length===1?'country':'countries'}</button><button class="btn ghost" id="pkBack">‹ Back to picking</button>`, 'full pick pkdetails');
   body.querySelectorAll('.pklv').forEach(cb=>cb.onchange=()=>{ const d=cb.closest('.pkd'); d.querySelector('.pku').innerHTML=opts(cb.checked); d.querySelector('.pkn').value=1; });
   $('#pkBack').onclick=()=>location.hash='#/start';
   $('#pkSave').onclick=()=>{ const today=new Date().toISOString().slice(0,10); const ts=[...body.querySelectorAll('.pkd')].map((d,i)=>{ const lv=d.querySelector('.pklv').checked, v=Math.max(1,+d.querySelector('.pkn').value||1), u=d.querySelector('.pku').value, yr=d.querySelector('.pky').value;
@@ -1848,4 +1848,5 @@ window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
   window.mapLay=lay; addEventListener('resize',lay); let wasMob=innerWidth<600; addEventListener('resize',()=>{ const m=innerWidth<600; if(m!==wasMob){ wasMob=m; try{ renderHdr(); }catch(e){} } }); addEventListener('hashchange',()=>{ lay(); setTimeout(lay,60); setTimeout(lay,400); });
   const t=document.getElementById('top'); if(t && window.ResizeObserver) new ResizeObserver(lay).observe(t); lay(); setTimeout(lay,800); setTimeout(lay,2500);
 })();
+
 

@@ -7,11 +7,10 @@
   function label(s){ const o=s.options[s.selectedIndex]; const t=s._ad; if(!t) return; const c=t.country&&o?flag(o.value):''; t.btn.querySelector('.adv').innerHTML=(c?`<span class="adf">${c}</span>`:'')+`<span class="adt">${esc(o?o.text:'')}</span>`; }
   function close(focus){ const d=open.dd; if(!d) return; d.pop.remove(); d.btn.setAttribute('aria-expanded','false'); d.wrap.classList.remove('on'); open.dd=null; removeEventListener('resize',onRz); if(focus) d.btn.focus(); }
   const onRz=()=>open.dd&&place(open.dd);
-  function place(d){ const r=d.btn.getBoundingClientRect(), p=d.pop, vw=innerWidth, vh=innerHeight;
-    if(vw<=560){ p.classList.add('sheet'); p.style.cssText=''; return; }
-    p.classList.remove('sheet'); const w=Math.max(r.width, d.country?300:160); const below=vh-r.bottom-12, above=r.top-12, up=below<260&&above>below;
-    p.style.left=Math.min(Math.max(8,r.left),vw-w-8)+'px'; p.style.width=w+'px'; p.style.maxHeight=Math.min(380,(up?above:below)-6)+'px';
-    if(up){ p.style.top=''; p.style.bottom=(vh-r.top+6)+'px'; } else { p.style.bottom=''; p.style.top=(r.bottom+6)+'px'; } }
+  function place(d){ const r=d.btn.getBoundingClientRect(), p=d.pop, vw=innerWidth, vh=innerHeight, nav=(document.getElementById('nav')||{}).offsetHeight||0;
+    p.classList.remove('sheet'); p.style.cssText=''; const w=Math.min(vw-16, Math.max(r.width, d.country?300:160)); const below=vh-nav-r.bottom-12, above=r.top-12, need=Math.min(260,p.scrollHeight||260), up=below<need&&above>below;
+    p.style.left=Math.min(Math.max(8,r.left),vw-w-8)+'px'; p.style.width=w+'px'; p.style.maxHeight=Math.max(120,Math.min(380,(up?above:below)-6))+'px';
+    if(up){ p.style.top='auto'; p.style.bottom=(vh-r.top+6)+'px'; } else { p.style.bottom='auto'; p.style.top=(r.bottom+6)+'px'; } }
   function openDD(s){ const d=s._ad; if(open.dd===d) return close(); close(); if(s.disabled) return;
     const pop=document.createElement('div'); pop.className='adpop'; pop.setAttribute('role','presentation');
     pop.innerHTML=(d.country?`<div class="adsrch"><input type="search" placeholder="Search countries" aria-label="Search" autocomplete="off"></div>`:'')+`<div class="adlist" role="listbox"></div>`;
@@ -49,7 +48,7 @@
   // programmatic value changes keep the label in sync
   for(const k of ['value','selectedIndex']){ const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,k); Object.defineProperty(HTMLSelectElement.prototype,k,{configurable:true,enumerable:desc.enumerable,get:desc.get,set(v){ desc.set.call(this,v); if(this._ad) label(this); }}); }
   document.addEventListener('pointerdown',e=>{ const d=open.dd; if(d&&!d.pop.contains(e.target)&&!d.wrap.contains(e.target)) close(); },true);
-  document.addEventListener('scroll',e=>{ const d=open.dd; if(d&&!d.pop.contains(e.target)) { if(innerWidth>560) close(); } },true);
+  document.addEventListener('scroll',e=>{ const d=open.dd; if(d&&!d.pop.contains(e.target)) { close(); } },true);
   const scan=root=>{ if(root.tagName==='SELECT') enhance(root); else if(root.querySelectorAll) root.querySelectorAll('select').forEach(enhance); };
   const go=()=>{ scan(document.body); new MutationObserver(ms=>{ for(const m of ms) m.addedNodes.forEach(scan); if(open.dd&&!document.body.contains(open.dd.btn)) close(); }).observe(document.body,{childList:true,subtree:true}); };
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go();
