@@ -1,0 +1,4 @@
+- [pending] Remove top-left Back on FIRST country picking page after sign in (step 1). (run 1412 removed step 2 Back by mistake; Jeff didn't object)
+- [pending] Rating popup: never show while user is in add-country/picking flow; "Later" snoozes it for ~4 hours (persist timestamp, atlas.rl key exists, check).
+- [pending] Rating deck card: remove the heart circle top-right of the card photo (keep heart button below).
+- [pending] Badges "still off" in rating deck: e.g. Austin badge cropped (dark arc cut across top, skyline clipped at bottom). Audit badges in deck for crop/centering; fix in BOTH atlas and atlas-staging.

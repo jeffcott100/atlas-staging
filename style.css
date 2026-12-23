@@ -1401,7 +1401,6 @@ body.sheetroot #sheetBack{display:none!important}
 .rb .tr{height:5px;background:#0000000f}
 .rb.top{font-size:12.5px}.rb.top .tr{height:5px}
 .rb b{font-variant-numeric:tabular-nums;text-align:right}
-@media (max-width:599px){#dockLb .rb{grid-template-columns:24px minmax(0,1fr) auto}#dockLb .rb .tr{display:none}#dockLb .rcard{min-width:170px}}
 /* badge sections: collapsible headers */
 .bsect{width:100%;border:0;background:none;padding:4px 2px;cursor:pointer;justify-content:space-between;font-family:inherit;text-align:left}
 .bsect .bsecchev{font-size:20px;color:var(--soft);transition:transform .2s;transform:rotate(0)}
@@ -1427,3 +1426,13 @@ body.sites #siteKey{gap:10px!important;padding:10px 14px!important;border-radius
 .ftb{width:40px;height:40px;flex:none;border:none;border-radius:12px;background:#efe8db;color:var(--ink);font:inherit;font-size:20px;font-weight:900;cursor:pointer}
 .ftl{font-weight:800;color:var(--soft)}.fth{display:block;margin-top:6px;color:var(--soft);font-size:12px;font-weight:600}
 #addBody .frow.ftimes>.ftb{flex:0 0 44px;width:44px}#addBody .frow.ftimes>input{flex:0 0 72px;width:72px}#addBody .frow.ftimes>.ftl{flex:1}
+/* r-dec23b: zoomed-country popout = same card as the main-map country popup; left edge on the gear; compact collapsed sheet */
+@media (max-width:599px){
+  body.incountry #dockLb{left:20px!important;width:auto!important;min-width:220px;max-width:calc(100vw - 150px);padding:0!important;border-radius:16px;overflow:hidden;background:#fff!important;box-shadow:0 10px 30px rgba(30,25,40,.25)!important}
+  #dockLb .rcard{width:auto!important;min-width:0!important;max-width:none!important}
+  #dockLb .rhead{padding:11px 13px!important;background:#fffaf3!important;border-bottom:1px solid var(--line)!important}
+  #dockLb .rhead small::after{content:none}
+  #dockLb .rbars,#dockLb:not(.exp) .rbars{display:flex!important;max-height:none!important;opacity:1!important;overflow:visible}
+  #dockLb .rb .tr{display:block}
+  .sheet.half.country.mini.tiny{max-height:42px;padding-bottom:0}
+}
