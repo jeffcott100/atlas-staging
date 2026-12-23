@@ -1177,6 +1177,7 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
   .sheet.half.country .sheethead{cursor:grab;touch-action:none}
   .sheet.half.country .sheethead::before{content:'';position:absolute;left:50%;top:6px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#cfc6b6}
   .sheet.half.country.mini{max-height:118px;overflow:hidden}
+  .sheet.half.country.mini.tiny{max-height:58px}
   .sheet.half.country{transition:max-height .22s ease}
   /* map key back in the top-right corner, stacked; leader card top-left */
   #cmapKey{left:auto!important;right:12px!important;top:calc(132px + env(safe-area-inset-top))!important;padding:4px!important}

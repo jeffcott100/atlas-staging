@@ -123,15 +123,18 @@ function showForYou(){ const m=M(), all=recs(), L=all.filter(r=>FYT==='all'||r.t
 function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[];
   m.S.users.forEach(u=>{ const x=ratingsC(u.id).find(y=>y.c===c&&(y.n||null)===(n||null)); rows.push({u,x}); });
   const rated=rows.filter(r=>r.x).sort((a,b)=>b.x.sc-a.x.sc), not=rows.filter(r=>!r.x), cnt=k=>rated.filter(r=>r.x.v===k).length, avg=rated.length?rated.reduce((a,r)=>a+RT[r.x.v][2],0)/rated.length:0;
+  const been=u=>!!(m.hasUser&&m.hasUser(c,n,u.id)), notR=not.filter(r=>n?been(r.u):(m.S.trips||[]).some(x=>x.user===r.u.id&&x.country===c)), notB=not.filter(r=>!notR.includes(r)), pillU=r=>`<a class="mkpill" href="#/friend/${r.u.id}">${av(r.u)}<b>${r.u.id===M().ME?'You':m.esc(m.dn(r.u))}</b></a>`;
   const P=(window.PLACES||{})[c]||{}, opts=[['','🌍 '+m.cname(c)],...(P.city||[]).slice(0,10).map(x=>[x,'🏙️ '+x]),...(P.site||[]).map(x=>[x,'🏛️ '+x])];
-  m.openSheet(`<div class="row mehead">${art({c,n},1)}<div style="flex:1;min-width:0"><h2 style="margin:0">${m.esc(n||m.cname(c))}</h2><div class="sub">${subl({c,n,t})}</div></div><button type="button" class="mkwish mkwishsm${isWished(c,n)?' on':''}" data-c="${c}" data-n="${m.esc(n||'')}" aria-label="${isWished(c,n)?'On wish list':'Add to wish list'}">${isWished(c,n)?'★':'☆'}</button></div>
-   <select class="mkplace" aria-label="Place">${opts.map(([v,l])=>`<option value="${m.esc(v)}"${(n||'')===v?' selected':''}>${m.esc(l)}</option>`).join('')}</select>
+  m.openSheet(`<div class="row mehead">${art({c,n},1)}<div style="flex:1;min-width:0"><h2 style="margin:0">${m.esc(n||m.cname(c))}</h2><div class="sub">${n?`<span class="mkcn">${m.esc(m.cname(c))}</span>`:subl({c,n,t})}</div></div><button type="button" class="mkwish mkwishsm${isWished(c,n)?' on':''}" data-c="${c}" data-n="${m.esc(n||'')}" aria-label="${isWished(c,n)?'On wish list':'Add to wish list'}">${isWished(c,n)?'★':'☆'}</button></div>
+   <select class="mkplace" aria-label="Place"${n?' hidden style="display:none"':''}>${opts.map(([v,l])=>`<option value="${m.esc(v)}"${(n||'')===v?' selected':''}>${m.esc(l)}</option>`).join('')}</select>
    <h3 class="lbgh lbtop">${grpPill()}</h3>
    <div class="card mkverdict"><div class="mkvh"><b>Ratings</b><span>${rated.length} of ${rows.length} rated</span></div>
     <div class="mkbar">${['love','rec','neutral','no'].map(k=>cnt(k)?`<i class="v-${k}" style="flex:${cnt(k)}">${RT[k][0]} ${cnt(k)}</i>`:'').join('')}</div>
     ${rated.length?`<div class="mkpills">${rated.map(r=>`<a class="mkpill" href="#/friend/${r.u.id}" title="${m.esc(RT[r.x.v][1])}">${av(r.u)}<b>${r.u.id===M().ME?'You':m.esc(m.dn(r.u))}</b><i>${RT[r.x.v][0]}</i></a>`).join('')}</div>`:'<div class="sub" style="margin-top:8px">No friend has rated this yet.</div>'}</div>
    ${n&&!M().hasMine(c,n)?`<div class="mkacts mkpacts"><button type="button" class="mkbeen" data-c="${c}" data-n="${m.esc(n)}">✓ Been here, add to To rate</button></div>`:''}
-   ${not.length?`<div class="sub mknot">Not been yet: ${not.map(r=>`${av(r.u)} ${m.esc(m.dn(r.u))}`).join(' ')}</div>`:''}`,'full');
+   ${notR.length?`<div class="mknot"><div class="mkvh"><b>Not rated yet</b></div><div class="mkpills">${notR.map(pillU).join('')}</div></div>`:''}
+   ${notB.length?`<div class="mknot"><div class="mkvh"><b>Not explored yet</b></div><div class="mkpills">${notB.map(pillU).join('')}</div></div>`:''}`,'full');
+  document.body.classList.toggle('mkplace1',!!n);
   wireActs(m.body(),()=>showPlace(c,n)); const s=m.body().querySelector('.mkplace'); s.onchange=()=>location.hash=`#/place/${c}${s.value?'/'+encodeURIComponent(s.value):''}`; }
 let FRT='country';
 function showFriend(uid){ const m=M(), u=m.user(uid)||friends()[0], L=ratingsC(u.id).filter(x=>x.t===FRT||(FRT==='site'&&x.t==='site')).sort((a,b)=>a.rank-b.rank), mine=ratingsC(M().ME);
@@ -155,3 +158,5 @@ window.MKROUTE=h=>{ const r=h[0];
   if(r==='profile') setTimeout(()=>injectEntries(!h[1]||h[1]===M().ME?'profile':'otherprofile'),0);
   return false; };
 })();
+
+addEventListener('hashchange',()=>document.body.classList.toggle('mkplace1',/^#\/place\/[^/]+\/./.test(location.hash)));
