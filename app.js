@@ -517,7 +517,7 @@ function siteFC(kind){
 }
 // ---------- site info (baked from UNESCO WHC + Wikipedia/NPS, assets/info.json) ----------
 let INFO = null;
-fetch('assets/info.json?v=5').then(r=>r.json()).then(d=>{ INFO=d; if(/^#\/(country|place)\//.test(location.hash)) route(); }).catch(()=>{});
+fetch('assets/info.json?v=6').then(r=>r.json()).then(d=>{ INFO=d; if(/^#\/(country|place)\//.test(location.hash)) route(); }).catch(()=>{});
 function siteRows(){ if(siteRows.r) return siteRows.r; const r = {};
   (window.WHC||[]).forEach(x=>{ r[x[0]]={n:x[0], codes:x[1], lat:x[2], lon:x[3], cat:x[4], ico:placeBadge(x[0],x[5]), where:whereOf(x[1],x[6]), k:'un'}; });
   (window.US_NP_GEO||[]).forEach((x,i)=>{ if(!r[x[0]]) r[x[0]]={n:x[0], codes:['USA'], lat:x[2], lon:x[3], ico:npIcon(x[0]), where:stFull(NP_ST[i]).replace(/ · /g,', ')+(/Samoa|Virgin/.test(stFull(NP_ST[i]))?'':', United States'), k:'np'}; });
@@ -550,7 +550,10 @@ function siteKeyOf(c,n){ const R=siteRows(); if(R[n]) return n; const a=aliasOf(
 function placeInfoX(c,n){ if(!n) return null; const k=siteKeyOf(c,n);
   if(k){ const h=siteCardX(k); const x=siteRows()[k]; const i=h.indexOf('<div class="sx">'); if(i<0) return null; const sx=h.slice(i); const j=sx.search(/<div class="sxnb|<button|<div class="mkfr|<section/); const tg=sx.match(/<div class="sxtags">[\s\S]*?<\/div>/), pp=sx.match(/<p>[\s\S]*?<\/p>/); return {where:(x.codes&&x.codes.length&&whereOf(x.codes))||x.where, flags:(x.codes||[]).map(q=>flagImg(q,18)).join(''), html:`<div class="sx mkpinfo">${tg?tg[0]:''}${pp?pp[0]:''}</div>`}; }
   if((CITYDATA[c]||[]).some(r=>r[0]===n)){ const h=cityCardX(c,n), tg=h.match(/<div class="sxtags">[\s\S]*?<\/div>/), pp=h.match(/<p>[\s\S]*?<\/p>/); return {where:cname(c), html:`<div class="sx mkpinfo">${tg?tg[0]:''}${pp?pp[0]:''}</div>`}; }
+  const nx=natInfoX(c,n); if(nx) return {where:cname(c), html:`<div class="sx mkpinfo">${nx}</div>`};
   return null; }
+// Non-US, non-UNESCO parks & nature places: tags + short description from info.json (n: "CODE|Name" -> [year, description, type]).
+function natInfoX(c,n){ const I=INFO&&INFO.n&&INFO.n[c+'|'+n]; if(!I||!I[1]) return ''; return `<div class="sxtags"><span class="cat natural">${I[2]==='National park'?'National park':'Nature'}</span>${I[0]?`<span>Established ${I[0]}</span>`:''}</div><p>${esc(I[1])}</p>`; }
 window.placeInfoX=placeInfoX;
 // City pop-out card: badge, name, flag, country, detail (population rank).
 let CITYPOP=null;
@@ -1007,7 +1010,7 @@ function drawCountryMap(code, b){
       if(mapFilter.off.has(t) || (!me && !mapFilter.all)) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
-      const html=`<div class="rcard spop">${pinBadge(code,n,t,T.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div>`;
+      const html=`<div class="rcard spop">${pinBadge(code,n,t,T.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div>${t==='Parks & nature'&&!siteRows()[n]&&natInfoX(code,n)?`<div class="sx">${natInfoX(code,n)}</div>`:''}`;
       const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(html);
       const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
       if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>setTimeout(()=>{ const pe=pp.getElement(); if(pp.isOpen()&&!(pe&&pe.matches(':hover'))){ mk.togglePopup(); } else if(pe&&!pe._lv){ pe._lv=1; pe.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); pe._lv=0; },{once:true}); } },120)); }
