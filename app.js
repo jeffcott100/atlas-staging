@@ -548,7 +548,7 @@ function siteCardX(n){ const x = siteRows()[n]; if(!x) return ''; const I = INFO
 // Same tags + description as the map pop-out cards, for the Ratings place page (#/place/<c>/<n>).
 function siteKeyOf(c,n){ const R=siteRows(); if(R[n]) return n; const a=aliasOf(c); const o=Object.keys(a).find(k=>a[k]===n); if(o&&R[o]) return o; return Object.keys(R).find(k=>R[k].k==='np'&&(R[k].codes||[]).includes(c)&&ptxt(k)===n)||null; }
 function placeInfoX(c,n){ if(!n) return null; const k=siteKeyOf(c,n);
-  if(k){ const h=siteCardX(k); const x=siteRows()[k]; const i=h.indexOf('<div class="sx">'); if(i<0) return null; const sx=h.slice(i); const j=sx.search(/<div class="sxnb|<button|<div class="mkfr|<section/); const tg=sx.match(/<div class="sxtags">[\s\S]*?<\/div>/), pp=sx.match(/<p>[\s\S]*?<\/p>/); return {where:x.where, flags:(x.codes||[]).map(q=>flagImg(q,18)).join(''), html:`<div class="sx mkpinfo">${tg?tg[0]:''}${pp?pp[0]:''}</div>`}; }
+  if(k){ const h=siteCardX(k); const x=siteRows()[k]; const i=h.indexOf('<div class="sx">'); if(i<0) return null; const sx=h.slice(i); const j=sx.search(/<div class="sxnb|<button|<div class="mkfr|<section/); const tg=sx.match(/<div class="sxtags">[\s\S]*?<\/div>/), pp=sx.match(/<p>[\s\S]*?<\/p>/); return {where:(x.codes&&x.codes.length&&whereOf(x.codes))||x.where, flags:(x.codes||[]).map(q=>flagImg(q,18)).join(''), html:`<div class="sx mkpinfo">${tg?tg[0]:''}${pp?pp[0]:''}</div>`}; }
   if((CITYDATA[c]||[]).some(r=>r[0]===n)){ const h=cityCardX(c,n), tg=h.match(/<div class="sxtags">[\s\S]*?<\/div>/), pp=h.match(/<p>[\s\S]*?<\/p>/); return {where:cname(c), html:`<div class="sx mkpinfo">${tg?tg[0]:''}${pp?pp[0]:''}</div>`}; }
   return null; }
 window.placeInfoX=placeInfoX;
