@@ -1508,3 +1508,4 @@ body.sites #siteKey{gap:10px!important;padding:10px 14px!important;border-radius
 .tourhi{position:relative;z-index:9001!important;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--jeff,#f0705f)!important;border-radius:14px;background:#fff}
 /* Accented capitals (É, Å, Ö...): room above the cap so the accent sits on the letter, never clipped or floating; NFC text + no synthesized glyphs. */
 h1,h2,h3,.word,.chero h2,.mehead h2{line-height:1.25;padding-top:.04em;font-synthesis:none;text-rendering:optimizeLegibility;font-kerning:normal}
+.mkpinfo{margin:12px 0 4px}.mkpinfo p{margin:0}

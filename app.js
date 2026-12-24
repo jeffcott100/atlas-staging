@@ -517,7 +517,7 @@ function siteFC(kind){
 }
 // ---------- site info (baked from UNESCO WHC + Wikipedia/NPS, assets/info.json) ----------
 let INFO = null;
-fetch('assets/info.json?v=5').then(r=>r.json()).then(d=>{ INFO=d; if(/^#\/country\//.test(location.hash)) route(); }).catch(()=>{});
+fetch('assets/info.json?v=5').then(r=>r.json()).then(d=>{ INFO=d; if(/^#\/(country|place)\//.test(location.hash)) route(); }).catch(()=>{});
 function siteRows(){ if(siteRows.r) return siteRows.r; const r = {};
   (window.WHC||[]).forEach(x=>{ r[x[0]]={n:x[0], codes:x[1], lat:x[2], lon:x[3], cat:x[4], ico:placeBadge(x[0],x[5]), where:whereOf(x[1],x[6]), k:'un'}; });
   (window.US_NP_GEO||[]).forEach((x,i)=>{ if(!r[x[0]]) r[x[0]]={n:x[0], codes:['USA'], lat:x[2], lon:x[3], ico:npIcon(x[0]), where:stFull(NP_ST[i]).replace(/ · /g,', ')+(/Samoa|Virgin/.test(stFull(NP_ST[i]))?'':', United States'), k:'np'}; });
@@ -545,6 +545,13 @@ function siteCardX(n){ const x = siteRows()[n]; if(!x) return ''; const I = INFO
   const nb = nearbyAny(x, n); siteCardX.nb = nb;
   return `<div class="rcard spop"><img class="bico" src="${esc(badgeSrc(x.ico))}" alt="" width="44" height="44" style="flex:none;width:44px;height:44px"><div><b>${esc(x.k==='np'?ptxt(n):n)}</b><small><span class="sxfl">${(x.codes||[]).map(c=>flagImg(c,18)).join('')}</span>${esc(x.where)}</small></div>${pwish((x.codes||[])[0],n)}</div>
 <div class="sx"><div class="sxtags">${tag}${yr}</div>${I&&I[1]?`<p>${esc(I[1])}</p>`:''}${nearbyHTML(nb)}${window.MKFR?MKFR((x.codes||[])[0],n):''}${RO()?'':`<button type="button" class="btn sxbtn${mine?' done':''}">${mine?'✓ Explored':'Mark explored'}</button>`}</div>`; }
+// Same tags + description as the map pop-out cards, for the Ratings place page (#/place/<c>/<n>).
+function siteKeyOf(c,n){ const R=siteRows(); if(R[n]) return n; const a=aliasOf(c); const o=Object.keys(a).find(k=>a[k]===n); if(o&&R[o]) return o; return Object.keys(R).find(k=>R[k].k==='np'&&(R[k].codes||[]).includes(c)&&ptxt(k)===n)||null; }
+function placeInfoX(c,n){ if(!n) return null; const k=siteKeyOf(c,n);
+  if(k){ const h=siteCardX(k); const x=siteRows()[k]; const i=h.indexOf('<div class="sx">'); if(i<0) return null; const sx=h.slice(i); const j=sx.search(/<div class="sxnb|<button|<div class="mkfr|<section/); const tg=sx.match(/<div class="sxtags">[\s\S]*?<\/div>/), pp=sx.match(/<p>[\s\S]*?<\/p>/); return {where:x.where, flags:(x.codes||[]).map(q=>flagImg(q,18)).join(''), html:`<div class="sx mkpinfo">${tg?tg[0]:''}${pp?pp[0]:''}</div>`}; }
+  if((CITYDATA[c]||[]).some(r=>r[0]===n)){ const h=cityCardX(c,n), tg=h.match(/<div class="sxtags">[\s\S]*?<\/div>/), pp=h.match(/<p>[\s\S]*?<\/p>/); return {where:cname(c), html:`<div class="sx mkpinfo">${tg?tg[0]:''}${pp?pp[0]:''}</div>`}; }
+  return null; }
+window.placeInfoX=placeInfoX;
 // City pop-out card: badge, name, flag, country, detail (population rank).
 let CITYPOP=null;
 const ordEn = k => k+(k%100>=11&&k%100<=13?'th':['th','st','nd','rd'][k%10]||'th');
