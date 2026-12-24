@@ -47,7 +47,7 @@ function inviteScreen(){ const F=(window.SEED_USERS||[]).filter(u=>u.id!=='jeff'
     f.onsubmit=async e=>{ e.preventDefault(); const name=mode==='up'?f.ivName.value.trim():'', email=f.ivEmail.value.trim(), password=f.ivPw.value; msg.style.color='#555'; msg.textContent='Working…';
       const r=mode==='up'?await SB.auth.signUp({email,password,options:{emailRedirectTo:HOME+'?welcome=1',data:{name}}}):await SB.auth.signInWithPassword({email,password});
       if(r.error){ msg.style.color='#a00'; msg.textContent=r.error.message; return; }
-      if(!r.data.session){ d.innerHTML='<div class="ivc"><div class="logo" role="img" aria-label="Atlas"><span aria-hidden="true">Atl<svg class="la"><use href="#lgA"/></svg>s</span></div><h1>Check your email</h1><p>We sent a confirmation link to <b>'+esc(email)+'</b>. Tap it to finish joining Friends; it brings you right back here to set up your map.</p></div>'; return; }
+      if(!r.data.session){ d.innerHTML='<div class="ivc"><div class="logo" role="img" aria-label="Atlas"><span aria-hidden="true">Atl<svg class="la"><use href="#lgA"/></svg>s</span></div><h1>Check your email</h1><p>We sent a confirmation link to <b>'+esc(email)+'</b>. Tap it to finish joining. You'll be redirected here to set up your map!</p></div>'; return; }
       uid=r.data.user.id; tok=r.data.session.access_token; const had=await SB.from('app_state').select('user_id').eq('user_id',uid).maybeSingle();
       if(!had.data){ _set('passport.v2',FRESH(name)); ready=true; await push(); } location.replace(HOME+(had.data?'#/':'#/start/color')); location.reload(); }; };
   land(); }
