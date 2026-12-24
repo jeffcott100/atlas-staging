@@ -13,6 +13,7 @@ if(!S || !S.users) S = seed();
 // profiles v3: fictional demo friends; reset saved data from older demo rosters
 if(S.pal!==4 || S.lv!==1 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=4; S.lv=1; localStorage.setItem(KEY, JSON.stringify(S)); }
 (S.trips||[]).forEach(t=>{ if(t.places) t.places=[...new Set(t.places.map(x=>x==='New York City'?'New York':x))]; });
+if(window.ATLAS_REAL){ S.users=S.users.filter(u=>u.id==='jeff'); S.trips=(S.trips||[]).filter(t=>t.user==='jeff'); } // signed-in accounts see real members only; demo keeps the fictional friends
 S.users.forEach(u=>{ if(!u.born){ const d=SEED_USERS.find(x=>x.id===u.id); if(d&&d.born) u.born=d.born; } }); // every demo profile has a birth country
 // one park, one name: registry entries also curated in English are renamed to the English name; saved ticks/trip places follow
 const PARK_EN = window.PARK_EN || {CZE:{'České Švýcarsko':'Bohemian Switzerland'}};
@@ -35,13 +36,13 @@ const avIn = (u,fm=0) => { const a=avOf(u); return (a?`<img class="avi" src="${a
 const bornCirc = u => u&&u.born ? `<span class="avflag avcirc" title="Born in ${esc(cname(u.born))}">${circFlag(u.born)}</span>` : '';
 const isPh=k=>/^p\d+$/.test(k||'')&&+k.slice(1)<24;
 const avTint=c=>`color-mix(in srgb, ${c} 32%, #fff)`;
-const avBg = u => u.color;
+const avBg = u => LT(u.color);
 let AVIMG=null; const preAv=()=>{ const k=avFix(localStorage.getItem('atlas.avatar')||''); AVIMG=null; if(k){ const i=new Image(); i.src=avSrc(k); AVIMG=i; } }; preAv();
 // ---------- groups (prototype, local storage) ----------
 let ALLU = S.users;
 const GDEF = [{id:'friends',name:'Explorers Club',members:null},{id:'family',name:'Cott family',members:['jeff','kiri','theo']},{id:'work',name:'Lisbon offsite crew',members:['jeff','bao','amara','mateo']}];
 let GRPS; try { GRPS = JSON.parse(localStorage.getItem('atlas.groups')); } catch(e){}
-if(!Array.isArray(GRPS) || !GRPS.length) GRPS = GDEF;
+if(!Array.isArray(GRPS) || !GRPS.length) GRPS = window.ATLAS_REAL ? [{id:'friends',name:'Friends',members:null}] : GDEF;
 GRPS.forEach(g=>{ if(g.id==='friends' && g.name==='Friends league') g.name='Explorers Club'; });
 let GACT = localStorage.getItem('atlas.group') || 'friends'; if(!GRPS.find(g=>g.id===GACT)) GACT='friends';
 const saveG = () => { localStorage.setItem('atlas.groups', JSON.stringify(GRPS)); localStorage.setItem('atlas.group', GACT); };
@@ -469,8 +470,8 @@ const circFlag = c => { const a = iso2(c); return a ? `<img class="fimg" src="as
 function renderHdr(){
   const fd = firstDates(), mine = allCountries().filter(c=>counted(c)&&stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'USA'; return (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
   $('#visCount').textContent = mine.filter(counted).length;
-  const FN=innerWidth<600?5:10, hf=$('#hflags'), more=mine.length-FN; hf.classList.toggle('open', FLAGX && more>0);
-  hf.innerHTML = mine.map((c,i)=>`<a href="#/country/${c}" class="hf${i>=FN?' extra':''}" data-tip="${esc(cname(c))}" aria-label="${esc(cname(c))}" style="grid-row:${Math.floor(i/FN)+1};grid-column:${i%FN+1}">${circFlag(c)}</a>`).join('') + (more>0?`<button type="button" class="hfmore" aria-expanded="${FLAGX}">${FLAGX?'−':'+'+more}</button>`:'');
+  const FN=innerWidth<600?5:10, hf=$('#hflags'), more=mine.length-FN, HOFF=Math.max(0,FN-mine.length); hf.classList.toggle('open', FLAGX && more>0); // few flags: start at the far right, grow leftward
+  hf.innerHTML = mine.map((c,i)=>`<a href="#/country/${c}" class="hf${i>=FN?' extra':''}" data-tip="${esc(cname(c))}" aria-label="${esc(cname(c))}" style="grid-row:${Math.floor(i/FN)+1};grid-column:${i%FN+1+HOFF}">${circFlag(c)}</a>`).join('') + (more>0?`<button type="button" class="hfmore" aria-expanded="${FLAGX}">${FLAGX?'−':'+'+more}</button>`:'');
   { const rows=Math.ceil(Math.min(mine.length, FLAGX?mine.length:FN)/FN), rh=innerWidth<600?13:16, g=innerWidth<600?4:5; hf.style.setProperty('--fh',(rows*rh+(rows-1)*g+12)+'px'); }
   const mb=hf.querySelector('.hfmore'); if(mb) mb.onclick=e=>{ e.preventDefault(); e.stopPropagation(); FLAGX=!FLAGX; renderHdr(); };
   if(window.mapLay) mapLay();
@@ -657,7 +658,7 @@ function navState(){ const st=history.state; if(!st || st.d==null){ history.repl
 function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco'||hh==='parks') && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
 function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.hash='#/'; }
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
-window.MK={ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
+window.MK={sgroups:(c)=>siteGroupItems(c,new Set()),ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
 function route(){
   const h = location.hash.replace(/^#\/?/,'').split('/');
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (h[0]||'home') ));
@@ -1381,11 +1382,25 @@ function pickLayer(){ if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!
   const f=['in',['get','code'],['literal',PICK?[...PICK]:[]]]; G.setFilter('pickfill',f); G.setFilter('pickline',f); }
 function endPick(){ PICK=null; document.body.classList.remove('picking'); pickLayer(); }
 function pickToggle(c){ if(!PICK||!BYCODE[c]) return; const on=!PICK.has(c); on?PICK.add(c):PICK.delete(c); pickLayer(); drawPicked(); if(on) toast(cname(c)+' added'); }
+let PKD={}; // inline details per picked country: {n,u,lv,y}
+const pkUnits=lv=>lv?[['m','months'],['y','years']]:[['w','weeks'],['m','months']];
 function drawPicked(){ const el=$('#pkSel'); if(!el) return; const l=[...PICK];
-  el.innerHTML = l.length ? l.map(c=>`<button class="pkchip" data-c="${c}">${flagImg(c,18)}<span>${esc(cname(c))}</span><i>✕</i></button>`).join('') : `<div class="sub">Nothing picked yet. Search above or tap countries on the map.</div>`;
-  el.querySelectorAll('.pkchip').forEach(b=>b.onclick=()=>pickToggle(b.dataset.c));
-  $('#pkN').textContent=l.length; $('#pkGo').disabled=!l.length||needBorn(); $('#pkGo').querySelector('span').textContent = needBorn() ? 'Pick your birth country' : l.length ? `Add ${l.length} ${l.length===1?'country':'countries'}` : 'Pick at least one';
+  el.querySelectorAll('.pkd').forEach(d=>{ PKD[d.dataset.c]={n:d.querySelector('.pkn').value, u:d.querySelector('.pku').value, lv:d.querySelector('.pklv').checked, y:d.querySelector('.pky').value}; });
+  const o=c=>PKD[c]||{n:1,u:'w',lv:false,y:''}, uo=(lv,v)=>pkUnits(lv).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
+  el.innerHTML = l.length ? `<div class="pkdet">${l.map(c=>{ const d=o(c); return `<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,22)}<b>${esc(cname(c))}</b><button type="button" class="pkx" data-c="${c}" aria-label="Remove ${esc(cname(c))}">✕</button></div><div class="pkf"><input type="number" class="pkn" min="1" step="1" value="${esc(d.n)}" inputmode="numeric" aria-label="How long"><select class="pku" aria-label="Unit">${uo(d.lv,d.u)}</select><label class="pkl"><input type="checkbox" class="pklv"${d.lv?' checked':''}> Lived here</label><select class="pky" aria-label="Year you first went">${yrOpts(d.y)}</select></div></div>`; }).join('')}</div>` : `<div class="sub">Nothing picked yet. Search above or tap countries on the map.</div>`;
+  el.querySelectorAll('.pkx').forEach(b=>b.onclick=()=>pickToggle(b.dataset.c));
+  el.querySelectorAll('.pklv').forEach(cb=>cb.onchange=()=>{ const d=cb.closest('.pkd'); d.querySelector('.pku').innerHTML=uo(cb.checked,cb.checked?'y':'w'); d.querySelector('.pkn').value=1; });
+  $('#pkN').textContent=l.length; $('#pkGo').disabled=!l.length||needBorn(); $('#pkGo').querySelector('span').textContent = needBorn() ? 'Pick your birth country' : l.length ? `Save ${l.length} ${l.length===1?'country':'countries'}` : 'Pick at least one';
   const q=$('#pkQ'); if(q) pkSearch(q.value); }
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const moOpts=(ph)=>`<option value="">${ph}</option>`+MON.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+const yOpts=(ph,now)=>`<option value="">${ph}</option>`+(now?'<option value="now">Still there</option>':'')+Array.from({length:new Date().getFullYear()-1919},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}">${y}</option>`).join('');
+// birth-country lived span (month + year pickers) -> one lived trip in the birth country
+function bornLivedTrip(){ const me=ALLU.find(x=>x.id===ME), g=k=>{ const e=$('#'+k); return e?e.value:''; }; if(!me||!me.born) return null;
+  const fy=+g('bfY'), fm=+g('bfM')||1, ty=g('btY'), tm=+g('btM')||12; if(!fy) return null;
+  const now=new Date(), Y=ty==='now'||!ty?now.getFullYear():+ty, M=ty==='now'||!ty?now.getMonth()+1:tm, mo=Math.max(1,(Y-fy)*12+(M-fm)+1);
+  if(S.trips.some(t=>t.user===ME&&t.country===me.born&&t.bornSpan)) return null;
+  return {id:'p'+Date.now().toString(36)+'b', user:ME, country:me.born, start:fy+'-'+String(fm).padStart(2,'0')+'-01', year:fy, places:[], weeks:0, lived:mo, bornSpan:1}; }
 function pkSearch(q){ const box=$('#pkRes'); if(!box) return; q=q.trim().toLowerCase(); if(!q){ box.innerHTML=''; return; }
   const all=FEATURES.map(f=>[codeOf(f),f.properties.NAME]).filter(([c,n])=>n && !stats(ME,c)), hit=all.filter(([c,n])=>n.toLowerCase().startsWith(q)).slice(0,8);
   box.innerHTML = hit.length ? hit.map(([c,n])=>`<button class="pkres${PICK.has(c)?' on':''}" data-c="${c}">${flagImg(c,20)}<span>${esc(n)}</span><em>${PICK.has(c)?'✓ Added':'+ Add'}</em></button>`).join('') : '<div class="sub">No match</div>';
@@ -1397,15 +1412,15 @@ const ONBS='atlas.onbStyle';
 function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
   const theme=c=>document.documentElement.style.setProperty('--jeff', LT(c));
   if(step==='color'){
-    openSheet(`<div class="pkstep">Step 1 of 4</div><h2>Welcome to Atlas! Pick your color</h2><div class="sub">It colors your map and the app. Change it anytime in Profile.</div>
+    openSheet(`<div class="pkstep">Step 1 of 3</div><h2>Welcome to Atlas! Pick your theme</h2><div class="sub">Change it anytime in Profile.</div>
      <div class="swatches onbsw2">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}></button>`; }).join('')}</div>
      <button class="btn" id="onbNext">Next</button>`,'full onb1');
     body.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; theme(b.dataset.c); save(); body.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); });
     $('#onbNext').onclick=()=>{ location.hash='#/start/avatar'; }; return; }
   const cur=localStorage.getItem('atlas.avatar')||'';
-  openSheet(`<div class="pkstep">Step 2 of 4</div><h2>Pick your avatar</h2><div class="sub">How friends see you on Atlas.</div>
+  openSheet(`<div class="pkstep">Step 2 of 3</div><h2>Pick your avatar</h2><div class="sub">How friends see you on Atlas.</div>
    <div class="pfav"><div class="av" style="background:${avBg(u)}">${avIn(u,0)}</div></div>
-   <div class="avpick">${[...AVATARS,...AVICONS].map(k=>`<button class="avo${cur===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}</div>
+   <div class="avpick">${[...AVATARS,...AVICONS].map(k=>`<button class="avo${cur===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${LT(u.color)}" alt="${k}"></button>`).join('')}</div>
    <button class="btn" id="onbNext">Next</button><button class="btn ghost" id="onbBack">‹ Back</button>`,'full');
   body.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ localStorage.setItem('atlas.avatar',b.dataset.a); if(typeof preAv==='function') preAv(); body.querySelectorAll('.avo').forEach(x=>x.classList.toggle('on',x===b)); const pa=body.querySelector('.pfav'); if(pa) pa.innerHTML=`<div class="av" style="background:${avBg(user(ME))}">${avIn(user(ME),0)}</div>`; });
   $('#onbBack').onclick=()=>{ location.hash='#/start/color'; };
@@ -1416,22 +1431,45 @@ function showStart(step){
   if(step==='color'||step==='avatar') return showOnbStyle(step);
   if(!step && first0 && !localStorage.getItem(ONBS) && !localStorage.getItem('atlas.onb')) return location.replace('#/start/color');
   if(step==='details' && needBorn()) step='';
-  if(step==='details' && PICK && PICK.size) return startDetails();
+  if(step==='details') step='';
   if(!PICK) PICK=new Set(); document.body.classList.add('picking'); pickLayer();
   const first=!S.trips.some(t=>t.user===ME);
-  const ob=first&&localStorage.getItem(ONBS); openSheet(`<div class="pkstep">${ob?'Step 3 of 4':'Step 1 of 2'}</div><h2>${first?(ob?'Where have you been?':'Welcome to Atlas! Where have you been?'):'Add countries fast'}</h2>
-   <div class="sub">Search, or tap countries on the map. Details like dates and places are optional.</div>
-   ${needBorn()?`<label class="pkborn" for="pkBorn"><span>Where were you born? <em>required</em></span><select id="pkBorn" class="bornsel"><option value="">Pick your birth country…</option>${countryOptions('').replace(/ selected/g,'')}</select></label>`:''}
+  const ob=first&&localStorage.getItem(ONBS); openSheet(`<div class="pkstep">${ob?'Step 3 of 3':''}</div><h2>${first?(ob?'Where have you been?':'Welcome to Atlas! Where have you been?'):'Add countries fast'}</h2>
+   <div class="sub">Search, or tap countries on the map. How long and when are optional, defaults are fine.</div>
+   ${needBorn()?`<label class="pkborn" for="pkBorn"><span>Where were you born? <em>required</em></span><select id="pkBorn" class="bornsel"><option value="">Pick your birth country…</option>${countryOptions('').replace(/ selected/g,'')}</select></label><div class="pkbl"><span>How long did you live there? <em>optional</em></span><div class="pkblr"><b>From</b><select id="bfM" aria-label="From month">${moOpts('Month')}</select><select id="bfY" aria-label="From year">${yOpts('Year')}</select></div><div class="pkblr"><b>To</b><select id="btM" aria-label="To month">${moOpts('Month')}</select><select id="btY" aria-label="To year">${yOpts('Year',1)}</select></div></div>`:''}
    <div class="pksearch">${ico('globe',18,2.2)}<input id="pkQ" type="search" placeholder="Search a country…" autocomplete="off"></div><div id="pkRes"></div>
    <h3 class="lbl">Picked <em class="cnt" id="pkN">0</em></h3><div id="pkSel" class="pksel"></div>
    <button class="btn" id="pkGo"><span>Pick at least one</span></button>${first?'<button class="btn ghost" id="pkSkip">Skip for now</button>':''}`, innerWidth<900?'half pick':'full pick');
   $('#pkQ').oninput=e=>pkSearch(e.target.value);
   $('#pkQ').onkeydown=e=>{ if(e.key==='Enter'){ const b=$('#pkRes .pkres'); if(b) b.click(); } };
-  $('#pkGo').onclick=()=>{ if(needBorn()) return bornNag(); if(PICK.size) location.hash='#/start/details'; };
+  $('#pkGo').onclick=()=>{ if(needBorn()) return bornNag(); if(PICK.size) pkSaveAll(); };
   const pb=$('#pkBorn'); if(pb) pb.onchange=()=>{ const me=ALLU.find(x=>x.id===ME); me.born=pb.value||undefined; save(); pb.classList.remove('bad'); drawPicked(); };
-  const sk=$('#pkSkip'); if(sk) sk.onclick=()=>{ if(needBorn()) return bornNag(); localStorage.setItem('atlas.onb','1'); endPick(); location.hash='#/'; };
-  drawPicked();
+  const sk=$('#pkSkip'); if(sk) sk.onclick=()=>{ if(needBorn()) return bornNag(); const bt=bornLivedTrip(); if(bt){ S.trips.push(bt); save(); refresh(); } localStorage.setItem('atlas.onb','1'); endPick(); location.hash='#/'; tourAfterOnb(); };
+  PKD={}; drawPicked();
 }
+function pkSaveAll(){ const today=new Date().toISOString().slice(0,10); const ts=[...body.querySelectorAll('#pkSel .pkd')].map((d,i)=>{ const lv=d.querySelector('.pklv').checked, v=Math.max(1,+d.querySelector('.pkn').value||1), u=d.querySelector('.pku').value, yr=d.querySelector('.pky').value;
+    return {id:'p'+Date.now().toString(36)+i, user:ME, country:d.dataset.c, start:yrStart(yr,today), ...(yr?{year:+yr}:{}), places:[], ...(lv?{weeks:0, lived:Math.round(u==='y'?v*12:v)}:{weeks:+(u==='m'?v*4.35:v).toFixed(2)})}; });
+  const bt=bornLivedTrip(); if(bt) ts.push(bt);
+  S.trips.push(...ts); save(); localStorage.setItem('atlas.onb','1'); endPick(); refresh(); location.hash='#/'; toast(`${ts.length-(bt?1:0)} ${ts.length-(bt?1:0)===1?'country':'countries'} added · open one to add places`); tourAfterOnb(); }
+
+// ---------- first-run tour: after onboarding closes, a click-through of the main features, then a nudge to add past countries ----------
+const TOUR=[['#nav [data-r="home"]','🗺️','Your map','Every country you visit fills in with your color. Tap a country to see its places and your score.'],
+  ['#hflags','🏳️','Your flags','Each new country adds a flag here, growing from the right.'],
+  ['#nav [data-r="passport"]','🏅','Your Atlas','Badges for cities, UNESCO sites and parks, plus ratings to see what friends loved.'],
+  ['#nav [data-r="add"]','✈️','Add a trip','Tap plus anytime to log a trip, a place or a whole country.'],
+  ['#nav [data-r="leaderboard"]','🏆','Ranks','See how you stack up against the friends in your group.'],
+  ['#nav [data-r="profile"]','👤','You','Your profile, avatar, color and invites live here.']];
+function atlasTour(i){ if(localStorage.getItem('atlas.tourOff')) return; i=i||0; tourEnd(1);
+  const [sel,em,h,t]=TOUR[i], el=document.querySelector(sel), last=i===TOUR.length-1;
+  if(el && el.getClientRects().length) el.classList.add('tourhi');
+  const d=document.createElement('div'); d.id='tour'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">${em}</div><div class="tourn">${i+1} of ${TOUR.length}</div><h3 id="tourH">${h}</h3><p>${t}</p><div class="tourdots">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button type="button" class="btn" id="tourNext">${last?'Done':'Next'}</button><div class="tourrow"><button type="button" class="tourlk" id="tourSkip">Skip</button><button type="button" class="tourlk" id="tourOff">Don't show again</button></div></div>`;
+  document.body.appendChild(d);
+  $('#tourNext').onclick=()=>last?tourGo():atlasTour(i+1); $('#tourSkip').onclick=tourGo; $('#tourOff').onclick=()=>{ localStorage.setItem('atlas.tourOff','1'); tourEnd(); }; }
+function tourEnd(keep){ const d=$('#tour'); if(d) d.remove(); document.querySelectorAll('.tourhi').forEach(x=>x.classList.remove('tourhi')); if(!keep) localStorage.setItem('atlas.tourSeen','1'); }
+function tourGo(){ tourEnd(); const d=document.createElement('div'); d.id='tour'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">🌍</div><h3 id="tourH">Let's fill in your map</h3><p>Add the countries you've already been to. It takes a minute, and details are optional.</p><button type="button" class="btn" id="tourAdd">Add past countries</button><div class="tourrow"><button type="button" class="tourlk" id="tourLater">Maybe later</button></div></div>`;
+  document.body.appendChild(d); $('#tourAdd').onclick=()=>{ tourEnd(); location.hash='#/start'; }; $('#tourLater').onclick=()=>tourEnd(); }
+window.atlasTour=atlasTour;
+const tourAfterOnb=()=>{ if(!localStorage.getItem('atlas.tourSeen')) setTimeout(()=>{ if(!location.hash.replace(/^#\/?/,'')) atlasTour(0); },700); };
 const yrOpts = sel => `<option value="">Year you first went</option>${Array.from({length:new Date().getFullYear()-1939},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}"${y===+sel?' selected':''}>${y}</option>`).join('')}`;
 const yrStart = (yr, d) => !yr ? d : String(d).slice(0,4)===String(yr) ? d : yr+'-01-01';
 function startDetails(){
@@ -1855,7 +1893,7 @@ function showEditProfile(){
    <label for="pfName">Name</label><input class="pfin" id="pfName" value="${esc(u.name)}" autocomplete="name" maxlength="40">
    <label for="pfUser">Username</label><input class="pfin" id="pfUser" value="${esc(un)}" autocomplete="username">
    <label for="pfEmail">Email</label><input class="pfin" id="pfEmail" type="email" value="${esc(em)}" autocomplete="email">
-   <label>Profile picture</label><div class="avpick">${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}<button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVICONS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}</div>
+   <label>Profile picture</label><div class="avpick">${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${LT(u.color)}" alt="${k}"></button>`).join('')}<button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVICONS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${LT(u.color)}" alt="${k}"></button>`).join('')}</div>
    <label>Your color</label><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>
    <button class="btn" id="pfSave">Save changes</button></div>`,'full');
   const keep=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; showEditProfile(); if($('#sheet')) $('#sheet').scrollTop=st; };
