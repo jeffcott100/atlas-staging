@@ -1473,14 +1473,14 @@ function showBorn(){ if(PICK) endPick(); const me=ALLU.find(x=>x.id===ME)||{}, c
     location.hash='#/start/pick'; };
 }
 function showStart(step){
-  const first0=!S.trips.some(t=>t.user===ME);
+  const first0=!S.trips.some(t=>t.user===ME&&!t.bornSpan);
   if(step==='color'||step==='avatar') return showOnbStyle(step);
   if(step==='born') return showBorn();
   if(!step && first0 && !localStorage.getItem(ONBS) && !localStorage.getItem('atlas.onb')) return location.replace('#/start/color');
   if(step==='details' && needBorn()) step='';
   if(step==='details') step='';
   if(!PICK) PICK=new Set(); document.body.classList.add('picking'); pickLayer();
-  const first=!S.trips.some(t=>t.user===ME);
+  const first=!S.trips.some(t=>t.user===ME&&!t.bornSpan);
   const ob=first&&localStorage.getItem(ONBS); openSheet(`<div class="pkstep">${ob?'Step 4 of 4':''}</div><h2>${first?'Add your past countries':'Add countries fast'}</h2>
    <div class="sub">${first?'Optional. ':''}For each trip, pick the first year you went and how long you stayed. Search, or tap countries on the map.</div>
    ${false?`<label class="pkborn" for="pkBorn"><span>Where were you born? <em>required</em></span><select id="pkBorn" class="bornsel"><option value="">Pick your birth country…</option>${countryOptions('').replace(/ selected/g,'')}</select></label><div class="pkbl"><span>How long did you live there? <em>optional</em></span><div class="pkblr"><b>From</b><select id="bfM" aria-label="From month">${moOpts('Month')}</select><select id="bfY" aria-label="From year">${yOpts('Year')}</select></div><div class="pkblr"><b>To</b><select id="btM" aria-label="To month">${moOpts('Month')}</select><select id="btY" aria-label="To year">${yOpts('Year',1)}</select></div></div>`:''}
