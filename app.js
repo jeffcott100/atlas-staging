@@ -14,7 +14,7 @@ if(!S || !S.users) S = seed();
 if(S.pal!==4 || S.lv!==1 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=4; S.lv=1; localStorage.setItem(KEY, JSON.stringify(S)); }
 (S.trips||[]).forEach(t=>{ if(t.places) t.places=[...new Set(t.places.map(x=>x==='New York City'?'New York':x))]; });
 if(window.ATLAS_REAL){ S.users=S.users.filter(u=>u.id==='jeff'); S.trips=(S.trips||[]).filter(t=>t.user==='jeff'); } // signed-in accounts see real members only; demo keeps the fictional friends
-S.users.forEach(u=>{ if(!u.born){ const d=SEED_USERS.find(x=>x.id===u.id); if(d&&d.born) u.born=d.born; } }); // every demo profile has a birth country
+S.users.forEach(u=>{ if(!u.born && u.id!=='jeff'){ const d=SEED_USERS.find(x=>x.id===u.id); if(d&&d.born) u.born=d.born; } }); // every demo profile has a birth country
 // one park, one name: registry entries also curated in English are renamed to the English name; saved ticks/trip places follow
 const PARK_EN = window.PARK_EN || {CZE:{'České Švýcarsko':'Bohemian Switzerland'}};
 Object.entries(PARK_EN).forEach(([c,m])=>{ const R=(window.NAT_PARKS||{})[c]; if(R) R.list=[...new Set(R.list.map(x=>m[x]||x))]; const G=window.PLACE_GEO=window.PLACE_GEO||{}; Object.entries(m).forEach(([l,e])=>{ if(G[c+'|'+l] && !G[c+'|'+e]) G[c+'|'+e]=G[c+'|'+l]; });
