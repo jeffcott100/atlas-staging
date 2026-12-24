@@ -678,6 +678,7 @@ button.badge.on{border-color:var(--gold)}button.badge:disabled{cursor:default}
 .fcheck .box{flex:none;width:26px;height:26px;border-radius:9px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;color:transparent;font-weight:900;font-size:15px;transition:.15s}
 .fcheck input:checked+.box{background:var(--jeff);border-color:var(--jeff);color:#fff}
 .fcheck input:focus-visible+.box{box-shadow:0 0 0 3px rgba(240,138,126,.3)}
+#addBody #fLivedC>.fcheck{margin:0!important;font-size:inherit;text-transform:none;letter-spacing:0;color:var(--ink)}#addBody #fLvRow{margin-top:12px}#addBody #fTimesC{margin-top:14px}#addBody #fTimesC>label{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
 .fcheck b{display:block;font-size:15px;font-weight:900}.fcheck small{display:block;font-size:12px;color:var(--soft);font-weight:600}
 /* birth flag decal */
 .av{position:relative}
@@ -1436,3 +1437,46 @@ body.sites #siteKey{gap:10px!important;padding:10px 14px!important;border-radius
   #dockLb .rb .tr{display:block}
   .sheet.half.country.mini.tiny{max-height:42px;padding-bottom:0}
 }
+/* r1426: country popout collapse arrow (tap the card or arrow) */
+#dockLb{position:fixed;cursor:pointer}
+#dockLb .rcard{padding-right:18px}
+#dockLb .dkar{position:absolute;top:8px;right:6px;width:22px;height:22px;border:0;border-radius:50%;background:#f3efe7;color:var(--soft);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:transform .2s}
+#dockLb .dkar svg{transform:rotate(-90deg)}
+#dockLb:not(.exp) .dkar svg{transform:rotate(90deg)}
+#dockLb:not(.exp) .rbars{display:none!important}
+#dockLb.exp .rbars{display:flex!important;max-height:400px!important;opacity:1!important}
+#dockLb .rhead small::after{content:none!important}
+#dockLb:not(.exp) .rhead{border-bottom:0;padding-bottom:4px}
+/* r1426: map key on the country map, a touch larger */
+@media(max-width:599px){
+  #cmapKey .fchip{font-size:11px!important;padding:2px 8px 2px 2px!important;gap:4px!important}
+  #cmapKey .tsym{width:16px!important;height:16px!important}
+  #cmapKey .tsym svg{width:10px;height:10px}
+}
+@media(min-width:600px){
+  #cmapKey .fchip{font-size:12.5px!important;padding:4px 11px 4px 5px!important}
+  #cmapKey .tsym{width:19px!important;height:19px!important}
+}
+/* r1426: profile header: pencil on avatar, mini bio, Share my map top right; Friends section with Invite */
+.mehead .avwrap{position:relative;flex:none}
+.mehead .avpen{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(60,50,40,.2)}
+.mehead .pbio{display:block;width:100%;max-width:220px;box-sizing:border-box;margin:3px 0 0;padding:2px 0;border:0;border-bottom:1px dashed transparent;background:none;font:600 13px Nunito,sans-serif;color:var(--soft);outline:none;border-radius:0}
+.mehead input.pbio::placeholder{color:#b9b2a6;font-weight:600}
+.mehead input.pbio:focus{border-bottom-color:var(--line)}
+.mehead:has(.mebtns){flex-wrap:nowrap!important}
+.mehead .mebtns{order:0!important;flex:none!important;flex-direction:column!important;align-self:flex-start!important}
+.mehead .mebtns .sharesm{flex:none!important;padding:6px 10px!important;font-size:12px!important;gap:5px!important;white-space:nowrap}
+.pfrh{margin-top:18px}
+.card.pfr{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.pfr .pfrl{flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.pfr .pfrl::-webkit-scrollbar{display:none}
+.pfr .pfm{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--ink);width:44px}
+.pfr .pfm .av{width:36px;height:36px;font-size:14px}
+.pfr .pfm small{font:800 10.5px Nunito,sans-serif;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfr .mkinvsm{flex:none;display:inline-flex;align-items:center;gap:4px}
+.pfr .mkinvsm{align-self:center}
+/* r1426: Add trip / I lived here chooser after picking a country */
+#addBody .kmenu{display:flex;gap:8px;margin:-4px 0 12px;padding:6px;background:#fff;border:1.5px solid var(--line);border-radius:16px;box-shadow:0 6px 18px rgba(60,50,40,.12);animation:kmIn .15s ease-out}
+#addBody .kmenu button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);font:800 14px Nunito,sans-serif;padding:11px 8px;cursor:pointer}
+#addBody .kmenu button:active{background:var(--ink);color:#fff}
+@keyframes kmIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}

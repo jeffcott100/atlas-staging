@@ -5,7 +5,9 @@ const RI=(k,z)=>window.ATLAS_RI?window.ATLAS_RI(k,z||14):'';
 const RT={love:[RI('love'),'Loved',4],rec:[RI('rec'),'Liked',3],neutral:[RI('neutral'),'Okay',2],no:[RI('no'),'Not for me',1]};
 const hsh=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
 const WHC=()=>{ if(!WHC.s) WHC.s=new Set((window.WHC||[]).map(r=>r[0])); return WHC.s; };
-function typeOf(c,n){ if(M().isTerr&&M().isTerr(c,n)) return 'territory'; const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(P.site||[]).includes(n)) return 'site'; return 'nature'; }
+function typeOf(c,n){ if(M().isTerr&&M().isTerr(c,n)) return 'territory'; const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(P.site||[]).includes(n)) return 'site';
+  // anything else (searched / scanned cities like Washington, D.C.) uses the app's own category, which only calls a place nature when it really is one
+  const a=M().ptype?M().ptype(c,n):''; return a==='UNESCO'?'site':a==='Parks & nature'||(P.nature||P.nat||[]).includes(n)?'nature':'city'; }
 const TL={territory:'Territory',country:'Country',city:'City',site:'UNESCO site',nature:'Nature'}, TI={territory:'🏝️',country:'🌍',city:'🏙️',site:'🏛️',nature:'🌲'};
 // fictional swipe ratings derived from each friend's real demo trips
 function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
@@ -117,7 +119,7 @@ function showForYou(){ const m=M(), all=recs(), L=all.filter(r=>FYT==='all'||r.t
     <div class="mkwhy">${stack((r.love.length?r.love:r.by).map(b=>b.u))}<span><b>${m.esc(r.why[0])}</b></span></div>
     <div class="mkvotes">${r.by.length?'':`<span>${r.src==='taste'?'Based on your ratings':''}</span>`}${r.by.map(b=>`<span title="${m.esc(b.u.name)}">${RT[b.x.v][0]} ${m.esc(b.u.name)}</span>`).join('')}<span class="mkacts">${r.n?`<button type="button" class="mkbeen" data-c="${r.c}" data-n="${m.esc(r.n)}">✓ Been</button>`:''}<button type="button" class="mkwish${isWished(r.c,r.n)?' on':''}" data-c="${r.c}" data-n="${m.esc(r.n||'')}">${isWished(r.c,r.n)?'★':'☆'} Wish list</button></span></div></a>`;
   m.openSheet(`${atlasTog(1)}<h2>For you</h2><div class="sub">Places you haven't been, ranked by how friends with taste like yours rated them.</div>
-   <h3 class="lbgh lbtop">${grpPill()}<select class="mksort" aria-label="Sort"><option>Best match</option><option>Most loved</option><option>Closest to home</option></select></h3>
+   <h3 class="lbgh lbtop">${grpPill()}</h3>
    <div class="seg mkseg">${[['all','All'],['country','Countries'],['city','Cities'],['site','UNESCO'],['nature','Nature']].map(([k,l])=>`<button data-k="${k}" class="${FYT===k?'on':''}">${l}</button>`).join('')}</div>
    <div class="clist">${L.slice(0,20).map(card).join('')||'<div class="sub">Nothing yet</div>'}</div>`,'full');
   wireActs(m.body(),showForYou);
@@ -156,7 +158,7 @@ window.MKROUTE=h=>{ const r=h[0];
   if(r==='place'){ navOn('passport'); showPlace(h[1],h[2]?decodeURIComponent(h[2]):null); return true; }
   if(r==='friend'){ navOn('leaderboard'); showFriend(h[1]); return true; }
   if(r==='passport') setTimeout(()=>{ const b=M().body(); if(!b) return; if(!b.querySelector('.mktog')) b.insertAdjacentHTML('afterbegin',atlasTog(0)); /* Recommended strip parked: recStrip() kept for later placement */ },0);
-  if(r==='country'&&h[1]&&h[2]!=='t') setTimeout(()=>{ const b=M().body(), c=h[1]; if(!b||b.querySelector('.mkcbtn')) return; const t=b.querySelector('.tiles'); if(t) t.insertAdjacentHTML('afterend',`<a class="btn ghost mkcbtn" href="#/place/${c}">🏅 How friends rated ${M().esc(M().cname(c))}</a>`); },0);
+  if(r==='country'&&h[1]&&h[2]!=='t') setTimeout(()=>{ const b=M().body(), c=h[1]; if(!b||b.querySelector('.mkcbtn')) return; const t=b.querySelector('.tiles'); if(t) t.insertAdjacentHTML('afterend',`<a class="btn ghost mkcbtn" href="#/place/${c}">🏅 Friend ratings</a>`); },0);
   if(r==='groups') setTimeout(()=>injectEntries('groups'),0);
   if(r==='profile') setTimeout(()=>injectEntries(!h[1]||h[1]===M().ME?'profile':'otherprofile'),0);
   return false; };
