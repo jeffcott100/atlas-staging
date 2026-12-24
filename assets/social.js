@@ -136,7 +136,7 @@ function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[];
    <h3 class="lbgh lbtop">${grpPill()}</h3>
    <div class="card mkverdict"><div class="mkvh"><b>Ratings</b><span>${rated.length} of ${rows.length} rated</span></div>
     ${rated.length?['love','rec','neutral','no'].map(k=>{ const g=rated.filter(r=>r.x.v===k).map(r=>({r,l:r.u.id===M().ME?'You':m.dn(r.u)})).sort((a,b)=>a.l.localeCompare(b.l)); return g.length?`<div class="mkrg v-${k}"><div class="mkrgh">${RT[k][0]}<b>${RT[k][1]}</b><em>${g.length}</em></div><div class="mkpills">${g.map(({r,l})=>`<a class="mkpill" href="#/friend/${r.u.id}">${av(r.u)}<b>${m.esc(l)}</b></a>`).join('')}</div></div>`:''; }).join(''):'<div class="sub" style="margin-top:8px">No friend has rated this yet.</div>'}</div>
-   ${n&&!M().hasMine(c,n)?`<div class="mkacts mkpacts"><button type="button" class="mkbeen" data-c="${c}" data-n="${m.esc(n)}">✓ Been here, add to To rate</button></div>`:''}
+   ${n&&!M().hasMine(c,n)?`<div class="mkacts mkpacts"><button type="button" class="mkbeen" data-c="${c}" data-n="${m.esc(n)}">✓ Been here, add to rate</button></div>`:''}
    ${notR.length?`<div class="mknot"><div class="mkvh"><b>Not rated yet</b></div><div class="mkpills">${notR.map(pillU).join('')}</div></div>`:''}
    ${notB.length?`<div class="mknot"><div class="mkvh"><b>Not explored yet</b></div><div class="mkpills">${notB.map(pillU).join('')}</div></div>`:''}`,'full');
   document.body.classList.toggle('mkplace1',!!n);
