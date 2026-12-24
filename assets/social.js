@@ -47,8 +47,7 @@ function showInvite(native){ const m=M();
    <label class="mklbl">Preview</label>${inviteCard()}
    <label class="mklbl">Invite link</label><div class="mklink"><span>${LINK}</span><button class="sharesm mkcopy" id="mkCopy">${m.ico('copy',14,2.4)||''}Copy link</button></div>
    <button class="btn" id="mkShare"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Share invite</button>
-   <div class="mkvia">${[['💬','Messages','sms'],['🟢','WhatsApp','wa'],['✉️','Email','mail'],['▦','QR code','qr']].map(([i,l,k])=>`<button type="button" data-via="${k}"><span>${i}</span><small>${l}</small></button>`).join('')}</div>
-   <h3>Pending invites</h3><div class="card"><div class="row"><span class="av" style="background:#cfc6b8">N</span><div style="flex:1"><b>Noor</b><div class="sub">Opened the link 2h ago</div></div><span class="chip">Remind</span></div></div>`,'full');
+   <div class="mkvia">${[['💬','Messages','sms'],['🟢','WhatsApp','wa'],['✉️','Email','mail'],['▦','QR code','qr']].map(([i,l,k])=>`<button type="button" data-via="${k}"><span>${i}</span><small>${l}</small></button>`).join('')}</div>`,'full');
   const URL='https://'+LINK, TXT=m.user(M().ME).name+' invited you to '+m.curG().name+' on Atlas: '+URL;
   $('#mkCopy').onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(URL):Promise.reject()).then(()=>m.toast('Invite link copied'),()=>m.toast('Invite link copied')); };
   m.body().querySelectorAll('[data-via]').forEach(b=>b.onclick=()=>{ const k=b.dataset.via, t=encodeURIComponent(TXT);
@@ -78,6 +77,7 @@ const WP=()=>{ try{ return JSON.parse(localStorage.getItem('atlas.wishp'))||[]; 
 const wkey=(c,n)=>c+'|'+(n||'');
 const isWished=(c,n)=>n?WP().includes(wkey(c,n)):M().WISH.includes(c);
 function toggleWish(c,n){ const on=!isWished(c,n); if(n){ const l=WP().filter(k=>k!==wkey(c,n)); if(on) l.unshift(wkey(c,n)); localStorage.setItem('atlas.wishp',JSON.stringify(l)); } else M().setWish(on?M().WISH.concat(c):M().WISH.filter(x=>x!==c)); M().toast(on?`☆ ${n||M().cname(c)} added to wish list`:`Removed from wish list`); return on; }
+window.MKWISH={is:(c,n)=>isWished(c,n),toggle:(c,n)=>toggleWish(c,n)};
 function beenThere(c,n){ const m=M(); if(n){ if(!m.hasMine(c,n)) m.cityToggle(c,n,true); m.toast(`✓ ${n} added to To rate`); } else location.hash='#/country/'+c; }
 window.MKWISHP=()=>{ const m=M(), l=WP().map(k=>{ const [c,n]=k.split('|'); return {c,n,t:typeOf(c,n)}; }); if(!l.length) return '';
   return `<h3>${TI.city} Places <em class="cnt">${l.length}</em></h3><div class="wlist">${l.map(x=>`<a class="card wrow" href="${placeHref(x)}"><div class="row">${art(x)}<div style="flex:1;min-width:0"><b>${m.esc(x.n)}</b><div class="sub">${subl(x)}</div></div><button class="wx" data-unwishp="${m.esc(wkey(x.c,x.n))}" aria-label="Remove" onclick="event.preventDefault();event.stopPropagation();localStorage.setItem('atlas.wishp',JSON.stringify((JSON.parse(localStorage.getItem('atlas.wishp'))||[]).filter(k=>k!==this.dataset.unwishp)));this.closest('.wrow').remove()">✕</button></div></a>`).join('')}</div>`; };
@@ -130,9 +130,9 @@ function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[];
   m.S.users.forEach(u=>{ const x=ratingsC(u.id).find(y=>y.c===c&&(y.n||null)===(n||null)); rows.push({u,x}); });
   const rated=rows.filter(r=>r.x).sort((a,b)=>b.x.sc-a.x.sc), not=rows.filter(r=>!r.x), cnt=k=>rated.filter(r=>r.x.v===k).length, avg=rated.length?rated.reduce((a,r)=>a+RT[r.x.v][2],0)/rated.length:0;
   const been=u=>!!(m.hasUser&&m.hasUser(c,n,u.id)), notR=not.filter(r=>n?been(r.u):(m.S.trips||[]).some(x=>x.user===r.u.id&&x.country===c)), notB=not.filter(r=>!notR.includes(r)), pillU=r=>`<a class="mkpill" href="#/friend/${r.u.id}">${av(r.u)}<b>${r.u.id===M().ME?'You':m.esc(m.dn(r.u))}</b></a>`;
-  const P=(window.PLACES||{})[c]||{}, opts=[['','🌍 '+m.cname(c)],...(P.city||[]).slice(0,10).map(x=>[x,'🏙️ '+x]),...(P.site||[]).map(x=>[x,'🏛️ '+x])];
+  const P=(window.PLACES||{})[c]||{}, opts=[['',m.cname(c),m.circFlag(c)],...(P.city||[]).slice(0,10).map(x=>[x,x]),...(P.site||[]).map(x=>[x,x])].map(o=>{ if(o[2]==null){ const src=m.art(c,o[0]); o[2]=src?`<img class="adbadge" src="${src}" alt="">`:m.circFlag(c); } return o; });
   m.openSheet(`<div class="row mehead">${art({c,n},1)}<div style="flex:1;min-width:0"><h2 style="margin:0">${m.esc(n||m.cname(c))}</h2><div class="sub">${n?`<span class="mkcn">${m.esc(m.cname(c))}</span>${t==='territory'?' · Territory':''}`:subl({c,n,t})}</div></div><button type="button" class="mkwish mkwishsm${isWished(c,n)?' on':''}" data-c="${c}" data-n="${m.esc(n||'')}" aria-label="${isWished(c,n)?'On wish list':'Add to wish list'}">${isWished(c,n)?'★':'☆'}</button></div>
-   ${n?'':`<select class="mkplace" aria-label="Place">${opts.map(([v,l])=>`<option value="${m.esc(v)}"${(n||'')===v?' selected':''}>${m.esc(l)}</option>`).join('')}</select>`}
+   ${n?'':`<select class="mkplace" aria-label="Place">${opts.map(([v,l,ic])=>`<option value="${m.esc(v)}" data-ico="${m.esc(ic||'')}"${(n||'')===v?' selected':''}>${m.esc(l)}</option>`).join('')}</select>`}
    <h3 class="lbgh lbtop">${grpPill()}</h3>
    <div class="card mkverdict"><div class="mkvh"><b>Ratings</b><span>${rated.length} of ${rows.length} rated</span></div>
     ${rated.length?['love','rec','neutral','no'].map(k=>{ const g=rated.filter(r=>r.x.v===k).map(r=>({r,l:r.u.id===M().ME?'You':m.dn(r.u)})).sort((a,b)=>a.l.localeCompare(b.l)); return g.length?`<div class="mkrg v-${k}"><div class="mkrgh">${RT[k][0]}<b>${RT[k][1]}</b><em>${g.length}</em></div><div class="mkpills">${g.map(({r,l})=>`<a class="mkpill" href="#/friend/${r.u.id}">${av(r.u)}<b>${m.esc(l)}</b></a>`).join('')}</div></div>`:''; }).join(''):'<div class="sub" style="margin-top:8px">No friend has rated this yet.</div>'}</div>

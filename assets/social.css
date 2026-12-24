@@ -88,3 +88,4 @@ body.mkplace1 #rateBadge{display:none!important}
 /* r1426: For you match value flush right */
 .mkrec .row>.mkmatch{margin-left:auto;text-align:right;align-self:center;padding-right:0}
 .mkrec .row>.mkmatch small{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.mkvotes .mkacts{padding:0!important;background:none!important;border-radius:0}

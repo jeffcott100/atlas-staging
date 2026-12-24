@@ -4,7 +4,7 @@
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const isCountry=s=>{ if(!window.atlasFlag||s.options.length<30) return false; let n=0; for(const o of s.options) if(o.value&&window.atlasFlag(o.value,20)) n++; return n>s.options.length*.6; };
   const flag=v=>{ try{ return v&&window.atlasFlag ? window.atlasFlag(v,20) : ''; }catch(e){ return ''; } };
-  function label(s){ const o=s.options[s.selectedIndex]; const t=s._ad; if(!t) return; const c=t.country&&o?flag(o.value):''; t.btn.querySelector('.adv').innerHTML=(c?`<span class="adf">${c}</span>`:'')+`<span class="adt">${esc(o?o.text:'')}</span>`; }
+  function label(s){ const o=s.options[s.selectedIndex]; const t=s._ad; if(!t) return; const c=o&&o.dataset.ico?o.dataset.ico:(t.country&&o?flag(o.value):''); t.btn.querySelector('.adv').innerHTML=(c?`<span class="adf">${c}</span>`:'')+`<span class="adt">${esc(o?o.text:'')}</span>`; }
   function close(focus){ const d=open.dd; if(!d) return; d.pop.remove(); d.btn.setAttribute('aria-expanded','false'); d.wrap.classList.remove('on'); open.dd=null; removeEventListener('resize',onRz); if(focus) d.btn.focus(); }
   const onRz=()=>open.dd&&place(open.dd);
   function place(d){ const r=d.btn.getBoundingClientRect(), p=d.pop, vw=innerWidth, vh=innerHeight, nav=(document.getElementById('nav')||{}).offsetHeight||0;
@@ -15,10 +15,10 @@
     const pop=document.createElement('div'); pop.className='adpop'; pop.setAttribute('role','presentation');
     pop.innerHTML=(d.country?`<div class="adsrch"><input type="search" placeholder="Search countries" aria-label="Search" autocomplete="off"></div>`:'')+`<div class="adlist" role="listbox"></div>`;
     const list=pop.querySelector('.adlist'), q=pop.querySelector('input');
-    const opts=[...s.options].map((o,i)=>({i,v:o.value,t:o.text,dis:o.disabled}));
+    const opts=[...s.options].map((o,i)=>({i,v:o.value,t:o.text,dis:o.disabled,ic:o.dataset.ico||''}));
     let shown=[], act=-1;
     const render=()=>{ const f=(q&&q.value||'').trim().toLowerCase(); shown=opts.filter(o=>!f||o.t.toLowerCase().includes(f)||o.v.toLowerCase()===f);
-      list.innerHTML=shown.length?shown.map((o,k)=>`<div class="ado${o.i===s.selectedIndex?' sel':''}${o.dis?' dis':''}" role="option" data-k="${k}" aria-selected="${o.i===s.selectedIndex}">${d.country?`<span class="adf">${flag(o.v)}</span>`:''}<span class="adt">${esc(o.t)}</span>${o.i===s.selectedIndex?'<span class="adck">✓</span>':''}</div>`).join(''):'<div class="adno">No matches</div>';
+      list.innerHTML=shown.length?shown.map((o,k)=>`<div class="ado${o.i===s.selectedIndex?' sel':''}${o.dis?' dis':''}" role="option" data-k="${k}" aria-selected="${o.i===s.selectedIndex}">${o.ic?`<span class="adf">${o.ic}</span>`:d.country?`<span class="adf">${flag(o.v)}</span>`:''}<span class="adt">${esc(o.t)}</span>${o.i===s.selectedIndex?'<span class="adck">✓</span>':''}</div>`).join(''):'<div class="adno">No matches</div>';
       act=Math.max(0,shown.findIndex(o=>o.i===s.selectedIndex)); hl(true); };
     const hl=scroll=>{ list.querySelectorAll('.ado').forEach((e,k)=>e.classList.toggle('act',k===act)); const e=list.children[act]; if(scroll&&e&&e.scrollIntoView) e.scrollIntoView({block:'nearest'}); };
     const pick=k=>{ const o=shown[k]; if(!o||o.dis) return; const ch=s.selectedIndex!==o.i; s.selectedIndex=o.i; label(s); close(true); if(ch){ s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); } };
