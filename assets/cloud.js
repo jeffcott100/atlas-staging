@@ -1,9 +1,10 @@
 // Atlas cloud: Supabase auth + persistence. Signed out = local demo. Signed in = your data loads from and saves to Supabase.
 (function(){
+const FROM_CONFIRM=/[?&]welcome=1/.test(location.search)||/type=signup/.test(location.hash); // arrived from the signup confirmation email: never adopt leftover local/demo data
 const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co','sb_publishable_Wr83wupk9MrKXt2MuCIUPg_wg3GkTXy');
 window.ATLAS_SB=SB;
 const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !/^atlas\.(rl|rateAsked)$/.test(k);
-const APPS=['app.js?v=20261224165809','assets/social.js?v=20261224165809','assets/dropdown.js?v=20261224165809'];
+const APPS=['app.js?v=20261224204639','assets/social.js?v=20261224204639','assets/dropdown.js?v=20261224204639'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
 const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=localStorage.getItem(k); } return o; };
@@ -82,6 +83,6 @@ function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; 
     if(!session&&!localStorage.getItem('passport.v2')){ wipeAll(); const go=()=>inviteScreen(); document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); return; } // brand-new visitor: start at the welcome/sign-up flow, not demo data
     if(session){ window.ATLAS_REAL=true; uid=session.user.id; email=session.user.email; tok=session.access_token; const {data,error}=await SB.from('app_state').select('state,updated_at').eq('user_id',uid).maybeSingle();
       const dirty=+localStorage.getItem('atlasDirty')||0, localNewer=dirty&&data&&localStorage.getItem('passport.v2')&&dirty>Date.parse(data.updated_at||0);
-      if(!error){ if(localNewer){ ready=true; queue(); } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>_set(k,v)); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } } }catch(e){ console.warn('cloud',e); }
+      if(!error){ if(localNewer){ ready=true; queue(); } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>_set(k,v)); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(FROM_CONFIRM||!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)||FROM_CONFIRM) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } } }catch(e){ console.warn('cloud',e); }
   const start=()=>{ chip(email); boot(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
 })();
