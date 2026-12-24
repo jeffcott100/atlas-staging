@@ -1540,3 +1540,6 @@ body.onbing #nav,body.onbing #top,body.onbing #legend{pointer-events:none}
   body.gearopen #baseToggle .sg button{flex:1}
 }
 @media (max-width:599px){ #mapGear{background:var(--jeff);color:#fff} body.gearopen #mapGear{background:var(--jeff);filter:brightness(.9)} }
+/* centered circular frame around round flags */
+.avflag.avcirc{border-radius:50%;padding:1.5px;display:flex;align-items:center;justify-content:center;line-height:0}
+.avflag.avcirc .fimg,.lbfl .fimg,.lbxc .fimg,.adf .fimg{object-fit:cover;object-position:center;display:block;margin:0 auto}

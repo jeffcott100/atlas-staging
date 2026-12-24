@@ -30,16 +30,16 @@ const TRU = [['d','days'],['w','weeks']], LVU = [['m','months'],['y','years']];
 const durLabel = w => { const {n,u}=tripNU(w); return {v:String(n), l:u==='w'?(n===1?'week':'weeks'):(n===1?'day':'days')}; };
 const durTxt = w => { const d=durLabel(w); return d.v+' '+d.l; };
 const livedLabel = m => { m=+m||0; if(m>=12){ const y=+(m/12).toFixed(m%12?1:0); return y+(y===1?' year':' years'); } return m+(m===1?' month':' months'); };
-const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p10','p11','p12','p15','p16','p18','p19','p20','p21','p30','p31','p32'];
+const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p10','p11','p12','p15','p16','p18','p20','p21','p32','p33','p34','p35','p36','p37'];
 const AVICONS=['p24','p25','p26','p27','p28','p29'];
-const AVFALL={p9:'p8',p13:'p12',p14:'p11',p17:'p31',p22:'p18',p23:'p31'};
+const AVFALL={p9:'p8',p13:'p12',p14:'p11',p17:'p4',p19:'p33',p22:'p18',p23:'p4',p30:'p18',p31:'p4'};
 const avFix=k=>AVFALL[k]||k;
-const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp?v=2':'.svg');
+const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp?v=3':'.svg');
 const avOf = u => avFix(u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||''));
 const bornFlag = u => u&&u.born ? `<span class="avflag" title="Born in ${esc(cname(u.born))}">${flagImg(u.born,14)}</span>` : '';
 const avIn = (u,fm=0) => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+(fm===2?bornCirc(u):fm?bornFlag(u):''); };
 const bornCirc = u => u&&u.born ? `<span class="avflag avcirc" title="Born in ${esc(cname(u.born))}">${circFlag(u.born)}</span>` : '';
-const isPh=k=>/^p\d+$/.test(k||'')&&+k.slice(1)<24;
+const isPh=k=>/^p\d+$/.test(k||'')&&!(+k.slice(1)>=24&&+k.slice(1)<=29);
 const avTint=c=>`color-mix(in srgb, ${c} 32%, #fff)`;
 const avBg = u => LT(u.color);
 let AVIMG=null; const preAv=()=>{ const k=avFix(localStorage.getItem('atlas.avatar')||''); AVIMG=null; if(k){ const i=new Image(); i.src=avSrc(k); AVIMG=i; } }; preAv();
@@ -628,7 +628,7 @@ function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!
 function renderLegend(){
   const lg = $('#legend'); if(!lg) return;
   lg.classList.toggle('filtered', !!PLAYER);
-  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.slice().sort((a,b)=>(b.id===ME)-(a.id===ME)||dn(a).localeCompare(dn(b))).map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" style="background:${avBg(u)}" alt="">`:`<i style="background:${u.color}"></i>`}${esc(dn(u))}</button>`).join('');
+  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.slice().sort((a,b)=>(b.id===ME)-(a.id===ME)||dn(a).localeCompare(dn(b))).map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" style="background:${avBg(u)}" alt="">`:`<i style="background:${u.id===ME?'var(--jeff)':u.color}"></i>`}${esc(dn(u))}</button>`).join('');
   lg.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>setPlayer(b.dataset.u||null));
   let card = $('#pcard'); if(!card){ card=document.createElement('div'); card.id='pcard'; document.body.appendChild(card); }
   if(!PLAYER){ card.hidden=true; return; }
