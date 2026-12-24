@@ -313,7 +313,7 @@ function applyBase(){
 }
 function initGlobe(){
   const mob = innerWidth<600;
-  G = window.__G = new maplibregl.Map({container:'globe', attributionControl:false, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:true,
+  G = new maplibregl.Map({container:'globe', attributionControl:false, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:true,
     center:[12,28], zoom: mob ? 0.15 : 1.15, minZoom: mob ? 0 : 0.8,
     style:{version:8, projection:{type:'mercator'},
       sources:{
