@@ -76,7 +76,7 @@ function load(){ let d; try{ d=JSON.parse(localStorage.getItem(GRP().id==='frien
 const store=d=>localStorage.setItem(GRP().id==='friends'?CK:CK+'.'+GRP().id,JSON.stringify(d));
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const U=id=>(window.SEED_USERS||[]).find(s=>s.id===id)||{id,name:id,color:'#8a8494'};
-function av(id){ const u=U(id); let k=id===window.ATLAS_ME?(localStorage.getItem('atlas.avatar')||u.avatar):u.avatar; if(window.avFix) k=window.avFix(k); return `<span class="av" style="background:${!k?u.color:/^p\d+$/.test(k)&&!(+k.slice(1)>=24&&+k.slice(1)<=29)?'transparent':`color-mix(in srgb, ${u.color} 32%, #fff)`}">${k?`<img class="avi" src="assets/avatars/${k}${/^p\d+$/.test(k)?'.webp?v=10':'.svg'}" alt="">`:E((u.name||'?')[0])}</span>`; }
+function av(id){ const u=U(id); let k=id===window.ATLAS_ME?(localStorage.getItem('atlas.avatar')||u.avatar):u.avatar; if(window.avFix) k=window.avFix(k); return `<span class="av" style="background:${!k?u.color:/^p\d+$/.test(k)&&!(+k.slice(1)>=24&&+k.slice(1)<=29)?'transparent':`color-mix(in srgb, ${u.color} 32%, #fff)`}">${k?`<img class="avi" src="assets/avatars/${k}${/^p\d+$/.test(k)?'.webp?v=11':'.svg'}" alt="">`:E((u.name||'?')[0])}</span>`; }
 const GRP=()=>(window.ATLAS_GROUP&&window.ATLAS_GROUP())||{id:'friends',name:'Explorers Club',members:['jeff','ingrid','mateo','kiri','bao']};
 const EMO=['👍','❤️','😂','😮','😢','🔥','😍','🙌','🎉','👏','🤩','😎','🥳','🤯','👑','✈️','🌍','🏔️','🏖️','🗺️','📍','🦙','🍜','🍕','☕','🍷','🙏','💯','👀','🤔'];
 let TAB='chat';
