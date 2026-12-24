@@ -5,9 +5,9 @@ const RI=(k,z)=>window.ATLAS_RI?window.ATLAS_RI(k,z||14):'';
 const RT={love:[RI('love'),'Loved',4],rec:[RI('rec'),'Liked',3],neutral:[RI('neutral'),'Okay',2],no:[RI('no'),'Not for me',1]};
 const hsh=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
 const WHC=()=>{ if(!WHC.s) WHC.s=new Set((window.WHC||[]).map(r=>r[0])); return WHC.s; };
-function typeOf(c,n){ if(M().isTerr&&M().isTerr(c,n)) return 'territory'; const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(M().isWhc&&M().isWhc(c,n))) return 'site';
-  // anything else (searched / scanned cities like Washington, D.C.) uses the app's own category, which only calls a place nature when it really is one
-  const a=M().ptype?M().ptype(c,n):''; if(!M().ptype&&(P.site||[]).includes(n)) return 'site'; return a==='UNESCO'?'site':a==='Parks & nature'||(P.nature||P.nat||[]).includes(n)?'nature':'city'; }
+function typeOf(c,n){ if(M().isTerr&&M().isTerr(c,n)) return 'territory'; const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(P.site||[]).includes(n)) return 'site'; if((P.nature||P.nat||[]).includes(n)) return 'nature';
+  // anything unlisted (searched / scanned cities like Washington, D.C.) uses the app's own category instead of defaulting to nature
+  const a=M().ptype?M().ptype(c,n):'City'; return a==='UNESCO'?'site':a==='Parks & nature'?'nature':'city'; }
 const TL={territory:'Territory',country:'Country',city:'City',site:'UNESCO site',nature:'Nature'}, TI={territory:'🏝️',country:'🌍',city:'🏙️',site:'🏛️',nature:'🌲'};
 // fictional swipe ratings derived from each friend's real demo trips
 function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
