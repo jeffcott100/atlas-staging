@@ -30,12 +30,12 @@ const TRU = [['d','days'],['w','weeks']], LVU = [['m','months'],['y','years']];
 const durLabel = w => { const {n,u}=tripNU(w); return {v:String(n), l:u==='w'?(n===1?'week':'weeks'):(n===1?'day':'days')}; };
 const durTxt = w => { const d=durLabel(w); return d.v+' '+d.l; };
 const livedLabel = m => { m=+m||0; if(m>=12){ const y=+(m/12).toFixed(m%12?1:0); return y+(y===1?' year':' years'); } return m+(m===1?' month':' months'); };
-const AVATARS=['p1','p2','p3','p4','p5','p7','p8','p11','p12','p15','p16','p18','p20','p21','p33','p35','p36','p38','p39','p40','p41','p42','p43','p44'];
+const AVATARS=['p2','p3','p38','p16','p8','p35','p36','p42','p43','p20','p4','p41','p21','p11','p40','p7','p15','p1','p12','p5','p33','p44','p18','p39'];
 const AVICONS=['p24','p25','p26','p27'];
 const AVFALL={p9:'p8',p13:'p12',p14:'p11',p17:'p4',p19:'p33',p22:'p18',p23:'p4',p30:'p18',p31:'p4',p6:'p40',p10:'p39',p32:'p40',p34:'p39',p37:'p42',p28:'p26',p29:'p27'};
 window.avFix=k=>AVFALL[k]||k;
 const avFix=k=>AVFALL[k]||k;
-const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp?v=8':'.svg');
+const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp?v=9':'.svg');
 const avOf = u => avFix(u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||''));
 const bornFlag = u => u&&u.born ? `<span class="avflag" title="Born in ${esc(cname(u.born))}">${flagImg(u.born,14)}</span>` : '';
 const avIn = (u,fm=0) => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+(fm===2?bornCirc(u):fm?bornFlag(u):''); };
@@ -1941,7 +1941,7 @@ function showEditProfile(){
    <label for="pfName">Name</label><input class="pfin" id="pfName" value="${esc(u.name)}" autocomplete="name" maxlength="40">
    <label for="pfUser">Username</label><input class="pfin" id="pfUser" value="${esc(un)}" autocomplete="username">
    <label for="pfEmail">Email</label><input class="pfin" id="pfEmail" type="email" value="${esc(em)}" autocomplete="email">
-   <label>Profile picture</label><div class="avpick">${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${LT(u.color)}" alt="${k}"></button>`).join('')}<button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVICONS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${LT(u.color)}" alt="${k}"></button>`).join('')}</div>
+   <label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${LT(u.color)}" alt="${k}"></button>`).join('')}${AVICONS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${LT(u.color)}" alt="${k}"></button>`).join('')}</div>
    <label>Your color</label><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>
    <button class="btn" id="pfSave">Save changes</button></div>`,'full');
   const keep=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; showEditProfile(); if($('#sheet')) $('#sheet').scrollTop=st; };
