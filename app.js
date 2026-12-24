@@ -505,7 +505,7 @@ addEventListener('hashchange', closeStatPop);
 let SITEPOP = null, SITEHOV = 0, SITES = null, SITEALL = false, PREVVIEW = null;
 const NP_ST = 'ME|American Samoa|UT|SD|TX|FL|CO|UT|UT|UT|NM|CA|AZ|SC|OR|OH|CA|AK|FL|FL|AK|MO|MT|AK|AZ|WY|NV|CO|TN · NC|TX|HI|HI|AR|IN|MI|CA|AK|AK|CA|AK|AK|CA|KY|CO|WA|WV|WA|WA|AZ|CA|CA|CO|AZ|CA|VA|ND|US Virgin Islands|MN|NM|SD|AK|WY · MT · ID|CA|UT'.split('|');
 function siteFC(kind){
-  const rows = kind==='parks' ? (window.US_NP_GEO||[]).map((r,i)=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], where:stFull(NP_ST[i]).replace(/ · /g,', '), ico:npIcon(r[0])})) : (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], where:r[6], cat:r[4], ico:placeBadge(r[0],r[5])}));
+  const rows = kind==='parks' ? (window.US_NP_GEO||[]).map((r,i)=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], where:stFull(NP_ST[i]).replace(/ · /g,', '), ico:npIcon(r[0])})) : (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], where:whereOf(r[1],r[6]), cat:r[4], ico:placeBadge(r[0],r[5])}));
   const SV = PLAYER||ME, E = badgeEarned(SV)[kind==='parks'?'np':'un'];
   return {type:'FeatureCollection', features:rows.filter(x=>x.lat!=null).map(x=>{ const who=badgeOwners(x.codes,x.n), me = E.has(x.n);
     return {type:'Feature', geometry:{type:'Point', coordinates:[x.lon,x.lat]}, properties:{n:x.n, ico:x.ico||'', where:x.where||'', me:me?1:0, who:who.filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ')}}; }).sort((a,b)=>a.properties.me-b.properties.me)};
@@ -514,7 +514,7 @@ function siteFC(kind){
 let INFO = null;
 fetch('assets/info.json?v=5').then(r=>r.json()).then(d=>{ INFO=d; if(/^#\/country\//.test(location.hash)) route(); }).catch(()=>{});
 function siteRows(){ if(siteRows.r) return siteRows.r; const r = {};
-  (window.WHC||[]).forEach(x=>{ r[x[0]]={n:x[0], codes:x[1], lat:x[2], lon:x[3], cat:x[4], ico:placeBadge(x[0],x[5]), where:x[6], k:'un'}; });
+  (window.WHC||[]).forEach(x=>{ r[x[0]]={n:x[0], codes:x[1], lat:x[2], lon:x[3], cat:x[4], ico:placeBadge(x[0],x[5]), where:whereOf(x[1],x[6]), k:'un'}; });
   (window.US_NP_GEO||[]).forEach((x,i)=>{ if(!r[x[0]]) r[x[0]]={n:x[0], codes:['USA'], lat:x[2], lon:x[3], ico:npIcon(x[0]), where:stFull(NP_ST[i]).replace(/ · /g,', ')+(/Samoa|Virgin/.test(stFull(NP_ST[i]))?'':', United States'), k:'np'}; });
   return siteRows.r=r; }
 const kmBetween = (a,b) => { const R=Math.PI/180, dla=(b.lat-a.lat)*R, dlo=(b.lon-a.lon)*R, h=Math.sin(dla/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin(dlo/2)**2; return 2*6371*Math.asin(Math.min(1,Math.sqrt(h))); }; // haversine
@@ -527,7 +527,8 @@ function nearbyAny(pt, skip, k=3){ const SV=PLAYER||ME, E=badgeEarned(SV), out=[
   return out.map(o=>[kmBetween(pt,o),o]).sort((a,b)=>a[0]-b[0]).slice(0,k).map(a=>a[1]); }
 function nearbyHTML(nb){ return nb.length?`<div class="sxl">Nearby unexplored</div><div class="nchips">${nb.map((o,i)=>`<button type="button" class="nchip" data-i="${i}">${o.t==='s'?`<img src="${esc(badgeSrc(o.o.ico))}" alt="">${esc(shortName(o.n))}`:`${pinBadge(o.code,o.n,'City',TYPES.City.c)}${esc(o.n)}`}</button>`).join('')}</div>`:''; }
 function nearbyWire(el, nb){ el.querySelectorAll('.nchip').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const o=nb[+b.dataset.i]; if(!o) return; const to=[o.lon,o.lat]; G.easeTo({center:to, duration:600}); if(o.t==='s'){ nbDot(o.o); openSitePop(o.n,to); } else openCityPop(o.code,o.n,to); }); }
-const shortName = n => { if(PLACE_SHORT[n]) return PLACE_SHORT[n]; let t=ptxt(n).replace(/^(The|Historic Centre of( the)?|Historic Center of|Old Town of|Old City of|Ancient City of|Archaeological Site of)\s+/i,'').replace(/\s*\(.*?\)\s*/g,' ').trim(); t=t.split(/,| and | – | - | \/ |: /)[0].trim(); return t.length>30 ? t.slice(0,28).trim()+'…' : t; };
+const shortName = n => { if(PLACE_SHORT[n]) return PLACE_SHORT[n]; let t=ptxt(n).replace(/^(The|Historic Centre of( the)?|Historic Center of|Old Town of|Old City of|Ancient City of|Archaeological Site of)\s+/i,'').replace(/\s*\(.*?\)\s*/g,' ').trim(); const h=t.split(/,| – | - | \/ |: /)[0].trim(); t=h.length>=4?h:t; const a=t.split(' and ')[0].trim(); if(a!==t && a.split(' ').length>=2 && !/\b(of|the|de|du|des|di|del|la|le)$/i.test(a)) t=a; if(t.length<=30) return t; const w=t.slice(0,29); return (w.lastIndexOf(' ')>12?w.slice(0,w.lastIndexOf(' ')):w).replace(/[\s,;:–-]+(of|the|and|de|du|des|di|del|la|le)?$/i,'').trim()+'…'; };
+const whereOf = (codes,raw) => codes&&codes.length ? [...new Set(codes.map(c=>cname(normCode(c))))].join(', ') : (raw||'');
 const PLACE_SHORT = {'The 20th-Century Architecture of Frank Lloyd Wright':'Frank Lloyd Wright','Mont-Saint-Michel and its Bay':'Mont-Saint-Michel','Palace and Park of Versailles':'Versailles','The Loire Valley between Sully-sur-Loire and Chalonnes':'Loire Valley','Independence Hall':'Independence Hall'};
 // Wish-list star for any map pop-out (country, city, UNESCO, park, territory)
 const pwish=(c,n)=>{ if(!c) return ''; const on=window.MKWISH?MKWISH.is(c,n):false; return `<button type="button" class="pwish${on?' on':''}" data-wc="${esc(c)}" data-wn="${esc(n||'')}" aria-label="${on?'On wish list':'Add to wish list'}">${on?'★':'☆'}</button>`; };
@@ -1852,7 +1853,7 @@ function setBadge(x, on){ if(RO()) return;
 const ST_FULL = {AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',FL:'Florida',HI:'Hawaii',ID:'Idaho',IN:'Indiana',KY:'Kentucky',ME:'Maine',MI:'Michigan',MN:'Minnesota',MO:'Missouri',MT:'Montana',NV:'Nevada',NM:'New Mexico',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OR:'Oregon',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VA:'Virginia',WA:'Washington',WV:'West Virginia',WY:'Wyoming'};
 const stFull = s => (s||'').split(' · ').map(x=>ST_FULL[x]||x).join(' · ');
 function showBadges(keep){
-  const un = (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], cat:r[4], ico:placeBadge(r[0],r[5]), where:r[6]}));
+  const un = (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], cat:r[4], ico:placeBadge(r[0],r[5]), where:whereOf(r[1],r[6])}));
   const np = (window.US_NP_GEO||[]).map((r,i)=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], ico:npIcon(r[0]), where:stFull(NP_ST[i])}));
   const E = badgeEarned(ME);
   un.forEach(x=>{ x.who=badgeOwners(x.codes,x.n); x.me=E.un.has(x.n); }); np.forEach(x=>{ x.who=badgeOwners(x.codes,x.n); x.me=E.np.has(x.n); });
