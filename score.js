@@ -45,7 +45,7 @@ window.SCORE3 = (function(){
   // ctx: {p, siteList, all:Set, majorSet:Set(names counted as major), weeks, livedMo, trips}
   // v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
   const CAL = {USA:0.804,CAN:0.451,NLD:0.489,BEL:0.257,GBR:0.334,MEX:0.06,FRA:0.824,ISL:0.86,GTM:0.569,SLV:0.878,BRB:1.091,ARG:0.182,URY:0.741,BRA:0.355,PRT:0.904,DNK:0.786,SWE:0.72,NOR:0.764,DEU:1.108,ITA:0.361,SVN:1.099,HRV:0.5,BIH:0.771,MNE:0.788,CHE:0.001,NGA:0.97,RWA:0.368,KEN:0.41,QAT:0.895,ARE:0.836,IND:0.848,SGP:0.619,MYS:1,IDN:1.16,JPN:0.836};
-  const P = window.SCORE3P = Object.assign({K:125, base:12, dcap:4, icon:7, lcap:10, ltau:5, lexp:0.7, cm:1, sm:1, rep:2, gen1:1}, window.SCORE3P||{});
+  const P = window.SCORE3P = Object.assign({b0:0.16, h:1.6, ltau:2.8, home:20, q:3.5, dcap:4, born:1, cm:1, sm:1, gen1:1}, window.SCORE3P||{});
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
     const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = P.gen1 && !ICONS[code] && ctx.p.site && ctx.p.site[0];
@@ -83,10 +83,16 @@ window.SCORE3 = (function(){
     // E = the larger of breadth B and the raw population share of the cities you have been to, so a lifetime in
     // Singapore (one city = the country) earns nearly all of it and a decade in Miami only a sliver.
     const popShare = cmass ? Math.min(1, cityGot/cmass) : 0, E = Math.max(B, popShare);
-    const lived = P.lcap*(1-Math.exp(-yrs/P.ltau))*Math.pow(E, P.lexp);
-    const icon = P.icon*Math.min(1,cal)*(1-Math.exp(-v1/0.7)); // v3.5: icon bonus follows the country calibration
-    const parts = {cities: got2? br*P.cm*cityGot/got2 : 0, sites: (got2? br*P.sm*(siteGot-parkGot)/got2 : 0)+icon, parks: got2? br*P.sm*parkGot/got2 : 0, depth:dDays, freq:dTrips, born:0, lived, icon};
-    return {B, parts, score: Math.min(100, br+dDays+dTrips+lived+icon), tiers:{t1,t2,t3,v1,v2,v3,n,mass}, icons};
+    // v5 (proposal): the score is how much of the country you have covered.
+    // Breadth coverage H = Hill curve of B (half the country at B=b0). Living fills a "home area" of fixed size:
+    // L = (1-e^(-years/ltau)) * min(1, home/mass)^q, so a micro-state fills up while one city in a huge country barely moves.
+    // Total coverage C = 1-(1-H)(1-L). Time adds at most dcap; birth country adds a flat +1.
+    const X = Math.pow(B/P.b0, P.h), H = X/(1+X);
+    const L = (1-Math.exp(-yrs/P.ltau))*Math.pow(Math.min(1, P.home/mass), P.q), C = 1-(1-H)*(1-L);
+    const covB = 100*H, lived = 100*C - covB, born = ctx.home ? P.born : 0;
+    const dDays2 = P.dcap*(1-Math.exp(-days/30));
+    const parts = {cities: got2? covB*P.cm*cityGot/got2 : 0, sites: got2? covB*P.sm*(siteGot-parkGot)/got2 : 0, parks: got2? covB*P.sm*parkGot/got2 : 0, depth:dDays2, freq:0, born, lived, icon:0};
+    return {B, parts, score: Math.min(100, 100*C+dDays2+born), tiers:{t1,t2,t3,v1,v2,v3,n,mass}, icons};
   }
   return {score, cw, CAT, ICONS};
 })();
