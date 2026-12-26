@@ -1602,3 +1602,5 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 /* step 3 lived rows: single-column year, clean round remove x */
 .obl2 .obr.obr1{grid-template-columns:1fr}
 .obl2 .oblx{flex:none;width:28px;height:28px;padding:0;margin:0;border:none;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(80,60,30,.12);color:#555;font-size:20px;line-height:28px;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;align-self:center}
+/* Lived + Top % sit side by side on phones when they fit */
+@media (max-width:480px){.chero .prow{gap:4px}.chero .prow .lead.lived,.chero .prow .lead.toppill{font-size:11px;padding:4px 8px 4px 6px;gap:4px;white-space:nowrap}}
