@@ -43,8 +43,8 @@ window.SCORE3 = (function(){
     return [n, t1, t2, 3*t2];
   }
   // ctx: {p, siteList, all:Set, majorSet:Set(names counted as major), weeks, livedMo, trips}
-  // v5.1: CAL re-solved under v5 so Jeff's anchors hold (FRA~15 compromised vs Paris week, GBR 23, MEX 14, JPN 15, IDN 17); un-anchored countries keep their live v3.6 score. Was: v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
-  const CAL = {BEL:0.869,CHE:1.89,DNK:0.79,SWE:1.255,NOR:0.553,QAT:0.626,MYS:1,JPN:2.423,IND:1.697,ARE:0.486,ARG:0.324,URY:0.439,SGP:0.619,IDN:1.113,SLV:0.459,NGA:0.721,RWA:0.277,KEN:0.437,GTM:0.627,BRB:0.574,MNE:0.603,HRV:0.56,BIH:0.987,SVN:0.674,ITA:1.92,PRT:2.003,DEU:1.784,USA:0.812,CAN:1.304,FRA:0.77,NLD:0.841,GBR:0.622,MEX:0.678,BRA:0.652};
+  // v5.1: CAL re-solved under v5 so Jeff's anchors hold (FRA=15 per Jeff, Paris week lower, GBR 23, MEX 14, JPN 15, IDN 17); un-anchored countries keep their live v3.6 score. Was: v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
+  const CAL = {BEL:0.869,CHE:1.89,DNK:0.79,SWE:1.255,NOR:0.553,QAT:0.626,MYS:1,JPN:2.423,IND:1.697,ARE:0.486,ARG:0.324,URY:0.439,SGP:0.619,IDN:1.113,SLV:0.459,NGA:0.721,RWA:0.277,KEN:0.437,GTM:0.627,BRB:0.574,MNE:0.603,HRV:0.56,BIH:0.987,SVN:0.674,ITA:1.92,PRT:2.003,DEU:1.784,USA:0.812,CAN:1.304,FRA:0.691,NLD:0.841,GBR:0.622,MEX:0.678,BRA:0.652};
   const P = window.SCORE3P = Object.assign({b0:0.16, h:1.6, ltau:2.8, home:20, q:3.5, dcap:4, born:1, cm:1, sm:1, gen1:1}, window.SCORE3P||{});
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
