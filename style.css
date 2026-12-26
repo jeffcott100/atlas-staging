@@ -1598,3 +1598,7 @@ body.onbing #nav,body.onbing #top,body.onbing #legend{pointer-events:none}
 body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!important}
 .ico-gear,.mitem.on .mic .ico-gear,h3 .ico-gear,.tile .ic .ico-gear{color:#111!important;stroke:#111!important}
 .mitem.on .mic:has(.ico-gear){background:var(--cream2,#f4ecdf)!important}
+
+/* step 3 lived rows: single-column year, clean round remove x */
+.obl2 .obr.obr1{grid-template-columns:1fr}
+.obl2 .oblx{flex:none;width:28px;height:28px;padding:0;margin:0;border:none;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(80,60,30,.12);color:#555;font-size:20px;line-height:28px;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;align-self:center}

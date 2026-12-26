@@ -1528,13 +1528,13 @@ function cddBind(dd){ const db=dd.querySelector('.cddb'), dp=dd.querySelector('.
 function showBorn(){ if(PICK) endPick(); const me=ALLU.find(x=>x.id===ME)||{}, cur=me.born||'';
   const ny=new Date().getFullYear(), L=livedList();
   const num=(n,ph,sel,cls,lab)=>`<select class="bornsel ${cls}" aria-label="${lab}"><option value="">${ph}</option>`+Array.from({length:n},(_,i)=>`<option value="${i}"${sel!==''&&+sel===i?' selected':''}>${i}</option>`).join('')+'</select>';
-  const lrow=t=>`<div class="card obl2" data-id="${esc(t.id||'')}"><div class="oblt">${cddHtml('oblc',t.country||'')}<button type="button" class="pkx oblx" aria-label="Remove">✕</button></div>
-    <div class="obr"><input type="text" class="bornsel oblcity" placeholder="City" maxlength="60" value="${esc(t.city||'')}" aria-label="City (optional)"><select class="bornsel oblyr" aria-label="First year there"><option value="">First year</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+t.year?' selected':''}>${y}</option>`).join('')}</select></div>
-    <span class="obl">Total time (incl. visits)</span><div class="obr">${num(81,'Years',t.lived?Math.floor(t.lived/12):'','obly','Years')}${num(12,'Months',t.lived?t.lived%12:'','oblm','Months')}</div>
+  const lrow=t=>`<div class="card obl2" data-id="${esc(t.id||'')}"><div class="oblt">${cddHtml('oblc',t.country||'')}<button type="button" class="oblx" aria-label="Remove">×</button></div>
+    <div class="obr obr1"><select class="bornsel oblyr" aria-label="First year there"><option value="">First year</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+t.year?' selected':''}>${y}</option>`).join('')}</select></div>
+    <span class="obl">Total time, including time living and all visits</span><div class="obr">${num(81,'Years',t.lived?Math.floor(t.lived/12):'','obly','Years')}${num(12,'Months',t.lived?t.lived%12:'','oblm','Months')}</div>
     <label class="lvcur"><input type="checkbox" class="oblnow"${t.current?' checked':''}> I live here now</label></div>`;
-  openSheet(`<div class="pkstep">Step 3 of 3</div><h2>Where were you born?</h2><div class="sub">Optional · +1 point.</div>
+  openSheet(`<div class="pkstep">Step 3 of 3</div><h2>Where were you born?</h2><div class="sub">Optional</div>
    <div class="obf">${cddHtml('',cur,'bnC')}</div>
-   <h2 class="oblh">Where have you lived?</h2><div class="sub">Homes of 2+ months.</div>
+   <h2 class="oblh">Where you lived</h2><div class="sub">Places where you spent 2+ months continuously living</div>
    <div id="oblList">${(L.length?L:[{}]).map(lrow).join('')}</div><button type="button" class="chip" id="oblAdd">+ Add a place</button>
    <button class="btn" id="onbNext">Next</button><button class="btn ghost" id="onbSkip">Skip for now</button><button class="btn ghost" id="onbBack">‹ Back</button>`,'full');
   const dd=$('#bnC'); cddBind(dd);
@@ -1545,13 +1545,13 @@ function showBorn(){ if(PICK) endPick(); const me=ALLU.find(x=>x.id===ME)||{}, c
   $('#onbBack').onclick=()=>{ location.hash='#/start/avatar'; };
   $('#onbSkip').onclick=()=>finishOnb();
   $('#onbNext').onclick=()=>{ const m=ALLU.find(x=>x.id===ME), c=dd.dataset.v;
-    const rows=[...box.querySelectorAll('.obl2')].map(el=>({id:el.dataset.id, c:normCode(el.querySelector('.oblc').dataset.v||''), city:el.querySelector('.oblcity').value.trim(), y:Math.round(+el.querySelector('.oblyr').value||0), mo:(+el.querySelector('.obly').value||0)*12+(+el.querySelector('.oblm').value||0), now:el.querySelector('.oblnow').checked}));
+    const rows=[...box.querySelectorAll('.obl2')].map(el=>({id:el.dataset.id, c:normCode(el.querySelector('.oblc').dataset.v||''), y:Math.round(+el.querySelector('.oblyr').value||0), mo:(+el.querySelector('.obly').value||0)*12+(+el.querySelector('.oblm').value||0), now:el.querySelector('.oblnow').checked}));
     const bad=rows.find(r=>r.c&&!r.mo); if(bad){ toast('Add the total time for each place'); return; }
     if(c) m.born=c;
     const keepIds=new Set(rows.map(r=>r.id).filter(Boolean)); // rows removed here leave places you've lived (places are kept as a trip)
     livedList().forEach(t=>{ if(!keepIds.has(t.id)){ if((t.places||[]).length){ delete t.lived; delete t.current; delete t.city; t.weeks=1; } else S.trips=S.trips.filter(x=>x!==t); } });
     let short=0; rows.filter(r=>r.c).forEach((r,i)=>{ let t=r.id&&S.trips.find(x=>x.id===r.id); if(!t){ t={id:'p'+Date.now().toString(36)+'o'+i, user:ME, places:[], weeks:0, bornSpan:1}; S.trips.push(t); }
-      const okY=r.y>=1900&&r.y<=ny; t.country=r.c; t.lived=r.mo; t.start=okY?r.y+'-01-01':(t.start||new Date().toISOString().slice(0,10)); if(okY) t.year=r.y; else delete t.year; if(r.city) t.city=r.city; else delete t.city; delete t.current;
+      const okY=r.y>=1900&&r.y<=ny; t.country=r.c; t.lived=r.mo; t.start=okY?r.y+'-01-01':(t.start||new Date().toISOString().slice(0,10)); if(okY) t.year=r.y; else delete t.year; delete t.current;
       if(r.mo<LIVED_MIN) short++; else { foldTrips(t); if(r.now) setCurrent(t); } });
     lvNorm(); save(); refresh(); if(short) toast('Under 2 months saved as a trip'); finishOnb(); };
 }
