@@ -35,15 +35,16 @@ window.SCORE3 = (function(){
   const RX = {}; const rx = (o,c) => { const k=o===ICONS?'i'+c:'m'+c; if(!(k in RX)) RX[k] = o[c] ? new RegExp('\\b('+o[c]+')') : null; return RX[k]; };
   const ranks = code => (window.CITYRANK||{})[code] || [];
   function catalog(code, ctx){  // [n cities, t1, t2, t3]
-    if(CAT[code]) return CAT[code];
+    const CN = (window.CITYN||{})[code];
+    if(CAT[code]) return CN ? [CN].concat(CAT[code].slice(1)) : CAT[code];  // city count follows the population-bucket rule
     const n = (window.CITYN||{})[code] || Math.min(10, ranks(code).length || (ctx.p.city||[]).length || 10);
     const t1 = ICONS[code] ? Math.min(3, ICONS[code].split('|').length) : 1;
     const t2 = Math.max(6, ctx.siteList.length - t1);
     return [n, t1, t2, 3*t2];
   }
   // ctx: {p, siteList, all:Set, majorSet:Set(names counted as major), weeks, livedMo, trips}
-  // v3.4 per-country breadth calibration (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
-  const CAL = {USA:0.804,CAN:0.451,NLD:0.489,BEL:0.257,GBR:0.334,MEX:0.098,GTM:0.569,SLV:0.878,BRB:1.091,ARG:0.182,URY:0.741,BRA:0.355,PRT:0.904,DNK:0.786,SWE:0.72,NOR:0.764,DEU:1.108,ITA:0.361,SVN:1.099,HRV:0.5,BIH:0.771,MNE:0.788,CHE:0.001,NGA:0.97,RWA:0.368,KEN:0.41,QAT:0.895,ARE:0.836,IND:0.848,SGP:0.619,MYS:1,IDN:1.16,JPN:0.863};
+  // v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
+  const CAL = {USA:0.804,CAN:0.451,NLD:0.489,BEL:0.257,GBR:0.334,MEX:0.06,FRA:0.824,ISL:0.86,GTM:0.569,SLV:0.878,BRB:1.091,ARG:0.182,URY:0.741,BRA:0.355,PRT:0.904,DNK:0.786,SWE:0.72,NOR:0.764,DEU:1.108,ITA:0.361,SVN:1.099,HRV:0.5,BIH:0.771,MNE:0.788,CHE:0.001,NGA:0.97,RWA:0.368,KEN:0.41,QAT:0.895,ARE:0.836,IND:0.848,SGP:0.619,MYS:1,IDN:1.16,JPN:0.836};
   const P = window.SCORE3P = Object.assign({K:125, base:12, dcap:4, icon:7, lcap:14.8, ltau:5, cm:1, sm:1, rep:2, gen1:1}, window.SCORE3P||{});
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
