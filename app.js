@@ -48,7 +48,15 @@ const setCurrent = r => { S.trips.forEach(t=>{ if(t.user===r.user&&t!==r&&t.curr
 const lvNorm = () => (S.trips||[]).forEach(t=>{ if(+t.lived>0 && +t.lived<LIVED_MIN){ t.weeks=+((+t.lived)*30.4/7).toFixed(4); delete t.lived; delete t.current; delete t.city; } });
 const ymLabel = m => { m=Math.round(+m||0); const y=Math.floor(m/12), r=m%12, a=[]; if(y) a.push(y+(y===1?' year':' years')); if(r||!y) a.push(r+(r===1?' month':' months')); return a.join(' '); };
 // one-time: the old single lived entry becomes the current home in the list
-const lvMigrate = () => { lvNorm(); if(S.lvm) return; (S.users||[]).forEach(u=>{ const lr=S.trips.filter(t=>t.user===u.id&&+t.lived>0); if(!lr.length||lr.some(t=>t.current)) return; const k=lr.find(t=>t.still)||lr.slice().sort((a,b)=>String(b.start).localeCompare(String(a.start)))[0]; k.current=1; }); S.lvm=1; };
+// Dec 26b fix: pick the home you still live in. still flag > a stay that runs to today (born country first, then longest) > longest > most recent.
+const lvEnd = t => { const d=new Date(String(t.start||'').slice(0,10)); return isNaN(d) ? 0 : d.getTime()+(+t.lived||0)*30.44*864e5; };
+const lvPick = (lr, u) => { const now=Date.now()-62*864e5, runs=lr.filter(t=>lvEnd(t)>=now), byLen=a=>a.slice().sort((a,b)=>(+b.lived||0)-(+a.lived||0)||String(b.start).localeCompare(String(a.start)));
+  return lr.find(t=>t.still) || byLen(runs.filter(t=>u&&t.country===u.born))[0] || byLen(runs)[0] || byLen(lr)[0]; };
+const lvMigrate = () => { lvNorm(); (S.users||[]).forEach(u=>{ const lr=S.trips.filter(t=>t.user===u.id&&+t.lived>0); if(!lr.length) return; const cur=lr.find(t=>t.current);
+    if(!S.lvm){ if(!cur) lvPick(lr,u).current=1; return; }
+    // lvm2: undo the old migration's "most recent start" pick when another entry clearly is still home (runs to today / still)
+    if(!S.lvm2 && cur){ const k=lvPick(lr,u); if(k!==cur && !(lvEnd(cur)>=Date.now()-62*864e5) && !cur.still){ delete cur.current; k.current=1; } } });
+  S.lvm=1; S.lvm2=1; };
 lvMigrate();
 const livedLabel = m => { m=+m||0; if(m>=12){ const y=+(m/12).toFixed(m%12?1:0); return y+(y===1?' year':' years'); } return m+(m===1?' month':' months'); };
 const AVATARS=['p38','p2','p3','p42','p8','p16','p43','p35','p4','p36','p20','p41','p40','p21','p15','p7','p1','p11','p12','p44','p5','p18','p33','p39']; // mixed skin tones left to right (Dec 26)
@@ -155,7 +163,7 @@ const ICO = {
   tree:'<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
   mtn:'<path d="M3 19l6-10 4 6 2-3 6 7z"/><path d="M7.5 11.5l1.5 1 1.5-1"/>',
   city:'<path d="M4 21V9l5-3v15M9 21V4h7v17M16 21v-9h4v9M3 21h18"/>' };
-const ico = (n, sz=20, sw=2) => `<svg class="ico" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+const ico = (n, sz=20, sw=2) => `<svg class="ico ico-${n}" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
 const symSvg = (t,sz) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}">${SYM[t==='Parks & nature'?'National park':t]||SYM.Other}</svg>`;
 // One standard pill colour per category, used everywhere (country page, edit view, map, onboarding mockup).
 const TYPES = { 'City':{c:'#4f6bd8',i:'🏙️'}, 'UNESCO':{c:'#e3b008',i:'🏛️'}, 'Parks & nature':{c:'#2f9a5f',i:'🌲'} };

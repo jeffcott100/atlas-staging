@@ -1591,3 +1591,8 @@ body.onbing #nav,body.onbing #top,body.onbing #legend{pointer-events:none}
 .obl2 .pfin{width:100%;box-sizing:border-box}
 .obl2 .lvcur{display:flex;gap:8px;align-items:center;font-weight:700}
 #oblAdd{margin:4px 0 14px}
+/* r-dec26: settings gear is plain black everywhere, never the theme color */
+#mapGear,body.gearopen #mapGear{color:#111!important;background:#fff!important;filter:none!important}
+body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!important}
+.ico-gear,.mitem.on .mic .ico-gear,h3 .ico-gear,.tile .ic .ico-gear{color:#111!important;stroke:#111!important}
+.mitem.on .mic:has(.ico-gear){background:var(--cream2,#f4ecdf)!important}
