@@ -1517,35 +1517,35 @@ function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALL
   $('#onbBack').onclick=()=>{ location.hash='#/start/color'; };
   $('#onbNext').onclick=()=>{ localStorage.setItem(ONBS,'1'); save(); refresh(); location.hash='#/start/born'; };
 }
-function showBorn(){ if(PICK) endPick(); const me=ALLU.find(x=>x.id===ME)||{}, cur=me.born||'';
-  const ny=new Date().getFullYear(), L=livedList();
-  const num=(n,ph,sel,cls,lab)=>`<select class="bornsel ${cls}" aria-label="${lab}"><option value="">${ph}</option>`+Array.from({length:n},(_,i)=>`<option value="${i}"${sel!==''&&+sel===i?' selected':''}>${i}</option>`).join('')+'</select>';
-  const lrow=t=>`<div class="card obl2" data-id="${esc(t.id||'')}"><div class="obr"><select class="bornsel oblc" aria-label="Country"><option value="">Choose a country</option>${countryOptions('').replace(/ selected/g,'').replace(t.country?`value="${t.country}"`:'@@',`value="${t.country}" selected`)}</select><button type="button" class="trx oblx" aria-label="Remove">×</button></div>
-    <input type="text" class="pfin oblcity" placeholder="City (optional)" maxlength="60" value="${esc(t.city||'')}" aria-label="City (optional)">
-    <input type="number" class="pfin oblyr" min="1900" max="${ny}" placeholder="First year there" value="${t.year||''}" inputmode="numeric" aria-label="First year there">
-    <span class="obl">Total time there</span><div class="obr">${num(81,'Years',t.lived?Math.floor(t.lived/12):'','obly','Years')}${num(12,'Months',t.lived?t.lived%12:'','oblm','Months')}</div>
-    <small class="fth">Total time, including the years you lived there plus every visit since.</small>
-    <label class="lvcur"><input type="checkbox" class="oblnow"${t.current?' checked':''}> I live here now</label></div>`;
-  openSheet(`<div class="pkstep">Step 3 of 3</div><h2>Where were you born?</h2><div class="sub">Optional. Your birth country adds 1 point to its score.</div>
-   <div class="obf"><div class="cdd" id="bnC" data-v="${cur}"><button type="button" class="cddb" aria-haspopup="listbox"></button><div class="cddp hidden"><input type="search" placeholder="Search a country…" autocomplete="off"><div class="cddl" role="listbox"></div></div></div></div>
-   <h2 class="oblh">Where have you lived?</h2><div class="sub">${LVHINT}</div><div class="sub"><b>Places you've lived don't need trips.</b> Under 2 months saves as a trip.</div>
-   <div id="oblList">${(L.length?L:[{}]).map(lrow).join('')}</div><button type="button" class="chip" id="oblAdd">+ Add a place</button>
-   <button class="btn" id="onbNext">Next</button><button class="btn ghost" id="onbSkip">Skip for now</button><button class="btn ghost" id="onbBack">‹ Back</button>`,'full');
-  const dd=$('#bnC'), db=dd.querySelector('.cddb'), dp=dd.querySelector('.cddp'), dq=dp.querySelector('input'), dl=dp.querySelector('.cddl');
+const cddHtml=(cls,v,id)=>`<div class="cdd ${cls}"${id?` id="${id}"`:''} data-v="${v}"><button type="button" class="cddb" aria-haspopup="listbox" aria-label="Country"></button><div class="cddp hidden"><input type="search" placeholder="Search a country…" autocomplete="off"><div class="cddl" role="listbox"></div></div></div>`;
+function cddBind(dd){ const db=dd.querySelector('.cddb'), dp=dd.querySelector('.cddp'), dq=dp.querySelector('input'), dl=dp.querySelector('.cddl');
   const all=FEATURES.map(f=>[codeOf(f),f.properties.NAME]).filter(x=>x[1]).sort((a,b)=>a[1].localeCompare(b[1]));
-  const lab=()=>{ const v=dd.dataset.v; db.innerHTML=v?`${flagImg(v,22)}<span>${esc(cname(v))}</span><i>▾</i>`:`<span class="ph">Pick a country…</span><i>▾</i>`; };
+  const lab=()=>{ const v=dd.dataset.v; db.innerHTML=v?`${flagImg(v,22)}<span>${esc(cname(v))}</span><i>▾</i>`:`<span class="ph">Country</span><i>▾</i>`; };
   const list=q=>{ q=(q||'').toLowerCase(); dl.innerHTML=all.filter(([c,n])=>!q||n.toLowerCase().includes(q)).map(([c,n])=>`<button type="button" class="cddo${c===dd.dataset.v?' on':''}" data-c="${c}">${flagImg(c,22)}<span>${esc(n)}</span></button>`).join('')||'<div class="sub">No match</div>';
     dl.querySelectorAll('.cddo').forEach(b=>b.onclick=()=>{ dd.dataset.v=b.dataset.c; dp.classList.add('hidden'); lab(); }); };
   lab(); db.onclick=()=>{ const o=dp.classList.toggle('hidden'); if(!o){ list(''); dq.value=''; dq.focus(); } }; dq.oninput=()=>list(dq.value);
-  document.addEventListener('click',e=>{ if(!dd.contains(e.target)) dp.classList.add('hidden'); });
-  const box=$('#oblList'), bindRow=el=>{ el.querySelector('.oblx').onclick=()=>{ el.remove(); if(!box.children.length) $('#oblAdd').click(); };
+  document.addEventListener('click',e=>{ if(!dd.contains(e.target)) dp.classList.add('hidden'); }); }
+function showBorn(){ if(PICK) endPick(); const me=ALLU.find(x=>x.id===ME)||{}, cur=me.born||'';
+  const ny=new Date().getFullYear(), L=livedList();
+  const num=(n,ph,sel,cls,lab)=>`<select class="bornsel ${cls}" aria-label="${lab}"><option value="">${ph}</option>`+Array.from({length:n},(_,i)=>`<option value="${i}"${sel!==''&&+sel===i?' selected':''}>${i}</option>`).join('')+'</select>';
+  const lrow=t=>`<div class="card obl2" data-id="${esc(t.id||'')}"><div class="oblt">${cddHtml('oblc',t.country||'')}<button type="button" class="pkx oblx" aria-label="Remove">✕</button></div>
+    <div class="obr"><input type="text" class="bornsel oblcity" placeholder="City" maxlength="60" value="${esc(t.city||'')}" aria-label="City (optional)"><select class="bornsel oblyr" aria-label="First year there"><option value="">First year</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+t.year?' selected':''}>${y}</option>`).join('')}</select></div>
+    <span class="obl">Total time (incl. visits)</span><div class="obr">${num(81,'Years',t.lived?Math.floor(t.lived/12):'','obly','Years')}${num(12,'Months',t.lived?t.lived%12:'','oblm','Months')}</div>
+    <label class="lvcur"><input type="checkbox" class="oblnow"${t.current?' checked':''}> I live here now</label></div>`;
+  openSheet(`<div class="pkstep">Step 3 of 3</div><h2>Where were you born?</h2><div class="sub">Optional · +1 point.</div>
+   <div class="obf">${cddHtml('',cur,'bnC')}</div>
+   <h2 class="oblh">Where have you lived?</h2><div class="sub">Homes of 2+ months.</div>
+   <div id="oblList">${(L.length?L:[{}]).map(lrow).join('')}</div><button type="button" class="chip" id="oblAdd">+ Add a place</button>
+   <button class="btn" id="onbNext">Next</button><button class="btn ghost" id="onbSkip">Skip for now</button><button class="btn ghost" id="onbBack">‹ Back</button>`,'full');
+  const dd=$('#bnC'); cddBind(dd);
+  const box=$('#oblList'), bindRow=el=>{ cddBind(el.querySelector('.oblc')); el.querySelector('.oblx').onclick=()=>{ el.remove(); if(!box.children.length) $('#oblAdd').click(); };
     el.querySelector('.oblnow').onchange=e=>{ if(e.target.checked) box.querySelectorAll('.oblnow').forEach(x=>{ if(x!==e.target) x.checked=false; }); }; };
   box.querySelectorAll('.obl2').forEach(bindRow);
   $('#oblAdd').onclick=()=>{ box.insertAdjacentHTML('beforeend',lrow({})); bindRow(box.lastElementChild); };
   $('#onbBack').onclick=()=>{ location.hash='#/start/avatar'; };
   $('#onbSkip').onclick=()=>finishOnb();
   $('#onbNext').onclick=()=>{ const m=ALLU.find(x=>x.id===ME), c=dd.dataset.v;
-    const rows=[...box.querySelectorAll('.obl2')].map(el=>({id:el.dataset.id, c:normCode(el.querySelector('.oblc').value||''), city:el.querySelector('.oblcity').value.trim(), y:Math.round(+el.querySelector('.oblyr').value||0), mo:(+el.querySelector('.obly').value||0)*12+(+el.querySelector('.oblm').value||0), now:el.querySelector('.oblnow').checked}));
+    const rows=[...box.querySelectorAll('.obl2')].map(el=>({id:el.dataset.id, c:normCode(el.querySelector('.oblc').dataset.v||''), city:el.querySelector('.oblcity').value.trim(), y:Math.round(+el.querySelector('.oblyr').value||0), mo:(+el.querySelector('.obly').value||0)*12+(+el.querySelector('.oblm').value||0), now:el.querySelector('.oblnow').checked}));
     const bad=rows.find(r=>r.c&&!r.mo); if(bad){ toast('Add the total time for each place'); return; }
     if(c) m.born=c;
     const keepIds=new Set(rows.map(r=>r.id).filter(Boolean)); // rows removed here leave places you've lived (places are kept as a trip)
