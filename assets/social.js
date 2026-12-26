@@ -18,7 +18,7 @@ function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
   if(uid===M().ME&&window.AtlasRate&&AtlasRate.all){ const C=window.ATLAS_CANON, cf=(c,n)=>C?C.of(c,n):n, have=new Set(out.filter(x=>x.n).map(x=>x.c+'|'+cf(x.c,x.n)));
     // every real rating (parks, extras, places off any trip) shows too, once per linked place
     Object.keys(AtlasRate.all()).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(!c||!n||have.has(c+'|'+cf(c,n))) return; have.add(c+'|'+cf(c,n)); out.push({c,n,t:typeOf(c,n),v:'rec',sc:0}); }); }
-  if(uid===M().ME&&window.AtlasRate) out.forEach(x=>{ const v=x.n&&AtlasRate.get(x.c,x.n); if(v&&RT[v]){ x.v=v; x.sc=RT[v][2]+hsh(x.c+x.n+uid); } });
+  if(uid===M().ME&&window.AtlasRate){ out.forEach(x=>{ const v=x.n&&AtlasRate.get(x.c,x.n); if(v&&RT[v]){ x.v=v; x.real=1; x.sc=RT[v][2]+hsh(x.c+x.n+uid); } }); for(let i=out.length-1;i>=0;i--) if(!out[i].real) out.splice(i,1); } // Dec 26: your own list shows only places you actually rated (no made-up 'Loved' on unrated countries)
   ['country','territory','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
   return out; }
 const RC={}; const ratingsC=uid=>uid===M().ME?ratingsOf(uid):(RC[uid]||(RC[uid]=ratingsOf(uid)));

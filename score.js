@@ -1,4 +1,4 @@
-// ===== Atlas country score (v3.4: living capped low, time a slight bump, per-country calibration). Ported from Jeff's approved model. =====
+// ===== Atlas country score (v3.5: living capped low, time a slight bump, per-country calibration). Ported from Jeff's approved model. =====
 // B = share of a country's total importance you have captured (cities by rank + sites by tier).
 // score = 104*B^0.8 + time (presence+days <=20, repeat trips <=5) + living (<=30, grows with years), lightly scaled by B + icon bonus; cap 100.
 window.SCORE3 = (function(){
@@ -43,8 +43,8 @@ window.SCORE3 = (function(){
   }
   // ctx: {p, siteList, all:Set, majorSet:Set(names counted as major), weeks, livedMo, trips}
   // v3.4 per-country breadth calibration (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
-  const CAL = {USA:0.895,CAN:0.451,NLD:0.361,BEL:0.098,GBR:0.247,MEX:0.05,GTM:0.508,SLV:0.904,BRB:1.122,ARG:0.05,URY:0.741,BRA:0.256,PRT:0.904,DNK:0.786,SWE:0.72,NOR:0.764,DEU:1.279,ITA:0.111,SVN:1.099,HRV:0.41,BIH:0.771,MNE:0.819,CHE:0.05,NGA:0.97,RWA:0.293,KEN:0.316,QAT:0.895,ARE:0.836,IND:0.848,SGP:0.605,IDN:1.16,JPN:0.863};
-  const P = window.SCORE3P = Object.assign({K:125, base:12, dcap:4, icon:5, lcap:12, ltau:5, cm:1, sm:1, rep:2, gen1:1}, window.SCORE3P||{});
+  const CAL = {USA:0.804,CAN:0.451,NLD:0.489,BEL:0.257,GBR:0.334,MEX:0.098,GTM:0.569,SLV:0.878,BRB:1.091,ARG:0.182,URY:0.741,BRA:0.355,PRT:0.904,DNK:0.786,SWE:0.72,NOR:0.764,DEU:1.108,ITA:0.361,SVN:1.099,HRV:0.5,BIH:0.771,MNE:0.788,CHE:0.001,NGA:0.97,RWA:0.368,KEN:0.41,QAT:0.895,ARE:0.836,IND:0.848,SGP:0.619,MYS:1,IDN:1.16,JPN:0.863};
+  const P = window.SCORE3P = Object.assign({K:125, base:12, dcap:4, icon:7, lcap:14.8, ltau:5, cm:1, sm:1, rep:2, gen1:1}, window.SCORE3P||{});
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
     const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = P.gen1 && !ICONS[code] && ctx.p.site && ctx.p.site[0];
@@ -79,7 +79,7 @@ window.SCORE3 = (function(){
     const dDays = (there*P.base + P.dcap*(1-Math.exp(-days/30)))*g, dTrips = P.rep*(1-Math.exp(-Math.max(0,ctx.trips-1)/1.5))*g;
     // Home country counts the same as abroad: years lived add up to 30 either way.
     const lived = P.lcap*(1-Math.exp(-yrs/P.ltau))*g;
-    const icon = P.icon*(1-Math.exp(-v1/0.7));
+    const icon = P.icon*Math.min(1,cal)*(1-Math.exp(-v1/0.7)); // v3.5: icon bonus follows the country calibration
     const parts = {cities: got2? br*P.cm*cityGot/got2 : 0, sites: (got2? br*P.sm*(siteGot-parkGot)/got2 : 0)+icon, parks: got2? br*P.sm*parkGot/got2 : 0, depth:dDays, freq:dTrips, born:0, lived, icon};
     return {B, parts, score: Math.min(100, br+dDays+dTrips+lived+icon), tiers:{t1,t2,t3,v1,v2,v3,n,mass}, icons};
   }

@@ -1555,3 +1555,12 @@ body.onbing #nav,body.onbing #top,body.onbing #legend{pointer-events:none}
 .obf.obchk{flex-direction:row;align-items:center;gap:10px;font-weight:800;font-size:14px;cursor:pointer}
 .obf.obchk input{width:20px;height:20px;accent-color:var(--jeff);margin:0;flex:none}
 .obf[hidden]{display:none}
+/* Dec 26: tour highlight on the plus is a clean circle around the button, not a rounded box */
+#nav .addbtn .plus.tourhi{border-radius:50%!important;background:var(--jeff)!important;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--jeff,#f0705f)!important}
+#tour.detnudge .dnlist{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:10px 0 6px;text-align:left}
+#tour.detnudge .dnc{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:#fff;border:2px solid var(--line);font-weight:800;color:inherit;text-decoration:none}
+#tour.detnudge .dnc span{flex:1;min-width:0;overflow-wrap:anywhere}
+/* Dec 26: long place names (UNESCO) wrap onto a second line instead of running off the pill */
+.pchips .pcard,.pcards .pcard{white-space:normal;overflow:visible;text-overflow:clip;text-align:left;line-height:1.25;border-radius:16px}
+.pchips .pcard .pnm,.pcards .pcard .pnm{min-width:0;overflow-wrap:anywhere}
+.pcard.xch.pop{animation:ppop .35s cubic-bezier(.3,1.6,.5,1)}

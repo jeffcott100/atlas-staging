@@ -109,3 +109,6 @@
 
 /* OK icon same size as thumbs */
 #rateDeck .acts .s{font-size:26px;line-height:1;font-family:inherit}
+/* Dec 26: gesture pills laid out by direction: double tap top, left/right on their sides, down below */
+#rateDeck .glg{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"t t" "l r" "d d";justify-items:center;gap:4px 8px}
+#rateDeck .glg .gt{grid-area:t}#rateDeck .glg .gl{grid-area:l;justify-self:end}#rateDeck .glg .gr{grid-area:r;justify-self:start}#rateDeck .glg .gd{grid-area:d}
