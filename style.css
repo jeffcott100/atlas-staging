@@ -1564,3 +1564,22 @@ body.onbing #nav,body.onbing #top,body.onbing #legend{pointer-events:none}
 .pchips .pcard,.pcards .pcard{white-space:normal;overflow:visible;text-overflow:clip;text-align:left;line-height:1.25;border-radius:16px}
 .pchips .pcard .pnm,.pcards .pcard .pnm{min-width:0;overflow-wrap:anywhere}
 .pcard.xch.pop{animation:ppop .35s cubic-bezier(.3,1.6,.5,1)}
+/* Places I've lived (Dec 26) */
+.lvcur{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font:700 13px Nunito,sans-serif;color:var(--ink,#333);cursor:pointer}
+.lvcur input{width:18px;height:18px;margin:0;accent-color:var(--jeff)}
+.lvym{display:flex;align-items:center;gap:6px;margin:8px 0;font:700 13px Nunito,sans-serif;color:var(--soft)}
+.lvym input{flex:0 0 64px;width:64px;min-width:0;box-sizing:border-box}
+#fLvRow .pfin{width:100%;box-sizing:border-box;margin-top:4px}
+.tedtrips .lvrow .lvm{flex:0 0 50px;width:50px;min-width:0;box-sizing:border-box}
+.tedtrips .lvrow .lvn{flex:0 0 50px!important;width:50px!important}
+.lvrow .lvu2{flex:none;font:700 12px Nunito,sans-serif;color:var(--soft)}
+.tedtrips .lvcur{margin:4px 0 6px 28px}
+.lvsum{display:block;text-decoration:none;color:inherit;position:relative;padding-bottom:30px}
+.lvsr{display:flex;align-items:center;gap:10px;padding:6px 0}
+.lvsr span{flex:1;min-width:0;font:600 14px Nunito,sans-serif}.lvsr small{display:block;color:var(--soft);font-weight:700}
+.lvnow{font-style:normal;font:800 11px Nunito,sans-serif;background:var(--jeff);color:#fff;border-radius:999px;padding:3px 9px}
+.lvedit{position:absolute;right:14px;bottom:8px;font:800 13px Nunito,sans-serif;color:var(--jeff)}
+.lvl{margin:10px 0}.lvl .row{gap:10px}.lvl .lvlc{flex:1}
+.lvl .pfin,.lvl select{width:100%;box-sizing:border-box;margin-top:8px}
+.lvl .trx{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;color:var(--soft);font:800 16px Nunito,sans-serif;cursor:pointer}
+.lvnew .btn{margin-top:10px}
