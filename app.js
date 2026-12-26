@@ -1527,7 +1527,7 @@ function cddBind(dd){ const db=dd.querySelector('.cddb'), dp=dd.querySelector('.
   document.addEventListener('click',e=>{ if(!dd.contains(e.target)) dp.classList.add('hidden'); }); }
 function showBorn(){ if(PICK) endPick(); const me=ALLU.find(x=>x.id===ME)||{}, cur=me.born||'';
   const ny=new Date().getFullYear(), L=livedList();
-  const num=(n,ph,sel,cls,lab)=>`<select class="bornsel ${cls}" aria-label="${lab}"><option value="">${ph}</option>`+Array.from({length:n},(_,i)=>`<option value="${i}"${sel!==''&&+sel===i?' selected':''}>${i}</option>`).join('')+'</select>';
+  const num=(n,ph,sel,cls,lab)=>`<select class="bornsel ${cls}" aria-label="${lab}"><option value="">${ph}</option>`+Array.from({length:n},(_,i)=>`<option value="${i}"${sel!==''&&+sel===i?' selected':''}>${i} ${ph==='Years'?(i===1?'year':'years'):(i===1?'month':'months')}</option>`).join('')+'</select>';
   const lrow=t=>`<div class="card obl2" data-id="${esc(t.id||'')}"><div class="oblt">${cddHtml('oblc',t.country||'')}<button type="button" class="oblx" aria-label="Remove">×</button></div>
     <div class="obr obr1"><select class="bornsel oblyr" aria-label="First year there"><option value="">First year</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+t.year?' selected':''}>${y}</option>`).join('')}</select></div>
     <span class="obl">Total time, including time living and all visits</span><div class="obr">${num(81,'Years',t.lived?Math.floor(t.lived/12):'','obly','Years')}${num(12,'Months',t.lived?t.lived%12:'','oblm','Months')}</div>
