@@ -1230,6 +1230,7 @@ body.lbsheet #sheetBack{display:none!important}
 .pgroup h3 .bcpct{display:inline-flex;align-items:center;gap:4px;align-self:center;padding:2px 8px;border-radius:999px;background:var(--goldsoft);font-family:Nunito;font-size:12px;font-weight:800;color:var(--ink)}
 .pgroup h3 .bcpct svg{color:var(--gold);stroke:var(--gold)}
 .pgroup .bbar + .bsearch{margin:12px 0 12px}
+.bbar.np i{background:#2f9a5f}
 .rcard.spop{align-items:center}
 .spop small{display:flex;align-items:center;flex-wrap:wrap;line-height:1.2}
 .bstf{width:20px;height:14px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08);flex:none}
@@ -1543,3 +1544,14 @@ body.onbing #nav,body.onbing #top,body.onbing #legend{pointer-events:none}
 /* centered circular frame around round flags */
 .avflag.avcirc{border-radius:50%;padding:1.5px;display:flex;align-items:center;justify-content:center;line-height:0}
 .avflag.avcirc .fimg,.lbfl .fimg,.lbxc .fimg,.adf .fimg{object-fit:cover;object-position:center;display:block;margin:0 auto}
+/* Countries by year: 11 years in view, scroll right for more */
+.ychart .ybars{justify-content:flex-start;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;height:132px;border-bottom:0;padding-bottom:0;background:linear-gradient(var(--line),var(--line)) 0 calc(100% - 18px)/100% 2px no-repeat;background-attachment:local;scroll-snap-type:x proximity}
+.ychart .ybars::-webkit-scrollbar{display:none}
+.ychart .yb{flex:0 0 calc(100% / 11);max-width:none;padding:12px 0 20px;scroll-snap-align:start}
+.ychart .yb span{bottom:2px}
+.ychart .yb i{max-width:16px}
+.mehead .mebtns.shtr{margin-left:auto;margin-right:44px}
+.mehead .mebtns.shtr .sharesm{width:100%;justify-content:center;box-sizing:border-box}
+.obf.obchk{flex-direction:row;align-items:center;gap:10px;font-weight:800;font-size:14px;cursor:pointer}
+.obf.obchk input{width:20px;height:20px;accent-color:var(--jeff);margin:0;flex:none}
+.obf[hidden]{display:none}

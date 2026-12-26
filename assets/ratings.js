@@ -13,8 +13,9 @@ window.ATLAS_RI=RI;
 const load=()=>{ try{ return JSON.parse(localStorage.getItem(RK))||{}; }catch(e){ return {}; } };
 const CN=()=>window.ATLAS_CANON, cof=(c,n)=>CN()?CN().of(c,n):n, grp=(c,n)=>CN()?CN().group(c,n):[n];
 // A linked place (park + UNESCO site, curated + official name) keeps ONE rating under its canonical key.
-const store=(code,n,v)=>{ const d=load(), k=code+'|'+cof(code,n); grp(code,n).forEach(a=>{ if(code+'|'+a!==k) delete d[code+'|'+a]; }); if(v){ delete d[k]; d[k]=v; } else delete d[k]; localStorage.setItem(RK,JSON.stringify(d)); };
-const getR=(code,n)=>{ const d=load(); const v=d[code+'|'+cof(code,n)]; if(v) return norm(v); const g=grp(code,n); for(let i=g.length-1;i>=0;i--){ const x=d[code+'|'+g[i]]; if(x) return norm(x); } return null; };
+const xb=(c,n)=>CN()&&CN().xb?CN().xb(c,n):null, xbm=k=>CN()&&CN().xbMembers?CN().xbMembers(k):[];
+const store=(code,n,v)=>{ const x=xb(code,n); if(x){ const d=load(); xbm(x).forEach(([c,a])=>{ delete d[c+'|'+a]; grp(c,a).forEach(b=>delete d[c+'|'+b]); }); delete d[x]; if(v) d[x]=v; localStorage.setItem(RK,JSON.stringify(d)); return; } const d=load(), k=code+'|'+cof(code,n); grp(code,n).forEach(a=>{ if(code+'|'+a!==k) delete d[code+'|'+a]; }); if(v){ delete d[k]; d[k]=v; } else delete d[k]; localStorage.setItem(RK,JSON.stringify(d)); };
+const getR=(code,n)=>{ const d=load(); const x=xb(code,n); if(x){ if(d[x]) return norm(d[x]); for(const [c,a] of xbm(x)){ const v=d[c+'|'+a]||grp(c,a).map(b=>d[c+'|'+b]).find(Boolean); if(v) return norm(v); } } const v=d[code+'|'+cof(code,n)]; if(v) return norm(v); const g=grp(code,n); for(let i=g.length-1;i>=0;i--){ const x=d[code+'|'+g[i]]; if(x) return norm(x); } return null; };
 // One-time merge of duplicate keys already stored: the latest-written (last in insertion order) wins; the original object is backed up, nothing is lost.
 function migrate(){ if(!CN()) return 0; const d=load(), out={}, ks=Object.keys(d); let moved=0;
   ks.forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1), ck=c+'|'+cof(c,n); if(ck!==k) moved++; if(ck in out){ moved++; delete out[ck]; } out[ck]=d[k]; });
