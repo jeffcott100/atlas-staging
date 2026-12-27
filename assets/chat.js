@@ -116,5 +116,9 @@ function picker(btn){ document.querySelectorAll('.empick').forEach(x=>x.remove()
   p.onclick=ev=>ev.stopPropagation(); setTimeout(()=>document.addEventListener('click',oc,true),0); }
 const sc=()=>document.getElementById('sheet');
 const toBottom=()=>{ const s=sc(); s.scrollTop=s.scrollHeight; requestAnimationFrame(()=>{ s.scrollTop=s.scrollHeight; const i=document.getElementById('chIn'); if(i && matchMedia('(hover:hover)').matches) i.focus(); }); };
+// Auto-post from the app (trip/place saved): one message from me in the friends group chat.
+window.chatPost=function(x){ const k=CK; let d; try{ d=JSON.parse(localStorage.getItem(k)); }catch(e){} if(!d||typeof d!=='object') d={sent:[],mine:{...MINE0}}; d.sent=d.sent||[]; d.mine=d.mine||{};
+  const tm=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); const m={id:'a'+Date.now(),u:window.ATLAS_ME,x,tm,r:{},auto:1}; d.sent.push(m); localStorage.setItem(k,JSON.stringify(d));
+  if(GRP().id==='friends' && document.querySelector('#sheetBody .thread')) appendMsg(m,d); };
 window.showChat=function(open){ open(); TAB='chat'; render(); toBottom(); };
 })();

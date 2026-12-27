@@ -164,7 +164,7 @@ window.MKROUTE=h=>{ const r=h[0];
   if(r==='place'){ navOn('passport'); showPlace(h[1],h[2]?decodeURIComponent(h[2]):null); return true; }
   if(r==='friend'){ navOn('leaderboard'); showFriend(h[1]); return true; }
   if(r==='passport') setTimeout(()=>{ const b=M().body(); if(!b) return; if(!b.querySelector('.mktog')) b.insertAdjacentHTML('afterbegin',atlasTog(0)); /* Recommended strip parked: recStrip() kept for later placement */ },0);
-  if(r==='country'&&h[1]&&h[2]!=='t') setTimeout(()=>{ const b=M().body(), c=h[1]; if(!b||b.querySelector('.mkcbtn')) return; const t=b.querySelector('.tiles'); if(t) t.insertAdjacentHTML('afterend',`<a class="btn ghost mkcbtn" href="#/place/${c}">🏅 Friend ratings</a>`); },0);
+  if(r==='country'&&h[1]&&h[2]!=='t') setTimeout(()=>{ const b=M().body(), c=h[1]; if(!b||b.querySelector('.mkcbtn')) return; const t=b.querySelector('.chero'); if(t) t.insertAdjacentHTML('beforeend',`<a class="mkcbtn" href="#/place/${c}" title="Friend ratings" aria-label="Friend ratings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 2h9.6L13.5 8.5h-3z" fill="#e8b33a" stroke="none"/><path d="M8 2l3.5 7M16 2l-3.5 7"/><circle cx="12" cy="15" r="6" fill="#f2c94c" stroke="#b8860b"/><path d="M12 12.3l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 14.4l2-.3z" fill="#fff" stroke="none"/></svg></a>`); },0);
   if(r==='groups') setTimeout(()=>injectEntries('groups'),0);
   if(r==='profile') setTimeout(()=>injectEntries(!h[1]||h[1]===M().ME?'profile':'otherprofile'),0);
   return false; };
