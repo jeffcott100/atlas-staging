@@ -21,8 +21,10 @@
   - Jeff rule: NO default/generic fills anywhere. Every place gets its own illustrated badge specific to that place, in the existing illustrated badge style.
 - [ ] 2026-12-27 Jeff: Aswan (Egypt) badge is messed up: mostly empty sky with a sliver of buildings at the bottom edge, cropped/misframed (screenshot /home/mano/media/LaW_YC1klKxQGZxhDThlew.png). Redo as a proper Aswan illustration (Nile, feluccas, Nubian village or Philae). Include in the badge sweep: flag any other badges that are badly cropped or mostly empty.
 - [ ] 2026-12-27 Jeff: some city badges are missing the badge outline/ring (screenshot /home/mano/media/dsyx5JdzgBuG-cJtUn_sSA.png). Every badge must have the standard outline; sweep all cities app wide.
-- [ ] 2026-12-27 Jeff BUG: tapping 'Mark explored' on a place (Portland) moved/re-panned the whole map. Marking explored must keep map position and zoom exactly as is (no fitBounds/flyTo/re-render reset).
+- [x] 2026-12-27 Jeff BUG: tapping 'Mark explored' on a place (Portland) moved/re-panned the whole map. Marking explored must keep map position and zoom exactly as is (no fitBounds/flyTo/re-render reset).
+  - 930da18: saves/restores center+zoom around the save in city+site popups. Not yet checked live on the map.
 - [ ] 2026-12-27 Jeff: Rankings page, Jeff's card: a US flag circle is drawn ON TOP of his avatar, covering his face (screenshot /home/mano/media/SC3k9dLdo9hLAUtrVpoxWw.png). Avatar must show cleanly; flag, if kept, as a small corner chip like elsewhere in the app. Check all player cards on Rankings.
+  - 12-27: could NOT reproduce at 930da18 (test acct with p12 avatar + USA born: avatar clean, flag sits next to the name). Need Jeff's current screen.
 - [ ] 2026-12-27 Jeff score anchors (his profile, %): Uruguay 28, El Salvador 45, Montenegro 25, UAE 34, Slovenia 26, UK 23.5, Guatemala 22.6, Denmark 23, Sweden 21, Croatia 32, Netherlands 23, Portugal 26, Canada 19, Switzerland 13, Malaysia 2.5 (Jeff: closer to 2 or 3; supersedes 5 and ~10). Calibrate per-country CAL so these land, keep prior anchors (France 15, Mexico 14, USA 60, Japan 15, Indonesia 17, Singapore 32); report measured vs target.
   - Jeff: FINE TUNE THE MODEL (the general formula weights), not per-country overrides, so a single formula lands close to all anchors. Fit the formula parameters to all anchors (least squares), report fit error per country, flag outliers it can't reach.
   - Malaysia context: Jeff only visited Penang, nothing else in Malaysia. Penang should count as George Town (a top Malaysian city, ~800K) in the city list; check his profile maps it so, then 1 city of 30 should land ~2.5.
@@ -33,4 +35,5 @@
 - [x] Start year still required (Jeff 07:53).
 - [x] Trip card layout: stepper full width w/ inline 'trip', no dark outline on minus; Lived checkbox+text left aligned; Year first went full width dropdown with placeholder.
 - City list audit: every country true top N by population per bucket rule; add George Town (Penang maps to it); fix alias/mis-named cities.
+- [x] Trip count field: one clean box, 'trip/trips' inline (930da18, checked live).
 - Formula retune: steeper big-city weighting; anchors Uruguay 28, El Salvador 45, Montenegro 25, UAE 34, Slovenia 26, UK 23.5, Guatemala 22.6, Denmark 23, Sweden 21, Croatia 32, Netherlands 23, Portugal 26, Canada 19, Switzerland 13, Malaysia 2.5; hold USA 60, MX 14, FRA 15 and all unflagged countries (list any moving >1 pt). Report before/after formula in plain words.
