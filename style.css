@@ -1642,3 +1642,6 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .tiles.t5{grid-template-columns:repeat(5,1fr);padding:14px 6px}
 @media (max-width:560px){.tiles.t5 small{font-size:10px;line-height:1.2}.tiles.t5 b{font-size:16px}}
 .tlpanel{margin:14px 0}.tlpanel .tledit{display:block;width:100%;text-align:center;text-decoration:none;box-sizing:border-box}
+/* trip count: one clean field, number + 'trip(s)' inline (no nested input box) */
+.tle .tlmid input.tlvn,#addBody .tle .tlmid input.tlvn,.tle .tlmid input.tlvn:focus{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important;width:2.4em;flex:none;height:auto}
+.tle .tlmid:focus-within{border-color:var(--jeff)}
