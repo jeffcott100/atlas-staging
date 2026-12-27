@@ -99,3 +99,11 @@ body.mkplace1 #rateBadge{display:none!important}
 /* Country badges: same dark ink outline as the new city/nature badge art */
 .mkbimg.mkban,.mkart>.fimg{box-sizing:border-box;border:2px solid #412d1e;border-radius:50%}
 .mkart.big .mkbimg.mkban,.mkart.big>.fimg{border-width:2.5px}
+/* Explored + Wish list: one size, side by side */
+.mkacts:not(.mkpacts) .mkbeen,.mkacts:not(.mkpacts) .mkwish:not(.mkwishsm){flex:1 1 0;min-width:0;width:auto;height:34px;margin:0;padding:0 12px;box-sizing:border-box;border-radius:999px;font:800 13px Nunito,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;box-shadow:none}
+.mkvotes .mkacts{display:flex;width:232px;max-width:100%;flex:none}
+@media (max-width:420px){.mkvotes{flex-wrap:wrap}.mkvotes .mkacts{width:100%;margin:6px 0 0}}
+/* Nature items: green outline + highlight */
+.mkrec.mknat,.mkmini.mknat{border:2px solid #2c7a39;background:#f1f9f2}
+.mkrec.mknat.mktop{border-color:#2c7a39}
+.mkseg button[data-k="nature"].on{background:#2c7a39!important;color:#fff!important}

@@ -39,7 +39,7 @@ function items(code,places,extras,out=[],seen=new Set()){
   (places||[]).forEach(n=>{ const t=typeOf(code,n), w=whcIco(n);
     if(H.isTerr&&H.isTerr(code,n)) add(n,'Territory','🏝️ Territory');
     else if(t==='City') add(n,'City','🏙️ City');
-    else if(t==='UNESCO') add(n,w&&w[1]==='n'?'Nature':'UNESCO',w&&w[1]==='n'?'🌲 Nature · UNESCO':'🏛️ UNESCO site');
+    else if(t==='UNESCO') add(n,w&&w[1]==='n'?'Nature':'UNESCO',w&&w[1]==='n'?'🌲 Nature · UNESCO':'🏛️ UNESCO');
     else add(n,'Nature','🌲 Nature'); });
   (extras||[]).forEach(([n,k])=>add(n,'Nature',k==='np'?'🌲 National park':whcIco(n)?'🌲 Nature · UNESCO':'🌲 Nature'));
   return out; }
