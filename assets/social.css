@@ -109,3 +109,11 @@ body.mkplace1 #rateBadge{display:none!important}
 .mkrec.mknat,.mkmini.mknat{border:2px solid #2c7a39;background:#f1f9f2}
 .mkrec.mknat.mktop{border-color:#2c7a39}
 .mkseg button[data-k="nature"].on{background:#2c7a39!important;color:#fff!important}
+/* Dec 27: my rating pills on the place page */
+.mkmyrt{margin-top:12px}.mkmyrt .mkvh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.mkrtp{display:flex;flex-wrap:wrap;gap:8px}
+.mkrtb{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:800 13px Nunito,sans-serif;color:var(--ink);cursor:pointer}
+.mkrtb svg{width:16px;height:16px}.mkrtb b{font-weight:800}
+.mkrtb:hover{border-color:var(--uc,var(--jeff));color:var(--uc,var(--jeff))}
+.mkrtb.on{background:var(--jeff);border-color:var(--jeff);color:#fff}
+.mkinv .mkinvh{display:block}

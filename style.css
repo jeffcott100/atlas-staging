@@ -1604,3 +1604,13 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .obl2 .oblx{flex:none;width:28px;height:28px;padding:0;margin:0;border:none;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(80,60,30,.12);color:#555;font-size:20px;line-height:28px;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;align-self:center}
 /* Lived + Top % sit side by side on phones when they fit */
 @media (max-width:480px){.chero .prow{gap:4px}.chero .prow .lead.lived,.chero .prow .lead.toppill{font-size:11px;padding:4px 8px 4px 6px;gap:4px;white-space:nowrap}}
+/* Dec 27: To rate country headers collapse; rating reads as a pill; new group form */
+.trh.trhc{width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;margin:4px 0;font:800 14px Nunito,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+.trh.trhc em{margin-left:auto}.trh.trhc .bsecchev{font-size:18px;color:var(--soft);transition:transform .2s;margin-left:6px}.trh.trhc.open .bsecchev{transform:rotate(90deg)}
+.trh.trhc:hover span:not(.bsecchev){color:var(--jeff)}
+.rtv.rtpillv{border:1.5px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;font-style:normal;font-weight:800;font-size:12px}
+.trrow:hover .rtv.rtpillv{border-color:var(--jeff);color:var(--jeff)!important}
+.gnew{margin-top:12px}.gnew>.btn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+.gnewf{display:flex;flex-direction:column;gap:10px;cursor:default}.gnewf .gin{flex:none;width:100%;box-sizing:border-box;padding:8px 10px}
+.gnewbt{display:flex;gap:8px}.gnewbt .btn{flex:1;margin:0}
+.mehead .mebtns.shtr{margin-right:0}
