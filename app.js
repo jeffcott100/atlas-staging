@@ -451,7 +451,7 @@ function buildLabels(){
   LBL.innerHTML=''; LBLS=[];
   if(OPEN || H2H || SITES || !G || !PLAYER) return;
   LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).sort((a,b)=>b.area-a.area);
-  LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
+  LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(({BIH:'Bosnia',CAF:'Central African Rep.',COD:'DR Congo',DOM:'Dominican Rep.',ARE:'UAE'})[x.c]||cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
   placeLabels();
 }
 function placeLabels(){
@@ -460,7 +460,7 @@ function placeLabels(){
     if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180, cosd=Math.sin(c.lat*R)*Math.sin(x.at.lat*R)+Math.cos(c.lat*R)*Math.cos(x.at.lat*R)*Math.cos((x.at.lng-c.lng)*R); if(cosd<0.15){ x.el.style.visibility='hidden'; return; } }
     // Dec 27: try the centroid first, then nearby spots (above/below/beside) so smaller countries (Uruguay, Italy, Bosnia, Malaysia, Barbados…) get a label wherever it fits cleanly; tiny ones only sit beside their dot, never on top of neighbours.
     const tiny = x.area*zf < 40, P=4, gx=w/2+6, gy=h/2+5;
-    const cands = (tiny ? [] : [[0,0]]).concat(tiny ? [[gx,0],[-gx,0],[0,-gy-2],[0,gy+2]] : [[0,-h*.75],[0,h*.75],[w*.35,0],[-w*.35,0],[0,-h*1.4],[0,h*1.4]]);
+    const cands = (tiny ? [] : [[0,0]]).concat(tiny ? [[gx,0],[-gx,0],[0,-gy-2],[0,gy+2]] : [[0,-h*.75],[0,h*.75],[w*.35,0],[-w*.35,0],[0,-h*1.4],[0,h*1.4],[w*.35,-h*.9],[-w*.35,-h*.9],[w*.35,h*.9],[-w*.35,h*.9]]);
     let bx=null, at=null;
     for(const [dx,dy] of cands){ const cx=p.x+dx, cy=p.y+dy, b={l:cx-w/2-P,r:cx+w/2+P,t:cy-h/2-P,b:cy+h/2+P};
       if(isFinite(cx) && b.l>=0 && b.r<=W && b.t>=0 && b.b<=H && !boxes.some(o=>b.l<o.r&&b.r>o.l&&b.t<o.b&&b.b>o.t)){ bx=b; at=[cx,cy]; break; } }
