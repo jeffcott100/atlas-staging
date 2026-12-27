@@ -36,3 +36,4 @@
   - Group 2: 64 UNESCO/nature SVG fallbacks - not started.
   - Group 3: cities without photo (~/atlas-badges/cities_nophoto_still.txt) - not started.
   - Later: 1911 non-US parks without unique badge (unchanged).
+- (2026-12-27 sweep pt3) Mexico City redone (pass, sky .32). Tutu, Dadohae Haesang, Gobustan done from Commons refs (all pass). SVG fallbacks: BADGE_SVG was 26 (not 64); 10 regenerated + removed from set, 16 left (15 NOPHOTO via Wikidata + 'canyon' generic key, skipped) - need manual Commons refs (~/work-badges/sweep/regen_ref.py supports "file" field). Group 3 cities (364 in cities_nophoto_still.txt) not started.
