@@ -450,7 +450,7 @@ function buildLabels(){
   if(!LBL){ LBL=document.createElement('div'); LBL.id='plabels'; $('#globe').appendChild(LBL); }
   LBL.innerHTML=''; LBLS=[];
   if(OPEN || H2H || SITES || !G || !PLAYER) return;
-  LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).sort((a,b)=>b.area-a.area);
+  LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).map(x=>{ const st=stats(PLAYER,x.c), u=user(PLAYER); x.pri=(u&&u.born===x.c)||(st&&st.livedMo>0)?1:0; return x; }).sort((a,b)=>(b.pri-a.pri)||b.area-a.area); // born/lived countries claim their label spot first
   LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(({BIH:'Bosnia',CAF:'Central African Rep.',COD:'DR Congo',DOM:'Dominican Rep.',ARE:'UAE'})[x.c]||cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
   placeLabels();
 }
