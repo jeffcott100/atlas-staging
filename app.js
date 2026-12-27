@@ -794,7 +794,7 @@ function showCountry(code){
   let html = `<div class="chero">${banner(code)}${false?'':`<button class="wishstar${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="${WISH.includes(code)?'On wishlist':'Add to wishlist'}" aria-pressed="${WISH.includes(code)}">${ico('star',18,2.4)}</button>`}${heroInfo(code)}</div>`;
   { const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), my=mine?mine.score:0, pc=Math.ceil(100*(1+sc.filter(n=>n>my).length)/sc.length);
     }
-  html += `<div class="tiles t5">${tile('star', mine?f1(mine.score)+'%':'–',ME===ME?'Your score':esc(dn(V))+"'s score")}${(n=>tile('plane', n, n===1?'Trip':'Trips'))(mine?mine.trips:0)}${(d=>tile('cal', d.v, 'Trip time · '+d.l))(tlDur(mine?mine.weeks:0))}${(d=>tile('pin', d.v, 'Lived time · '+d.l))(tlDur(mine?mine.livedMo*30.44/7:0))}${(d=>tile('globe', d.v, 'Total · '+d.l))(tlDur(mine?mine.weeks+mine.livedMo*30.44/7:0))}</div>`;
+  html += `<div class="tiles t5">${tile('star', mine?f1(mine.score)+'%':'–',ME===ME?'Your score':esc(dn(V))+"'s score")}${(n=>tile('plane', n, n===1?'Trip':'Trips'))(mine?mine.trips:0)}${(d=>tile('cal', d.v, 'Trip time'+(d.l?' · '+d.l:'')))(tlDur(mine?mine.weeks:0))}${(d=>tile('pin', d.v, 'Lived time'+(d.l?' · '+d.l:'')))(tlDur(mine?mine.livedMo*30.44/7:0))}${(d=>tile('globe', d.v, 'Total'+(d.l?' · '+d.l:'')))(tlDur(mine?mine.weeks+mine.livedMo*30.44/7:0))}</div>`;
   if(SPECIAL[code] && code!=="DNK") html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
   html += aboutHTML(code);
   if(counted(code)) html += `<h3 class="lbl">Where you've been</h3>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
@@ -1622,7 +1622,7 @@ const yrStart = (yr, d) => !yr ? d : String(d).slice(0,4)===String(yr) ? d : yr+
 const TLU = [['d','days'],['w','weeks'],['m','months']];
 const tlW = (n,u) => u==='m' ? +((+n||0)*30.44/7).toFixed(4) : tripW(n,u);
 const tlNU = w => { w=+w||0; const m=w*7/30.44; if(w>=8 && Math.abs(m-Math.round(m))<0.05) return {n:Math.round(m),u:'m'}; const r=tripNU(w); return r.n?r:{n:1,u:'w'}; };
-const tlDur = w => { w=+w||0; if(w<=0) return {v:'0',l:'weeks'}; const d=w*7, m=d/30.44; if(m>=12){ const y=+(m/12).toFixed(m>=120?0:1); return {v:String(y),l:y===1?'year':'years'}; } if(m>=2){ const n=Math.round(m); return {v:String(n),l:'months'}; } if(d>=14){ const n=+w.toFixed(w<10?1:0); return {v:String(n),l:'weeks'}; } const n=Math.max(1,Math.round(d)); return {v:String(n),l:n===1?'day':'days'}; };
+const tlDur = w => { w=+w||0; if(w<=0) return {v:'0',l:''}; const d=w*7, m=d/30.44; if(m>=12){ const y=+(m/12).toFixed(m>=120?0:1); return {v:String(y),l:y===1?'year':'years'}; } if(m>=2){ const n=Math.round(m); return {v:String(n),l:'months'}; } if(d>=14){ const n=+w.toFixed(w<10?1:0); return {v:String(n),l:'weeks'}; } const n=Math.max(1,Math.round(d)); return {v:String(n),l:n===1?'day':'days'}; };
 const TLD = () => ({m:'v', vy:'', vn:1, vt:1, vu:'w', ly:'', lyy:1, lmm:0, cur:false});
 const tlYOf = t => +(t.year||String(t.start||'').slice(0,4))||'';
 function tlState(code, uid=ME){ const mine=S.trips.filter(t=>t.user===uid&&t.country===code); if(!mine.length) return TLD();
