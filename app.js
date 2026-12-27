@@ -450,25 +450,32 @@ function buildLabels(){
   if(!LBL){ LBL=document.createElement('div'); LBL.id='plabels'; $('#globe').appendChild(LBL); }
   LBL.innerHTML=''; LBLS=[];
   if(OPEN || H2H || SITES || !G || !PLAYER) return;
-  LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).sort((a,b)=>b.area-a.area);
-  LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(({BIH:'Bosnia',CAF:'Central African Rep.',COD:'DR Congo',DOM:'Dominican Rep.',ARE:'UAE'})[x.c]||cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
+  LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:labelPt(c), area:countryArea(c)})).filter(x=>x.at).map(x=>{ const st=stats(PLAYER,x.c), u=user(PLAYER); x.pri=(u&&u.born===x.c)||(st&&st.livedMo>0)?1:0; return x; }).sort((a,b)=>(b.pri-a.pri)||b.area-a.area); // born/lived first
+  LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
   placeLabels();
 }
+// Dec 27b: one fixed anchor per country (pole of inaccessibility of its largest polygon). Labels never move between spots on zoom:
+// each is centred on its anchor (tiny countries: always just right of it), and only shows or hides, greedy by priority, so nothing overlaps.
+const LBLPT={};
+function polePt(rings){ const R=rings[0]; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; R.forEach(([x,y])=>{ if(x<x0)x0=x; if(y<y0)y0=y; if(x>x1)x1=x; if(y>y1)y1=y; });
+  const sd=(x,y)=>{ let ins=false, md=1e18; rings.forEach(r=>{ for(let i=0,j=r.length-1;i<r.length;j=i++){ const a=r[i],b=r[j]; if((a[1]>y)!==(b[1]>y) && x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]) ins=!ins;
+    let px=a[0],py=a[1],dx=b[0]-px,dy=b[1]-py; if(dx||dy){ const t=Math.max(0,Math.min(1,((x-px)*dx+(y-py)*dy)/(dx*dx+dy*dy))); px+=t*dx; py+=t*dy; } const d=(x-px)**2+(y-py)**2; if(d<md) md=d; } }); return (ins?1:-1)*Math.sqrt(md); };
+  const cell=(x,y,h)=>{ const d=sd(x,y); return {x,y,h,d,m:d+h*Math.SQRT2}; };
+  const sz=Math.min(x1-x0,y1-y0); if(!sz) return {lng:x0,lat:y0}; let h=sz/2, q=[];
+  for(let x=x0;x<x1;x+=sz) for(let y=y0;y<y1;y+=sz) q.push(cell(x+h,y+h,h));
+  let best=cell((x0+x1)/2,(y0+y1)/2,0); const prec=Math.max(sz/200,0.01); let n=0;
+  while(q.length && n++<4000){ q.sort((a,b)=>b.m-a.m); const c=q.shift(); if(c.d>best.d) best=c; if(c.m-best.d<=prec) continue; const k=c.h/2; q.push(cell(c.x-k,c.y-k,k),cell(c.x+k,c.y-k,k),cell(c.x-k,c.y+k,k),cell(c.x+k,c.y+k,k)); }
+  return {lng:best.x, lat:best.y}; }
+function labelPt(code){ if(LBLPT[code]) return LBLPT[code]; const f=BYCODE[code]; if(!f) return null; const p=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+  const big=p.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a); return LBLPT[code]=polePt(big); }
 function placeLabels(){
-  if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, zf=Math.pow(4,G.getZoom()), P=4;
-  // Dec 27: each label tries its centroid, then nearby spots (above/below/beside); tiny countries (Barbados…) sit beside their dot only. Greedy biggest-first, then a repair pass moves one blocking label to a free alternative so a hidden one can fit. Never overlaps.
-  const hit=(a,c)=>a.l<c.r&&a.r>c.l&&a.t<c.b&&a.b>c.t;
-  const L=LBLS.map(x=>{ x.el.style.visibility='hidden'; const p=G.project([x.at.lng,x.at.lat]), w=x.el.offsetWidth||80, h=x.el.offsetHeight||20;
-    if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180, cosd=Math.sin(c.lat*R)*Math.sin(x.at.lat*R)+Math.cos(c.lat*R)*Math.cos(x.at.lat*R)*Math.cos((x.at.lng-c.lng)*R); if(cosd<0.15) return null; }
-    if(!isFinite(p.x)) return null; const tiny=x.area*zf<40, gx=w/2+6, gy=h/2+5;
-    const off=tiny?[[gx,0],[-gx,0],[0,-gy-2],[0,gy+2]]:[[0,0],[0,-h*.75],[0,h*.75],[w*.35,0],[-w*.35,0],[0,-h*1.4],[0,h*1.4],[w*.35,-h*.9],[-w*.35,-h*.9],[w*.35,h*.9],[-w*.35,h*.9]];
-    const cands=off.map(([dx,dy])=>{ const cx=p.x+dx, cy=p.y+dy; return {cx,cy,w,h,b:{l:cx-w/2-P,r:cx+w/2+P,t:cy-h/2-P,b:cy+h/2+P}}; }).filter(c=>c.b.l>=0&&c.b.r<=W&&c.b.t>=0&&c.b.b<=H);
-    return cands.length?{x,cands,at:null}:null; }).filter(Boolean);
-  const placed=[], free=(b,skip)=>!placed.some(o=>o!==skip&&o!==undefined&&hit(b,o.at.b));
-  L.forEach(o=>{ const c=o.cands.find(c=>free(c.b)); if(c){ o.at=c; placed.push(o); } });
-  L.filter(o=>!o.at).forEach(o=>{ for(const c of o.cands){ const bl=placed.filter(q=>hit(c.b,q.at.b)); if(bl.length!==1) continue; const q=bl[0];
-      const alt=q.cands.find(a=>a!==q.at && !hit(a.b,c.b) && free(a.b,q)); if(alt){ q.at=alt; o.at=c; placed.push(o); break; } } });
-  placed.forEach(o=>{ const x=o.x, c=o.at; x.el.style.visibility='visible'; x.el.style.opacity = LEADF && !SUM.leads[ME].includes(x.c) ? .35 : ''; x.el.style.transform=`translate(${Math.round(c.cx-c.w/2)}px,${Math.round(c.cy-c.h/2)}px)`; });
+  if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, P=4;
+  const hit=(a,c)=>a.l<c.r&&a.r>c.l&&a.t<c.b&&a.b>c.t, placed=[];
+  LBLS.forEach(x=>{ x.el.style.visibility='hidden'; const p=G.project([x.at.lng,x.at.lat]), w=x.el.offsetWidth||80, h=x.el.offsetHeight||20;
+    if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180, cosd=Math.sin(c.lat*R)*Math.sin(x.at.lat*R)+Math.cos(c.lat*R)*Math.cos(x.at.lat*R)*Math.cos((x.at.lng-c.lng)*R); if(cosd<0.15) return; }
+    if(!isFinite(p.x)) return; const cx=p.x+(x.area<0.6?w/2+6:0), cy=p.y; // tiny = fixed by geographic size, not zoom, so it never flips
+    const b={l:cx-w/2-P,r:cx+w/2+P,t:cy-h/2-P,b:cy+h/2+P}; if(b.l<0||b.r>W||b.t<0||b.b>H||placed.some(o=>hit(b,o))) return;
+    placed.push(b); x.el.style.visibility='visible'; x.el.style.opacity = LEADF && !SUM.leads[ME].includes(x.c) ? .35 : ''; x.el.style.transform=`translate(${Math.round(cx-w/2)}px,${Math.round(cy-h/2)}px)`; });
 }
 // Flat (mercator) vs Globe (3D rotatable) projection
 // r120: initial globe zoom sized so the globe fills the card with a small side margin
