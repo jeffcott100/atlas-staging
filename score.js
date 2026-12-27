@@ -3,7 +3,7 @@
 // score = 104*B^0.8 + time (presence+days <=20, repeat trips <=5) + living (<=30, grows with years), lightly scaled by B + icon bonus; cap 100.
 window.SCORE3 = (function(){
   const TW = {1:1.8, 2:1.2, 3:0.4};                       // site tiers: world icon / major / minor
-  const cw = k => 2/Math.pow(k, 0.85);                    // city weight by rank in country top-100 (neighborhoods stripped)
+  const cw = k => 2/Math.pow(k, 1.1);                     // v6 (Dec 27): steeper, was 2/k^0.85. City weight by rank in country top-100 (neighborhoods stripped)
   // Hand-tuned catalog: [cities in top list, world icons, major sites, minor sites]
   const CAT = {FRA:[100,5,30,120], USA:[100,12,60,250], PER:[40,2,8,30], COL:[50,2,12,30], MAR:[30,3,6,20], ZAF:[40,3,12,40],
     KEN:[30,2,12,20], EGY:[30,4,6,20], ITA:[100,6,16,60], JPN:[100,6,30,120], MEX:[80,4,20,80], IND:[100,6,35,150]};
@@ -43,8 +43,9 @@ window.SCORE3 = (function(){
     return [n, t1, t2, 3*t2];
   }
   // ctx: {p, siteList, all:Set, majorSet:Set(names counted as major), weeks = total trip time (weeks), livedMo = lived time (months), trips = trip count}. Dec 27: trips before moving and after leaving count alongside lived time (no "former home blocks trips")
+  // v6 (Dec 27): cw steepened to 2/k^1.1; CAL re-solved for all 34 of Jeff's countries (15 new anchors, rest held at their v5.1 score).
   // v5.1: CAL re-solved under v5 so Jeff's anchors hold (FRA=15 per Jeff, Paris week lower, GBR 23, MEX 14, JPN 15, IDN 17); un-anchored countries keep their live v3.6 score. Was: v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
-  const CAL = {BEL:0.869,CHE:1.89,DNK:0.79,SWE:1.255,NOR:0.553,QAT:0.626,MYS:1,JPN:2.423,IND:1.697,ARE:0.486,ARG:0.324,URY:0.439,SGP:0.619,IDN:1.113,SLV:0.459,NGA:0.721,RWA:0.277,KEN:0.437,GTM:0.627,BRB:0.574,MNE:0.603,HRV:0.56,BIH:0.987,SVN:0.674,ITA:1.92,PRT:2.003,DEU:1.784,USA:0.812,CAN:1.304,FRA:0.698,NLD:0.841,GBR:0.60,MEX:0.678,BRA:0.652};
+  const CAL = {BEL:0.978,CHE:2.651,DNK:1.126,SWE:1.792,NOR:0.665,QAT:0.742,MYS:7.601,JPN:3.592,IND:1.641,ARE:0.861,ARG:0.334,URY:0.656,SGP:0.698,IDN:1.524,SLV:0.524,NGA:0.981,RWA:0.31,KEN:0.506,GTM:0.757,BRB:0.607,MNE:0.623,HRV:0.88,BIH:1,SVN:0.714,ITA:1.812,PRT:3.737,DEU:1.829,USA:0.882,CAN:1.445,FRA:0.736,NLD:1.028,GBR:0.72,MEX:0.64,BRA:0.733};
   const P = window.SCORE3P = Object.assign({b0:0.16, h:1.6, ltau:2.8, home:20, q:3.5, dcap:4, born:1, cm:1, sm:1, gen1:1}, window.SCORE3P||{});
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
