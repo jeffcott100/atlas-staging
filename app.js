@@ -225,6 +225,14 @@ ${hills(470, 90, tint(b,.4))}${marks[k]}${hills(560, 60, tint(a,.3))}${hills(650
   return 'data:image/svg+xml,'+encodeURIComponent(svg);
 }
 
+// Visits logged under an island, state or alternate spelling count as the listed city (Dec 27 city audit).
+const CITY_ALIAS = {MYS:{'Penang':'George Town','Penang Island':'George Town','Pulau Pinang':'George Town','Georgetown':'George Town','George Town, Penang':'George Town','KL':'Kuala Lumpur'},
+  USA:{'New York City':'New York','NYC':'New York','Manhattan':'New York','Brooklyn':'New York','Queens':'New York','The Bronx':'New York','Staten Island':'New York','Washington DC':'Washington','Washington, D.C.':'Washington','Washington D.C.':'Washington','LA':'Los Angeles','San Fran':'San Francisco','Honolulu (Oahu)':'Honolulu','Oahu':'Honolulu'},
+  IDN:{'Bali':'Denpasar'}, ESP:{'Mallorca':'Palma','Majorca':'Palma','Palma de Mallorca':'Palma'}, PRT:{'Madeira':'Funchal'},
+  IND:{'Bengaluru':'Bangalore','Bombay':'Mumbai','Calcutta':'Kolkata','Madras':'Chennai','New Delhi':'Delhi'}, VNM:{'Saigon':'Ho Chi Minh City','Ho Chi Minh':'Ho Chi Minh City','HCMC':'Ho Chi Minh City'},
+  UKR:{'Kiev':'Kyiv'}, DEU:{'Köln':'Cologne','München':'Munich','Nürnberg':'Nuremberg','Frankfurt am Main':'Frankfurt'}, MAR:{'Fes':'Fez','Fès':'Fez'},
+  ITA:{'Firenze':'Florence','Roma':'Rome','Milano':'Milan','Napoli':'Naples','Torino':'Turin'}, CZE:{'Praha':'Prague'}, AUT:{'Wien':'Vienna'}, DNK:{'København':'Copenhagen'},
+  MEX:{'CDMX':'Mexico City','Ciudad de México':'Mexico City','Cancun':'Cancún'}, CHE:{'Genève':'Geneva','Zürich':'Zurich'}, BRA:{'Rio':'Rio de Janeiro'}, GBR:{'Edinburgh City':'Edinburgh'}};
 // ---------- scoring ----------
 const rw = (list, seen) => { let n=0, d=0; list.forEach((x,i)=>{ d+=1/Math.sqrt(i+1); if(seen.has(x)) n+=1/Math.sqrt(i+1); }); return d?n/d*100:0; };
 function stats(uid, code){
@@ -233,6 +241,7 @@ function stats(uid, code){
   const p = placesOf(code), size = p.size||'medium', iconic = p.iconic||[], all = new Set();
   ts.forEach(t=>(t.places||[]).forEach(x=>all.add(x)));
   const al=aliasOf(code); [...all].forEach(x=>{ if(al[x]){ all.delete(x); all.add(al[x]); } });
+  const ca=CITY_ALIAS[code]; if(ca) [...all].forEach(x=>{ const t=ca[x]; if(t){ all.delete(x); all.add(t); } }); // islands/states/alt spellings -> the listed city (Dec 27 audit)
   S.trips.filter(t=>t.user===uid && t.country!==code).forEach(t=>(t.places||[]).forEach(x=>{ const k=xbOf(t.country,x); if(!k) return; const loc=xbMembers(k).find(([c])=>c===code); if(loc) all.add(loc[1]); })); // transboundary: visited in one country = visited in each
   const cityList = p.city.filter(c=>!iconic.includes(c)); // no cap: every listed city counts, 1/rank weighted
   const tail = whcOf(code).filter(x=>!p.site.includes(x)&&!p.nature.includes(x)&&!al[x]); // UNESCO not already listed
