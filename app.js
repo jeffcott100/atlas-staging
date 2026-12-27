@@ -94,7 +94,7 @@ function applyGroup(){ if(S.users!==ALLU && S.users.length>=ALLU.length) ALLU=S.
 applyGroup();
 // Group chat auto-post: each save that adds a trip or places for me posts one summary line, e.g. "Jeff added Japan: Tokyo, Kyoto".
 let TSNAP = null, TIN = 0; ['pointerdown','keydown','click'].forEach(e=>addEventListener(e,()=>{ TIN=Date.now(); },true));
-const tSnap = () => { const m = {}; (S.trips||[]).filter(t=>t.user===ME).forEach(t=>{ const c=t.country; if(!c) return; const o=m[c]||(m[c]={n:0,p:new Set()}); o.n++; (t.places||[]).forEach(x=>o.p.add(x)); }); return m; };
+const tSnap = () => { const m = {}; (S.trips||[]).filter(t=>t.user===ME).forEach(t=>{ const c=t.country; if(!c) return; const o=m[c]||(m[c]={n:0,p:new Set()}); o.n++; (t.places||[]).forEach(x=>o.p.add(x)); }); Object.keys(S.extra||{}).forEach(k=>{ const [c]=k.split('|'); if(!/^[A-Z]{3}$/.test(c)||!Array.isArray(S.extra[k])) return; const o=m[c]||(m[c]={n:0,p:new Set()}); S.extra[k].forEach(x=>o.p.add(x)); }); return m; }; // trips + extra place sets (national parks)
 const tPost = () => { const now = tSnap(), was = TSNAP; TSNAP = now; if(!was || !window.chatPost || Date.now()-TIN>8000) return; // only saves the user just made (boot-time migrations never post) const parts = [];
   Object.keys(now).forEach(c=>{ const a=now[c], b=was[c]; const np=[...a.p].filter(x=>!b||!b.p.has(x)); if(!b || np.length || a.n>b.n) parts.push(esc0(cname(c))+(np.length?': '+np.join(', '):'')); });
   if(!parts.length) return; const nm = ((user(ME)||{}).name||'I').split(' ')[0]; window.chatPost(nm+' added '+(parts.length>3?parts.slice(0,3).join(' · ')+' and '+(parts.length-3)+' more':parts.join(' · '))); };
@@ -450,23 +450,25 @@ function buildLabels(){
   if(!LBL){ LBL=document.createElement('div'); LBL.id='plabels'; $('#globe').appendChild(LBL); }
   LBL.innerHTML=''; LBLS=[];
   if(OPEN || H2H || SITES || !G || !PLAYER) return;
-  LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).map(x=>{ const st=stats(PLAYER,x.c), u=user(PLAYER); x.pri=(u&&u.born===x.c)||(st&&st.livedMo>0)?1:0; return x; }).sort((a,b)=>(b.pri-a.pri)||b.area-a.area); // born/lived countries claim their label spot first
+  LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).sort((a,b)=>b.area-a.area);
   LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(({BIH:'Bosnia',CAF:'Central African Rep.',COD:'DR Congo',DOM:'Dominican Rep.',ARE:'UAE'})[x.c]||cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
   placeLabels();
 }
 function placeLabels(){
-  if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, boxes=[], zf=Math.pow(4,G.getZoom());
-  LBLS.forEach(x=>{ const p=G.project([x.at.lng,x.at.lat]), w=x.el.offsetWidth||80, h=x.el.offsetHeight||20;
-    if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180, cosd=Math.sin(c.lat*R)*Math.sin(x.at.lat*R)+Math.cos(c.lat*R)*Math.cos(x.at.lat*R)*Math.cos((x.at.lng-c.lng)*R); if(cosd<0.15){ x.el.style.visibility='hidden'; return; } }
-    // Dec 27: try the centroid first, then nearby spots (above/below/beside) so smaller countries (Uruguay, Italy, Bosnia, Malaysia, Barbados…) get a label wherever it fits cleanly; tiny ones only sit beside their dot, never on top of neighbours.
-    const tiny = x.area*zf < 40, P=4, gx=w/2+6, gy=h/2+5;
-    const cands = (tiny ? [] : [[0,0]]).concat(tiny ? [[gx,0],[-gx,0],[0,-gy-2],[0,gy+2]] : [[0,-h*.75],[0,h*.75],[w*.35,0],[-w*.35,0],[0,-h*1.4],[0,h*1.4],[w*.35,-h*.9],[-w*.35,-h*.9],[w*.35,h*.9],[-w*.35,h*.9]]);
-    let bx=null, at=null;
-    for(const [dx,dy] of cands){ const cx=p.x+dx, cy=p.y+dy, b={l:cx-w/2-P,r:cx+w/2+P,t:cy-h/2-P,b:cy+h/2+P};
-      if(isFinite(cx) && b.l>=0 && b.r<=W && b.t>=0 && b.b<=H && !boxes.some(o=>b.l<o.r&&b.r>o.l&&b.t<o.b&&b.b>o.t)){ bx=b; at=[cx,cy]; break; } }
-    const ok=!!bx;
-    x.el.style.visibility = ok?'visible':'hidden'; x.el.style.opacity = LEADF && !SUM.leads[ME].includes(x.c) ? .35 : '';
-    if(ok){ boxes.push(bx); x.el.style.transform=`translate(${Math.round(at[0]-w/2)}px,${Math.round(at[1]-h/2)}px)`; } });
+  if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, zf=Math.pow(4,G.getZoom()), P=4;
+  // Dec 27: each label tries its centroid, then nearby spots (above/below/beside); tiny countries (Barbados…) sit beside their dot only. Greedy biggest-first, then a repair pass moves one blocking label to a free alternative so a hidden one can fit. Never overlaps.
+  const hit=(a,c)=>a.l<c.r&&a.r>c.l&&a.t<c.b&&a.b>c.t;
+  const L=LBLS.map(x=>{ x.el.style.visibility='hidden'; const p=G.project([x.at.lng,x.at.lat]), w=x.el.offsetWidth||80, h=x.el.offsetHeight||20;
+    if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180, cosd=Math.sin(c.lat*R)*Math.sin(x.at.lat*R)+Math.cos(c.lat*R)*Math.cos(x.at.lat*R)*Math.cos((x.at.lng-c.lng)*R); if(cosd<0.15) return null; }
+    if(!isFinite(p.x)) return null; const tiny=x.area*zf<40, gx=w/2+6, gy=h/2+5;
+    const off=tiny?[[gx,0],[-gx,0],[0,-gy-2],[0,gy+2]]:[[0,0],[0,-h*.75],[0,h*.75],[w*.35,0],[-w*.35,0],[0,-h*1.4],[0,h*1.4],[w*.35,-h*.9],[-w*.35,-h*.9],[w*.35,h*.9],[-w*.35,h*.9]];
+    const cands=off.map(([dx,dy])=>{ const cx=p.x+dx, cy=p.y+dy; return {cx,cy,w,h,b:{l:cx-w/2-P,r:cx+w/2+P,t:cy-h/2-P,b:cy+h/2+P}}; }).filter(c=>c.b.l>=0&&c.b.r<=W&&c.b.t>=0&&c.b.b<=H);
+    return cands.length?{x,cands,at:null}:null; }).filter(Boolean);
+  const placed=[], free=(b,skip)=>!placed.some(o=>o!==skip&&o!==undefined&&hit(b,o.at.b));
+  L.forEach(o=>{ const c=o.cands.find(c=>free(c.b)); if(c){ o.at=c; placed.push(o); } });
+  L.filter(o=>!o.at).forEach(o=>{ for(const c of o.cands){ const bl=placed.filter(q=>hit(c.b,q.at.b)); if(bl.length!==1) continue; const q=bl[0];
+      const alt=q.cands.find(a=>a!==q.at && !hit(a.b,c.b) && free(a.b,q)); if(alt){ q.at=alt; o.at=c; placed.push(o); break; } } });
+  placed.forEach(o=>{ const x=o.x, c=o.at; x.el.style.visibility='visible'; x.el.style.opacity = LEADF && !SUM.leads[ME].includes(x.c) ? .35 : ''; x.el.style.transform=`translate(${Math.round(c.cx-c.w/2)}px,${Math.round(c.cy-c.h/2)}px)`; });
 }
 // Flat (mercator) vs Globe (3D rotatable) projection
 // r120: initial globe zoom sized so the globe fills the card with a small side margin
