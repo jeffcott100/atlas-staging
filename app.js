@@ -227,12 +227,15 @@ ${hills(470, 90, tint(b,.4))}${marks[k]}${hills(560, 60, tint(a,.3))}${hills(650
 
 // Visits logged under an island, state or alternate spelling count as the listed city (Dec 27 city audit).
 const CITY_ALIAS = {MYS:{'Penang':'George Town','Penang Island':'George Town','Pulau Pinang':'George Town','Georgetown':'George Town','George Town, Penang':'George Town','KL':'Kuala Lumpur'},
-  USA:{'New York City':'New York','NYC':'New York','Manhattan':'New York','Brooklyn':'New York','Queens':'New York','The Bronx':'New York','Staten Island':'New York','Washington DC':'Washington','Washington, D.C.':'Washington','Washington D.C.':'Washington','LA':'Los Angeles','San Fran':'San Francisco','Honolulu (Oahu)':'Honolulu','Oahu':'Honolulu'},
+  USA:{'New York City':'New York','NYC':'New York','Manhattan':'New York','Brooklyn':'New York','Queens':'New York','The Bronx':'New York','Staten Island':'New York','Bronx':'New York','Manhattan, NY':'New York','Manhattan, New York':'New York','Brooklyn, NY':'New York','Brooklyn, New York':'New York','Queens, NY':'New York','Queens, New York':'New York','Bronx, NY':'New York','The Bronx, NY':'New York','Staten Island, NY':'New York','BK':'New York','Bklyn':'New York','New York, NY':'New York','New York City, NY':'New York','NY':'New York','NYC, NY':'New York','Big Apple':'New York','The Big Apple':'New York','Washington DC':'Washington','Washington, D.C.':'Washington','Washington D.C.':'Washington','LA':'Los Angeles','San Fran':'San Francisco','Honolulu (Oahu)':'Honolulu','Oahu':'Honolulu'},
   IDN:{'Bali':'Denpasar'}, ESP:{'Mallorca':'Palma','Majorca':'Palma','Palma de Mallorca':'Palma'}, PRT:{'Madeira':'Funchal'},
   IND:{'Bengaluru':'Bangalore','Bombay':'Mumbai','Calcutta':'Kolkata','Madras':'Chennai','New Delhi':'Delhi'}, VNM:{'Saigon':'Ho Chi Minh City','Ho Chi Minh':'Ho Chi Minh City','HCMC':'Ho Chi Minh City'},
   UKR:{'Kiev':'Kyiv'}, DEU:{'Köln':'Cologne','München':'Munich','Nürnberg':'Nuremberg','Frankfurt am Main':'Frankfurt'}, MAR:{'Fes':'Fez','Fès':'Fez'},
   ITA:{'Firenze':'Florence','Roma':'Rome','Milano':'Milan','Napoli':'Naples','Torino':'Turin'}, CZE:{'Praha':'Prague'}, AUT:{'Wien':'Vienna'}, DNK:{'København':'Copenhagen'},
   MEX:{'CDMX':'Mexico City','Ciudad de México':'Mexico City','Cancun':'Cancún'}, CHE:{'Genève':'Geneva','Zürich':'Zurich'}, BRA:{'Rio':'Rio de Janeiro'}, GBR:{'Edinburgh City':'Edinburgh'}};
+// Normalize stored trips: borough/alt-spelling places become the listed city, deduped (Jeff: NYC boroughs are not cities)
+const canonPlaces = () => (S.trips||[]).forEach(t=>{ const ca=CITY_ALIAS[t.country]; if(!ca) return; if(t.places) t.places=[...new Set(t.places.map(x=>ca[x]||x))]; if(t.city&&ca[t.city]) t.city=ca[t.city]; });
+try{ canonPlaces(); }catch(e){}
 // ---------- scoring ----------
 const rw = (list, seen) => { let n=0, d=0; list.forEach((x,i)=>{ d+=1/Math.sqrt(i+1); if(seen.has(x)) n+=1/Math.sqrt(i+1); }); return d?n/d*100:0; };
 function stats(uid, code){
@@ -895,7 +898,8 @@ function bindCitySearch(root, code, tog=togglePlace){
     if(!el.classList.contains('on')) tog(root, code, el); q.value=''; res.innerHTML=''; };
   q.oninput = () => { const v=q.value.trim().toLowerCase(); if(!v){ res.innerHTML=''; return; }
     const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(), nv=norm(v);
-    const hits=top100(code).filter(c=>norm(c[0]).startsWith(nv)).slice(0,8);
+    const ca=CITY_ALIAS[code]||{}, via=new Set(Object.keys(ca).filter(k=>norm(k)===nv||(nv.length>=3&&norm(k).startsWith(nv))).map(k=>ca[k])), T=top100(code);
+    const hits=[...T.filter(c=>via.has(c[0])), ...T.filter(c=>norm(c[0]).startsWith(nv)&&!via.has(c[0]))].slice(0,8); // 'Brooklyn' -> New York
     res.innerHTML = hits.map(c=>`<button type="button" class="cr" data-n="${esc(c[0])}">${esc(c[0])}<small>${c[3]>=1e6?(c[3]/1e6).toFixed(1)+'M':Math.round(c[3]/1e3)+'k'}</small></button>`).join('');
     res.querySelectorAll('.cr').forEach(b=>b.onclick=()=>pick(b.dataset.n)); };
   q.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); const b=res.querySelector('.cr'); b&&b.click(); } };
@@ -906,7 +910,7 @@ function redrawCityGroup(root, code){
   const ng=tmp.querySelector('.pgrp[data-g="City"]'); ng.open=open; g.replaceWith(ng); if(false) return;
   ng.querySelectorAll('.pcard:not(.xch)').forEach(el=>el.onclick=()=>togglePlace(root, code, el)); bindCitySearch(root, code); bindTopSearch(root);
 }
-function myPlaces(code, uid=ME){ const s=new Set(); S.trips.filter(t=>t.user===uid&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
+function myPlaces(code, uid=ME){ const s=new Set(), ca=CITY_ALIAS[code]||{}; S.trips.filter(t=>t.user===uid&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(ca[x]||x))); return s; }
 // Territories & dependencies per sovereign (ISO 3166-1 dependent entries + overseas regions). Ticking one is a trip place in the parent country.
 const TERRLIST = {USA:['Puerto Rico','Guam','U.S. Virgin Islands','American Samoa','Northern Mariana Islands'],
   GBR:['Gibraltar','Bermuda','Cayman Islands','British Virgin Islands','Turks and Caicos Islands','Anguilla','Montserrat','Falkland Islands','Saint Helena, Ascension and Tristan da Cunha','Pitcairn Islands','British Indian Ocean Territory','South Georgia and the South Sandwich Islands','Akrotiri and Dhekelia','Jersey','Guernsey','Isle of Man'],
