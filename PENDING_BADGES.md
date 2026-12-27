@@ -31,3 +31,8 @@
 - Mostly-empty/near-uniform (dominant colour >50% of disc) + Aswan: 16 flagged; regenerated with "landmark fills circle" prompt: 2 done (see regen.log, Aswan first).
 - STILL PENDING: any of the 16 not marked OK in regen.log (re-run regen.py on the rest); Mexico City (mexico-city-0) looks sky-heavy by eye but passes metric -> regenerate; review other low-detail ones with dom 0.4-0.5.
 - Default/generic fills still in place: cities without a CITYIMG entry (~143 of data cities by earlier no-photo lists, see ~/atlas-badges/cities_nophoto_still.txt) and 64 UNESCO/nature on SVG fallback; 1911 non-US parks without unique badge (earlier count). Not addressed this sweep.
+- (2026-12-27 sweep pt2) Empty-badge regen: 12 more OK + Aswan redone tight (top-sky ~1% of disc). All pass ring (cov 1.0) + dom<=0.5 audit (~/work-badges/sweep/chk.py). Ari Atoll redone tight (dom .42).
+  - STILL PENDING group 1: Tutu (VIR), Dadohae Haesang, Gobustan Rock Art -> NOPHOTO, need manual reference photo. Mexico City sky-heavy still to redo.
+  - Group 2: 64 UNESCO/nature SVG fallbacks - not started.
+  - Group 3: cities without photo (~/atlas-badges/cities_nophoto_still.txt) - not started.
+  - Later: 1911 non-US parks without unique badge (unchanged).
