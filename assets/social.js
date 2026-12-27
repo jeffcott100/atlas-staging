@@ -64,8 +64,7 @@ function nativeSheet(){ const m=M(); let o=$('#mkNat'); if(o) o.remove(); o=docu
    <div class="mknatlist"><div>Copy <span>⧉</span></div><div>Add to Reading List <span>∞</span></div></div></div>`;
   document.body.appendChild(o); o.onclick=e=>{ if(e.target===o||e.target.closest('.mknatx')) o.remove(); }; }
 function injectEntries(r){ const m=M(), b=m.body();
-  if(r==='groups'){ const h=b.querySelector('h2'); if(h&&!b.querySelector('.mkinvbtn')) h.insertAdjacentHTML('afterend',`<button class="btn mkinvbtn" onclick="location.hash='#/invite'">＋ Invite to ${m.esc(m.curG().name)}</button>`);
-    b.querySelectorAll('.gcard .gavs').forEach(g=>g.insertAdjacentHTML('beforeend',`<a class="gm mkgadd" href="#/invite" onclick="event.stopPropagation()"><span class="av">＋</span><small>Invite</small></a>`)); }
+  // groups: invite icon is rendered by app.js showGroups (batch4: no top Invite button)
   if(r==='profile'){ // Invite friends lives under Share my map (rendered by app.js)
   }
   if(r==='otherprofile'){ const vm=b.querySelector('#viewMap'); const uid=location.hash.split('/')[2]; if(vm&&!b.querySelector('.mkfr')) vm.insertAdjacentHTML('afterend',`<button class="btn ghost mkfr" onclick="location.hash='#/friend/${uid}'">🏅 ${m.esc(m.user(uid).name)}'s rankings</button>`); }

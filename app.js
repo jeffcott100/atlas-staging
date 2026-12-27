@@ -72,6 +72,7 @@ const bornCirc = u => u&&u.born ? `<span class="avflag avcirc" title="Born in ${
 const isPh=k=>/^p\d+$/.test(k||'')&&!(+k.slice(1)>=24&&+k.slice(1)<=29);
 const avTint=c=>`color-mix(in srgb, ${c} 32%, #fff)`;
 const avBg = u => LT(u.color);
+const AVPRE=[]; const preAvAll=()=>{ if(AVPRE.length) return; AVATARS.concat(typeof AVICONS!=='undefined'?AVICONS:[]).forEach(k=>{ const i=new Image(); i.decoding='async'; i.src=avSrc(k); AVPRE.push(i); }); }; (window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>preAvAll(),{timeout:4000}); // warm all avatars (batch4 item 9)
 let AVIMG=null; const preAv=()=>{ const k=avFix(localStorage.getItem('atlas.avatar')||''); AVIMG=null; if(k){ const i=new Image(); i.src=avSrc(k); AVIMG=i; } }; preAv();
 // ---------- groups (prototype, local storage) ----------
 let ALLU = S.users;
@@ -140,7 +141,7 @@ const cname = code => { const c = normCode(code); if(!BYCODE[c]) return code; co
 const iso2 = code => { code = normCode(code); const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
 const flagSvg = code => { const c = flagColors(code); return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="${c[0]}"/><rect x="1" width="1" height="2" fill="${c[1]||'#fff'}"/><rect x="2" width="1" height="2" fill="${c[2]||c[0]}"/></svg>`); };
 const flagImg = (code, w=28) => { const a = iso2(code), st = `width:auto;height:auto;max-width:${w}px;max-height:${w}px`; return `<img class="fimg" src="${a?`https://flagcdn.com/w160/${a}.png`:flagSvg(code)}" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(code)}" style="${st}">`; };
-window.atlasFlag = window.atlasFlag || ((c,w)=>BYCODE[normCode(c)]?flagImg(c,w):"");
+window.atlasFlag = window.atlasFlag || ((c,w)=>BYCODE[normCode(c)]?circFlag(c):""); // dropdowns use the same circle flags as the home map (batch4)
 const flagUrl = code => { const a = iso2(code); return a ? `https://flagcdn.com/w320/${a}.png` : ''; };
 const dark = (hex, t=.32) => { const n = parseInt(hex.slice(1),16); return '#'+[n>>16,(n>>8)&255,n&255].map(x=>Math.round(x*(1-t)).toString(16).padStart(2,'0')).join(''); };
 const mix = (hex, t) => { const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, b=n&255, m = x => Math.round(x+(255-x)*t); return '#'+[m(r),m(g),m(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
@@ -169,6 +170,10 @@ const ICO = {
   lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   tree:'<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
   mtn:'<path d="M3 19l6-10 4 6 2-3 6 7z"/><path d="M7.5 11.5l1.5 1 1.5-1"/>',
+  flag:'<path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/>',
+  medal:'<circle cx="12" cy="15" r="5.5"/><path d="M8.6 10.7L6 3h4l2 5 2-5h4l-2.6 7.7"/>',
+  userplus:'<circle cx="9.5" cy="8" r="3.8"/><path d="M2.5 20.5a7 7 0 0114 0"/><path d="M19 8v6M16 11h6"/>',
+  group:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.6a3.5 3.5 0 010 6.8M17.8 20a6.5 6.5 0 00-2.4-5"/>',
   city:'<path d="M4 21V9l5-3v15M9 21V4h7v17M16 21v-9h4v9M3 21h18"/>' };
 const ico = (n, sz=20, sw=2) => `<svg class="ico ico-${n}" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
 const symSvg = (t,sz) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}">${SYM[t==='Parks & nature'?'National park':t]||SYM.Other}</svg>`;
@@ -200,9 +205,11 @@ const geoAcc = (code, name) => { const P=window.PLACE_GEO||{}, ks=Object.keys(P)
 const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name] || (S.cgeo||{})[code+'|'+name] || (whcOf(code), WHCN[name] ? [WHCN[name][2],WHCN[name][3]] : null) || geoAcc(code, name);
 function flagColors(code){ code = normCode(code); if(FLAG_COLORS[code]) return FLAG_COLORS[code]; const fa = (window.FLAG_COLORS_ALL||{})[code]; if(fa && fa.length) return [fa[0], fa[1]||'#ffffff', fa[2]||fa[0]]; let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))%360; return [`hsl(${h},60%,48%)`,'#ffffff',`hsl(${(h+150)%360},55%,50%)`]; }
 // Postcard banner: illustrated landmark, or a soft flag-color gradient with the flag.
-function banner(code, cls='banner'){
+function banner(code, cls='banner', thumb=false){
   const u = bannerUrl(code);
-  if(u) return `<div class="${cls}"><img src="${u}" alt="${esc(cname(code))} landmark illustration"></div>`;
+  // Stamp cards use 480px thumbs (~20KB vs ~90KB) loaded lazily: a full Atlas no longer fires ~4MB of eager 1200px banners
+  // that starved every other image (stamps, avatar picker) on phones (batch4 items 1+9 root cause).
+  if(u) return `<div class="${cls}"><img src="${thumb?u.replace('assets/countries/','assets/countries/t/'):u}" alt="${esc(cname(code))} landmark illustration"${thumb?' loading="lazy" decoding="async" width="480" height="320"':''}></div>`;
   return `<div class="${cls}"><img src="${sceneSvg(code)}" alt="${esc(cname(code))} illustration"></div>`;
 }
 // Landmark silhouette by geography: 0 peak, 1 spire, 2 dome, 3 pyramids/dunes, 4 tiered temple, 5 palm
@@ -537,6 +544,7 @@ function refresh(){
 let LEADF = false, FLAGX = false;
 // Circle-designed flags (HatScripts circle-flags, MIT) for the header row; falls back to cover-cropped flag.
 const circFlag = c => { const a = iso2(c); return a ? `<img class="fimg" src="assets/flags-circle/${a}.svg" data-fb="https://flagcdn.com/w160/${a}.png" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(c)}">` : flagImg(c,18); };
+const pfImg = c => `<span class="pfc">${circFlag(c)}</span>`; // profile flags: same circle crop + size as home map flags (batch4)
 function renderHdr(){
   const fd = firstDates(), mine = allCountries().filter(c=>counted(c)&&stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'USA'; return (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
   $('#visCount').textContent = mine.filter(counted).length;
@@ -555,13 +563,13 @@ function setLeadF(on){ LEADF = on; renderHdr(); if(G && G.getLayer && G.getLayer
 function statPop(kind, btn){
   let pp=$('#statPop'); if(pp && pp.dataset.k===kind){ closeStatPop(); return; } closeStatPop();
   const fd=firstDates(), mine=allCountries().filter(c=>stats(ME,c)).sort((a,b)=>String(fd[a]).localeCompare(String(fd[b])));
-  const ld=lastDates(), byRecent=mine.slice().sort((a,b)=>{ const x=ld[a]?String(ld[a]):'', y=ld[b]?String(ld[b]):''; if(x&&y&&x!==y) return y.localeCompare(x); if(!!x!==!!y) return x?-1:1; return cname(a).localeCompare(cname(b)); });
+  const fyr=c=>{ const k=fd[c]?String(fd[c]).slice(0,4):''; return /^\d{4}$/.test(k)&&k!=='9999'?k:''; }, byRecent=mine.slice().sort((a,b)=>{ const x=fyr(a), y=fyr(b); if(x&&y&&x!==y) return y.localeCompare(x); if(!!x!==!!y) return x?-1:1; if(x&&y&&fd[a]!==fd[b]) return String(fd[b]).localeCompare(String(fd[a])); return cname(a).localeCompare(cname(b)); }); // first visit year, most recent first (Jeff, batch4)
   const list = kind==='vis' ? byRecent : kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.filter(c=>stats(ME,c)).sort((a,b)=>cname(a).localeCompare(cname(b)));
   const MS = c => (stats(ME,c)||{}).score||0; if(kind==='won') list.sort((a,b)=>MS(b)-MS(a));
   const fy = firstYears(), oth = c => board(c).map(x=>user(x.uid)).filter(u=>u&&u.id!==ME);
-  const T={vis:['Visited','Countries I have been to, most recent visit first'],won:['Top explorer','Countries where I am the top explorer in '+curG().name],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
+  const T={vis:['Visited','Countries I have been to, by year of first visit, most recent first'],won:['Top explorer','Countries where I am the top explorer in '+curG().name],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
   pp=document.createElement('div'); pp.id='statPop'; pp.dataset.k=kind;
-  pp.innerHTML=`<div class="sph"><b>${T[0]} <em>${list.length}</em></b><button aria-label="Close">✕</button></div><small>${T[1]}</small><div class="spl">${list.map(c=>`<a href="#/country/${c}" title="${esc(cname(c))}">${flagImg(c,22)}<span>${esc(cname(c))}</span>${kind==='won'?`<i class="spv">${pct(MS(c))}</i>`:kind==='vis'?`<i class="spv">${ld[c]?String(ld[c]).slice(0,4):''}</i>`:`<i class="spav">${oth(c).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</i>`}</a>`).join('')||'<div class="sub">None yet</div>'}</div>`;
+  pp.innerHTML=`<div class="sph"><b>${T[0]} <em>${list.length}</em></b><button aria-label="Close">✕</button></div><small>${T[1]}</small><div class="spl">${list.map(c=>`<a href="#/country/${c}" title="${esc(cname(c))}">${flagImg(c,22)}<span>${esc(cname(c))}</span>${kind==='won'?`<i class="spv">${pct(MS(c))}</i>`:kind==='vis'?`<i class="spv">${fyr(c)}</i>`:`<i class="spav">${oth(c).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</i>`}</a>`).join('')||'<div class="sub">None yet</div>'}</div>`;
   document.body.appendChild(pp); const r=btn.getBoundingClientRect(); pp.style.top=Math.round(r.bottom+8)+'px'; { const w=pp.offsetWidth, vw=document.documentElement.clientWidth; pp.style.left=Math.max(8,Math.min(Math.round(r.right-w),vw-w-8))+'px'; }
   pp.querySelector('button').onclick=closeStatPop; pp.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeStatPop));
   btn.classList.add('open'); if(kind==='won') setLeadF(true);
@@ -696,7 +704,7 @@ function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!
 function renderLegend(){
   const lg = $('#legend'); if(!lg) return;
   lg.classList.toggle('filtered', !!PLAYER);
-  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.slice().sort((a,b)=>(b.id===ME)-(a.id===ME)||dn(a).localeCompare(dn(b))).map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" style="background:${avBg(u)}" alt="">`:`<i style="background:${u.id===ME?'var(--jeff)':u.color}"></i>`}${esc(dn(u))}</button>`).join('');
+  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.slice().sort((a,b)=>(b.id===ME)-(a.id===ME)||dn(a).localeCompare(dn(b))).map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" style="background:${avBg(u)}" alt="">`:`<i style="background:${u.id===ME?'var(--jeff)':u.color}"></i>`}${esc(dn(u))}</button>`).join('') + (GRPS.length>1||curG().name?`<a class="gmpill" href="#/groups" aria-label="Friend group: ${esc(curG().name)}">${ico('group',13,2.4)}<span>${esc(curG().name)}</span></a>`:'');
   lg.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>setPlayer(b.dataset.u||null));
   let card = $('#pcard'); if(!card){ card=document.createElement('div'); card.id='pcard'; document.body.appendChild(card); }
   if(!PLAYER){ card.hidden=true; return; }
@@ -1107,7 +1115,7 @@ let pMode = 'year';
 function postcard(x){
   const [a,,c] = flagColors(x.c), tint = v => v.startsWith('#') ? mix(v,.86) : '#f3eee4';
   return `<div class="stampc" onclick="location.hash='#/country/${x.c}'" style="--pa:${tint(a)};--pc:${tint(c)}">
-    <div class="sart">${banner(x.c,'simg')}<span class="sval">${pMode==='year'?pct(x.s.score):x.s.trips+(x.s.trips===1?' trip':' trips')}</span></div>
+    <div class="sart">${banner(x.c,'simg',true)}<span class="sval">${pMode==='year'?pct(x.s.score):x.s.trips+(x.s.trips===1?' trip':' trips')}</span></div>
     <div class="sfoot">${flagImg(x.c,22)}<b class="pname">${esc(cname(x.c))}</b><span class="pmeta">${x.year}</span></div></div>`;
 }
 const pOpen = new Set();
@@ -1179,13 +1187,13 @@ let cSort='pct';
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
-  let html = `<div class="row mehead"><div class="avwrap"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u,0)}</div>${u.id===ME?`<button type="button" class="avpen" id="editPf" aria-label="Edit profile" onclick="location.hash='#/editprofile'">${ico('pen',12,2.4)}</button>`:''}</div><div style="flex:1;min-width:0"><h2 style="margin:0" class="pname">${esc(dn(u))}${u.born?`<img class="pflag" src="${flagUrl(u.born)}" alt="">`:''}</h2>${u.id===ME?`<input type="text" class="pbio" id="pBio" maxlength="35" placeholder="Add a short bio" value="${esc(u.bio||'')}" aria-label="Short bio, up to 35 characters" enterkeyhint="done">`:u.bio?`<div class="pbio">${esc(u.bio)}</div>`:''}</div>${u.id===ME?`<div class="mebtns shtr"><button type="button" class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button></div>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
+  let html = `<div class="row mehead"><div class="avwrap"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u,0)}</div>${u.id===ME?`<button type="button" class="avpen" id="editPf" aria-label="Edit profile" onclick="location.hash='#/editprofile'">${ico('pen',12,2.4)}</button>`:''}</div><div style="flex:1;min-width:0"><h2 style="margin:0" class="pname">${esc(dn(u))}${u.born?`<span class="pflag">${pfImg(u.born)}</span>`:''}</h2>${u.id===ME?`<input type="text" class="pbio" id="pBio" maxlength="35" placeholder="Add a short bio" value="${esc(u.bio||'')}" aria-label="Short bio, up to 35 characters" enterkeyhint="done">`:u.bio?`<div class="pbio">${esc(u.bio)}</div>`:''}</div>${u.id===ME?`<div class="mebtns shtr"><button type="button" class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button></div>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
    ${(()=>{ const all=S.users.map(x=>allCountries().filter(c=>counted(c)&&stats(x.id,c)).length), cn=cs.filter(x=>counted(x.c)).length, pc=Math.ceil(100*(1+all.filter(n=>n>cn).length)/all.length); return pc<=25?`<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of Atlas users · ${cn} countries</span></div>`:''; })()}
    <div class="stat stat3"><div><b>${cs.filter(x=>counted(x.c)).length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>`  + (n=>`<a class="torate" href="#/torate"><span class="trs">${(window.ATLAS_RI?ATLAS_RI('star',15):'')}</span><b>To rate</b><em>${n?n:'All rated'}</em><span class="trc">›</span></a>`)(rateBacklog().length) + statsHTML() + milestonesHTML() + wishHTML();
   if(u.id===ME) html += `<label for="bornSel">Birth country</label><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
   if(u.id===ME) html += livedSumHTML();
-  html += `<h3>Countries</h3><div class="seg csort">${[['pct','% explored'],['az','A to Z']].map(([k,l])=>`<button type="button" data-m="${k}" class="${cSort===k?'on':''}">${l}</button>`).join('')}</div><div class="clist">` + (cSort==='az'?[...cs].sort((a,b)=>cname(a.c).localeCompare(cname(b.c))):cs).map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" data-c="${c}" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub csub">${s.livedMo?`<span class="clived">${ico('house',12,2.4)} Lived ${livedLabel(s.livedMo)}</span>`:''}${(n=>n||!s.livedMo?`${s.livedMo?' · ':''}${pl(n,'trip')} · ${durTxt(s.weeks)}`:'')(s.cur?0:S.trips.filter(t=>t.user===u.id&&t.country===c&&!t.lived).length)}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
+  html += `<h3>Countries</h3><div class="seg csort">${[['pct','% explored'],['az','A to Z']].map(([k,l])=>`<button type="button" data-m="${k}" class="${cSort===k?'on':''}">${l}</button>`).join('')}</div><div class="clist">` + (cSort==='az'?[...cs].sort((a,b)=>cname(a.c).localeCompare(cname(b.c))):cs).map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" data-c="${c}" onclick="location.hash='#/country/${c}'"><div class="row">${pfImg(c)}<div><b>${esc(cname(c))}</b><div class="sub csub">${s.livedMo?`<span class="clived">${ico('house',12,2.4)} Lived ${livedLabel(s.livedMo)}</span>`:''}${(n=>n||!s.livedMo?`${s.livedMo?' · ':''}${pl(n,'trip')} · ${durTxt(s.weeks)}`:'')(s.cur?0:S.trips.filter(t=>t.user===u.id&&t.country===c&&!t.lived).length)}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
   if(u.id===ME){
     html += `<button class="btn ghost" id="resetBtn">Reset demo data</button>`;
   }
@@ -1205,7 +1213,7 @@ function showProfile(uid){
 // ---------- Places I've lived ----------
 const livedList = () => S.trips.filter(t=>t.user===ME&&+t.lived>0).sort((a,b)=>(b.current?1:0)-(a.current?1:0)||String(b.start).localeCompare(String(a.start)));
 function livedSumHTML(){ const L=livedList();
-  return `<h3>Places I've lived</h3><a class="card lvsum" href="#/lived">${L.length?L.map(t=>`<div class="lvsr">${flagImg(t.country,22)}<span><b>${esc(cname(t.country))}</b>${t.city?', '+esc(t.city):''}<small>${ymLabel(t.lived)}</small></span>${t.current?'<em class="lvnow">Now</em>':''}</div>`).join(''):'<div class="sub">Add the places you have lived, 2 months or more.</div>'}<span class="lvedit">${L.length?'Edit':'Add'} ›</span></a>`; }
+  return `<h3>Places I've lived</h3><a class="card lvsum" href="#/lived">${L.length?L.map(t=>`<div class="lvsr">${pfImg(t.country)}<span><b>${esc(cname(t.country))}</b>${t.city?', '+esc(t.city):''}<small>${ymLabel(t.lived)}</small></span>${t.current?'<em class="lvnow">Now</em>':''}</div>`).join(''):'<div class="sub">Add the places you have lived, 2 months or more.</div>'}<span class="lvedit">${L.length?'Edit':'Add'} ›</span></a>`; }
 function showLived(){ const L=livedList(), ymIn=(cls,m)=>`<div class="lvym"><input type="number" class="pkn ${cls}y" min="0" max="99" value="${Math.floor(m/12)}" inputmode="numeric" aria-label="Years"><span>years</span><input type="number" class="pkn ${cls}m" min="0" max="11" value="${m%12}" inputmode="numeric" aria-label="Months"><span>months</span></div>`;
   const row=t=>`<div class="card lvl" data-id="${esc(t.id)}"><div class="row">${flagImg(t.country,26)}<b class="lvlc">${esc(cname(t.country))}</b><button type="button" class="trx lvldel" aria-label="Remove">×</button></div>
     <input type="text" class="pfin lvlcity" placeholder="City (optional)" value="${esc(t.city||'')}" maxlength="60" aria-label="City (optional)"><input type="number" class="pfin lvlyr" min="1900" max="2100" placeholder="First year there" value="${t.year||''}" inputmode="numeric" aria-label="First year there">${ymIn('lvl',+t.lived)}
@@ -1233,13 +1241,14 @@ function showWishlist(){ openSheet(`<h2>Wish list</h2><div class="sub">Places yo
 function showGroups(){
   const card = g => { const ms = gMembers(g), on = g.id===GACT;
     return `<div class="gcard${on?' on':''}" data-g="${g.id}"><div class="ghead"><b class="gname">${esc(g.name)}</b>${on?'<span class="gcur">Current</span>':''}<button class="gren" data-r="${g.id}" aria-label="Rename ${esc(g.name)}">✎ Rename</button></div>
-      <div class="gavs">${ms.map(u=>`<span class="gm"><span class="av" style="background:${avBg(u)};box-shadow:0 0 0 2.5px ${u.color}">${avIn(u)}</span><small>${esc(u.id===ME?'Me':u.name)}</small></span>`).join('')}</div>
+      <div class="gavs">${ms.map(u=>`<span class="gm"><span class="av" style="background:${avBg(u)};box-shadow:0 0 0 2.5px ${u.color}">${avIn(u)}</span><small>${esc(u.id===ME?'Me':u.name)}</small></span>`).join('')}<a class="gm mkgadd" href="#/invite" data-ig="${g.id}" aria-label="Invite to ${esc(g.name)}"><span class="av ginv">${ico('userplus',18,2.2)}</span><small>Invite</small></a></div>
       <div class="sub">${ms.length}/12 explorers</div></div>`; };
   openSheet(`<h2>My groups</h2><div class="glist">${GRPS.map(card).join('')}</div><div class="gnew" id="gNew"><button type="button" class="btn ghost" id="gNewB">${ico('plus',16,2.6)} Create new group</button></div>`,'full');
   { const nb=$('#gNewB'); if(nb) nb.onclick=e=>{ e.stopPropagation(); const w=$('#gNew'); w.innerHTML=`<div class="gcard gnewf"><b>New group</b><input class="gin" id="gNewIn" maxlength="40" placeholder="Group name" aria-label="Group name"><div class="gnewbt"><button type="button" class="btn ghost" id="gNewX">Cancel</button><button type="button" class="btn" id="gNewOk">Create</button></div></div>`; const inp=$('#gNewIn'); inp.focus();
     const mk=()=>{ const v=inp.value.trim(); if(!v){ inp.focus(); return; } const g={id:'g'+Date.now().toString(36), name:v, members:[ME]}; GRPS.push(g); GACT=g.id; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Created '+v); showGroups(); };
     $('#gNewOk').onclick=mk; $('#gNewX').onclick=()=>showGroups(); inp.onkeydown=ev=>{ if(ev.key==='Enter') mk(); if(ev.key==='Escape') showGroups(); }; }; }
-  document.querySelectorAll('.gcard').forEach(c=>c.onclick=e=>{ if(e.target.closest('.gren')||e.target.closest('input')) return; GACT=c.dataset.g; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Switched to '+curG().name); showGroups(); });
+  body.querySelectorAll('.mkgadd[data-ig]').forEach(a=>a.onclick=e=>{ e.stopPropagation(); if(a.dataset.ig!==GACT){ GACT=a.dataset.ig; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); } }); // invite icon lives in the row itself, so it survives re-render (batch4)
+  document.querySelectorAll('.gcard').forEach(c=>c.onclick=e=>{ if(e.target.closest('.gren')||e.target.closest('input')||e.target.closest('.mkgadd')) return; GACT=c.dataset.g; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Switched to '+curG().name); showGroups(); });
   document.querySelectorAll('.gren').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=GRPS.find(x=>x.id===b.dataset.r), nm=b.parentNode.querySelector('.gname');
     const inp=document.createElement('input'); inp.className='gin'; inp.value=g.name; inp.maxLength=40; nm.replaceWith(inp); b.textContent='Save'; inp.focus(); inp.select();
     const done=()=>{ const v=inp.value.trim(); if(v){ g.name=v; saveG(); } showGroups(); };
@@ -1350,7 +1359,7 @@ function firstVisit(uid){ const y={}; S.trips.filter(t=>t.user===(uid||ME)).forE
 function firstYears(uid){ const y={}; S.trips.filter(t=>t.user===(uid||ME)).forEach(t=>{ const yr=+String(t.start).slice(0,4); if(!y[t.country]||yr<y[t.country]) y[t.country]=yr; }); return y; }
 function wishHTML(){
   const l = WISH.filter(c=>BYCODE[c]), wp = window.MKWISHP ? MKWISHP() : '';
-  return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · Explored':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Tap the star on any country, city, UNESCO site, park or territory to save it here. </div>`) + wp;
+  return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${pfImg(c)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · Explored':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Tap the star on any country, city, UNESCO site, park or territory to save it here. </div>`) + wp;
 }
 function statsHTML(){
   const cs = myCountries(), conts = new Set(allCountries().filter(c=>stats(ME,c)).map(continentOf).filter(c=>CONT7.includes(c))), pctW = cs.length/195*100;
@@ -1441,8 +1450,8 @@ function drawLogo(x,X,Y,fs,ink,cor){
   const u=fs*.56/60; let ax=X+w2+fs*.03; const ay=Y-fs*.56;
   x.strokeStyle=ink; x.lineWidth=11*u; x.beginPath(); x.arc(ax+26*u,ay+33*u,20*u,0,7); x.stroke();
   const P=(pts,c)=>{x.fillStyle=c;x.beginPath();pts.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](ax+a*u,ay+b*u));x.fill();};
-  P([[26,18],[30.2,33],[21.8,33]],cor); P([[26,48],[21.8,33],[30.2,33]],ink);
-  x.globalAlpha=.55; P([[11.5,33],[26,29.4],[26,36.6]],ink); P([[40.5,33],[26,36.6],[26,29.4]],ink); x.globalAlpha=1;
+  P([[26,7.5],[31,33],[21,33]],cor); P([[26,58.5],[21,33],[31,33]],ink);
+  x.globalAlpha=.55; P([[.5,33],[26,28.6],[26,37.4]],ink); P([[51.5,33],[26,37.4],[26,28.6]],ink); x.globalAlpha=1;
   x.fillStyle=ink; x.beginPath(); x.roundRect(ax+41*u,ay+13*u,11*u,40*u,5.5*u); x.fill();
   x.fillText('s',ax+53*u,Y); const end=ax+53*u+x.measureText('s').width;
   x.restore(); return end;
@@ -1458,9 +1467,11 @@ async function drawRecap(year){
   x.fillStyle=ink; x.font='700 200px Fredoka, sans-serif'; x.fillText(String(year),100,380);
   x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText('Year in travel',108,445);
   const by=500, bw=(W-220-40)/3;
+  const svgI=(n,c)=>'data:image/svg+xml,'+encodeURIComponent(ico(n,40,2.2).replace(/class="[^"]*" /,'xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,c));
+  const tIco=await Promise.all(['flag','globe','medal'].map(n=>loadImg(svgI(n,dark(coral))))); // small icon by each recap number (batch4)
   [[d.fresh.filter(counted).length,'New countries'],[d.cs.filter(counted).length,'Total countries'],[yearBadges(year).length,'Badges']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
     x.fillStyle=mix(coral,.88); x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
-    x.fillStyle=dark(coral); x.font='700 100px Fredoka, sans-serif'; x.fillText(v,bx+bw/2,by+118); x.fillStyle=dark(coral); x.font='800 28px Nunito, sans-serif'; { let fz=28; while(x.measureText(l.toUpperCase()).width>bw-32 && --fz>14) x.font=`800 ${fz}px Nunito, sans-serif`; } x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
+    x.fillStyle=dark(coral); x.font='700 100px Fredoka, sans-serif'; { const isz=44, gap=12, tw=x.measureText(String(v)).width, sx=bx+bw/2-(tw+isz+gap)/2; if(tIco[i]) x.drawImage(tIco[i],sx,by+118-36-isz/2,isz,isz); x.textAlign='left'; x.fillText(v,sx+isz+gap,by+118); x.textAlign='center'; } x.fillStyle=dark(coral); x.font='800 28px Nunito, sans-serif'; { let fz=28; while(x.measureText(l.toUpperCase()).width>bw-32 && --fz>14) x.font=`800 ${fz}px Nunito, sans-serif`; } x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
   const drawFlag=(c,im,fx,fy,fw,fh,rr)=>{ rr=fw/2; fh=fw; x.save(); x.beginPath(); x.roundRect(fx,fy,fw,fh,rr); x.clip();
     if(im){ const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, k=Math.min(fw/iw,fh/ih), dw=iw*k, dh=ih*k; x.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh); } else { const fc=flagColors(c); fc.forEach((col,k)=>{ x.fillStyle=col; x.fillRect(fx+k*fw/3,fy,fw/3+1,fh); }); }
     x.restore(); x.strokeStyle='#ece5d8'; x.lineWidth=3; x.beginPath(); x.roundRect(fx,fy,fw,fh,rr); x.stroke(); };
@@ -1478,15 +1489,18 @@ async function drawRecap(year){
   flagRow(ret,'RETURN EXPLORATIONS',910,'No return explorations this year');
   { const nb=yearBadges(year), by0=1080; x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('BADGES COLLECTED',110,by0);
     if(!nb.length){ x.fillStyle=soft; x.font='700 30px Nunito, sans-serif'; x.fillText('No new badges this year',110,by0+62); }
-    const cols=3, cw=(W-220-2*20)/3, show=nb.length>6?nb.slice(0,5):nb, icons=await Promise.all(show.map(b=>loadImg('data:image/svg+xml,'+encodeURIComponent(ico(b.i,40,2.2).replace(/class="[^"]*" /,'xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,dark(coral)))))) ;
-    show.forEach((b,k)=>{ const bx=110+(k%cols)*(cw+20), byy=by0+22+Math.floor(k/cols)*76;
-      x.fillStyle=mix(coral,.88); x.beginPath(); x.roundRect(bx,byy,cw,64,32); x.fill();
-      if(icons[k]) x.drawImage(icons[k],bx+14,byy+14,36,36);
-      x.fillStyle=dark(coral); const mw=cw-78; let fz=24, lines;
-      const wrap=()=>{ x.font=`800 ${fz}px Nunito, sans-serif`; const L=[]; let cur=''; b.t.split(' ').forEach(w=>{ const t=cur?cur+' '+w:w; if(x.measureText(t).width<=mw||!cur) cur=t; else { L.push(cur); cur=w; } }); L.push(cur); return L; };
-      while(true){ lines=wrap(); if((lines.length<=2&&lines.every(l=>x.measureText(l).width<=mw))||fz<=14) break; fz--; }
-      const lh=fz*1.1, y0=byy+32-(lines.length-1)*lh/2+fz*.35; lines.slice(0,2).forEach((l,j)=>x.fillText(l,bx+60,y0+j*lh)); });
-    if(nb.length>6){ const bx=110+2*(cw+20), byy=by0+22+76; x.fillStyle='#f1eadf'; x.beginPath(); x.roundRect(bx,byy,cw,64,32); x.fill(); x.fillStyle=soft; x.textAlign='center'; x.font='800 24px Nunito, sans-serif'; x.fillText('+'+(nb.length-5)+' more',bx+cw/2,byy+41); x.textAlign='left'; } }
+    const cols=3, cw=(W-220-2*20)/3, show=nb.slice(0,9), icons=await Promise.all(show.map(b=>loadImg('data:image/svg+xml,'+encodeURIComponent(ico(b.i,40,2.2).replace(/class="[^"]*" /,'xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,dark(coral)))))) ;
+    { const maxW=W-220, PH=64, GX=16, GY=12; x.font='800 24px Nunito, sans-serif';
+      const pw=t=>{ let fz=24; x.font=`800 ${fz}px Nunito, sans-serif`; while(x.measureText(t).width>maxW-82&&fz>14){ fz--; x.font=`800 ${fz}px Nunito, sans-serif`; } return {fz,w:Math.ceil(x.measureText(t).width)+60+24}; };
+      const items=nb.slice(0,show.length).map((b,k)=>({b,k,...pw(b.t)})); let rows=[[]], rw=0;
+      items.forEach(it=>{ if(rows[rows.length-1].length&&rw+GX+it.w>maxW){ rows.push([]); rw=0; } rows[rows.length-1].push(it); rw+=(rw?GX:0)+it.w; });
+      let extra=nb.length-show.length; if(rows.length>2){ extra+=rows.slice(2).flat().length; rows=rows.slice(0,2); }
+      if(extra>0){ const mt='+'+extra+' more', mw=pw(mt).w-36; const r=rows[rows.length-1]; while(r.length&&r.reduce((a,it)=>a+it.w+GX,0)+mw>maxW){ r.pop(); extra++; } r.push({more:'+'+extra+' more',w:mw}); }
+      rows.forEach((r,ri)=>{ let bx=110; const byy=by0+22+ri*(PH+GY); r.forEach(it=>{
+        if(it.more){ x.fillStyle='#f1eadf'; x.beginPath(); x.roundRect(bx,byy,it.w,PH,32); x.fill(); x.fillStyle=soft; x.textAlign='center'; x.font='800 24px Nunito, sans-serif'; x.fillText(it.more,bx+it.w/2,byy+41); x.textAlign='left'; bx+=it.w+GX; return; }
+        x.fillStyle=mix(coral,.88); x.beginPath(); x.roundRect(bx,byy,it.w,PH,32); x.fill();
+        if(icons[it.k]) x.drawImage(icons[it.k],bx+14,byy+14,36,36);
+        x.fillStyle=dark(coral); x.font=`800 ${it.fz}px Nunito, sans-serif`; x.fillText(it.b.t,bx+60,byy+PH/2+it.fz*.35); bx+=it.w+GX; }); }); } }
   return cv;
 }
 async function showRecap(y){
@@ -2079,7 +2093,7 @@ function showBadges(keep){
   const bsx=(k,t,n,inner,can)=>{ const c=can&&badgeOpen.has(k); return can?`<button type="button" class="bsec bsect${c?'':' open'}" data-x="${k}" aria-expanded="${!c}"><span>${t} <em>${n}</em></span><span class="bsecchev">›</span></button>${c?'':inner}`:`<h4 class="bsec">${t} <em>${n}</em></h4>${inner}`; };
   const npGot = np.filter(x=>x.me).length, unGot = un.filter(x=>x.me).length;
   openSheet(`<h2>Badge collection</h2><div class="sub">Collect a badge for every UNESCO World Heritage site and US National Park you visit.${ro?'':' Tap a badge to mark it visited.'} Parks that are also UNESCO sites count for both.</div>
-   <h3 class="lbgh lbtop bsel"><button type="button" class="gpill" id="bTab" aria-haspopup="listbox" aria-expanded="false"><span>${badgeTab==='np'?'🌲 US National Parks':'🏛️ UNESCO'}</span><em class="bsn">${badgeTab==='np'?npGot+' / '+np.length:unGot+' / '+un.length}</em><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>${(()=>{ const k=badgeTab==='np'?'np':'un', all=S.users.map(u=>badgeEarned(u.id)[k].size), me=badgeTab==='np'?npGot:unGot, pc=Math.ceil(100*(1+all.filter(n=>n>me).length)/all.length); return (me&&pc<=25?`<span class="bcpct">${ico('crown',12,2.4)}Top ${pc}%</span>`:''); })()}</h3><div class="gsw" id="bTabSw" role="listbox" hidden>${[['np','🌲 US National Parks',npGot+' / '+np.length],['un','🏛️ UNESCO',unGot+' / '+un.length]].map(([k,l,c])=>`<button type="button" role="option" data-b="${k}" class="${badgeTab===k?'on':''}"><span>${l}</span><em class="bsn">${c}</em>${badgeTab===k?'<b>✓</b>':''}</button>`).join('')}</div>
+   <h3 class="lbgh lbtop bsel"><button type="button" class="gpill" id="bTab" aria-haspopup="listbox" aria-expanded="false"><span>${badgeTab==='np'?'🌲 US National Parks':'🏛️ UNESCO'}</span><em class="bsn">${badgeTab==='np'?npGot+' / '+np.length:unGot+' / '+un.length}</em><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>${(()=>{ const k=badgeTab==='np'?'np':'un', all=S.users.map(u=>badgeEarned(u.id)[k].size), me=badgeTab==='np'?npGot:unGot, pc=Math.ceil(100*(1+all.filter(n=>n>me).length)/all.length); return (me&&pc<=25?`<span class="bcpct">${ico('crown',12,2.4)}Top ${pc}%</span>`:''); })()}</h3><div class="gsw" id="bTabSw" role="listbox" hidden>${[['un','🏛️ UNESCO',unGot+' / '+un.length],['np','🌲 US National Parks',npGot+' / '+np.length]].map(([k,l,c])=>`<button type="button" role="option" data-b="${k}" class="${badgeTab===k?'on':''}"><span>${l}</span><em class="bsn">${c}</em>${badgeTab===k?'<b>✓</b>':''}</button>`).join('')}</div>
    
    <div class="pgroup"><div class="bbar${badgeTab==='np'?' np':''}"><i style="width:${list.length?got/list.length*100:0}%"></i></div><div class="bsearch"><span class="bsi">🔎</span><input id="bQ" type="search" placeholder="${badgeTab==='np'?'Search parks':'Search sites or countries'}" value="${esc(badgeQ)}" autocomplete="off" aria-label="${badgeTab==='np'?'Search US National Parks':'Search UNESCO sites or countries'}">${badgeCty&&badgeTab==='un'?`<button class="bcty" id="bCtyX">${flagImg(badgeCty,16)} ${esc(cname(badgeCty))} ✕</button>`:''}</div>${(()=>{ const auto = !!qn || !!badgeCty, nm = badgeTab==='np'?'parks':'sites', vis=show.filter(x=>x.me), unx=show.filter(x=>!x.me); if(!show.length) return `<div class="sub" style="padding:16px 0">No ${nm} match.</div>`; const azb=(arr,pre,def,ap,O)=>{ const KF=O?O.key:ckey, NF=O?O.name:(k=>k), cks=[...new Set(arr.map(KF))].sort((p,q)=>NF(p).localeCompare(NF(q))), L=[...new Set(cks.map(k=>lkey({n:NF(k)})))], seenL=new Set(); let h=L.length>1?`<div class="baz" data-p="${ap}">${L.map(l=>`<a data-l="${l}">${l}</a>`).join('')}</div>`:''; cks.forEach(k=>{ const g=arr.filter(x=>KF(x)===k).sort(byN), o=auto||(def?!badgeOpen.has(pre+k):badgeOpen.has(pre+k)), c=g[0].codes.length?normCode(g[0].codes[0]):'', l=lkey({n:NF(k)}), aid=seenL.has(l)?'':(seenL.add(l),` id="${ap}-${l}"`); h+=`<button type="button" class="bchead${o?' open':''}"${aid} data-k="${esc(pre+k)}">${O?O.icon(k):c?flagImg(c,20):`<span class="bnoflag">${symSvg('UNESCO',14)}</span>`}<b>${esc(NF(k))}</b><em>${g.length}</em><span class="bchev">›</span></button><div class="bgrid"${o?'':' hidden'}>${o?g.map(x=>tok(x,show.indexOf(x))).join(''):''}</div>`; }); return h; }; if(badgeTab==='np'){ const sk=x=>{ const st=NP_ST[np.indexOf(x)]||''; return st.split(' · ')[0]; }, sn=k=>ST_FULL[k]||k, sf=k=>{ const a=k==='American Samoa'?'as':k==='US Virgin Islands'?'vi':'us-'+k.toLowerCase(); return `<img class="bstf" src="https://flagcdn.com/w40/${a}.png" alt="" width="20" height="14" loading="lazy">`; }; const PO={key:sk,name:sn,icon:sf}; return bsx('~XE','Explored',vis.length,vis.length?azb(vis,'~SE',false,'bE',PO):`<div class="sub">No ${nm} explored yet.</div>`,vis.length>0)+bsx('~XU','To be explored',unx.length,unx.length?azb(unx,'~SU',false,'bL',PO):'',unx.length>0); }  return bsx('~XE','Explored',vis.length,vis.length?azb(vis,'~CE',false,'bE'):`<div class="sub">No ${nm} explored yet.</div>`,vis.length>0)+bsx('~XU','All unexplored',unx.length,unx.length?azb(unx,'~C',false,'bL'):'',unx.length>0); })()}</div>`, 'full');
   if(SITES!==(badgeTab==='np'?'parks':'unesco')){ SITEALL=true; setSites(badgeTab==='np'?'parks':'unesco'); } else setSites(SITES);
