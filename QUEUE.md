@@ -2,3 +2,20 @@
 - [pending] Rating popup: never show while user is in add-country/picking flow; "Later" snoozes it for ~4 hours (persist timestamp, atlas.rl key exists, check).
 - [pending] Rating deck card: remove the heart circle top-right of the card photo (keep heart button below).
 - [pending] Badges "still off" in rating deck: e.g. Austin badge cropped (dark arc cut across top, skyline clipped at bottom). Audit badges in deck for crop/centering; fix in BOTH atlas and atlas-staging.
+- [x] 2026-12-27 Jeff: map pans up when cursor merely goes near the top (desktop). Should not happen. Likely hover popup auto-pan near top edge. Do after 11-item batch.
+- [x] 2026-12-27 Jeff chose MATCH BY VIBE for For you recs: tag places by vibe (beach, desert, mountain, big city, historic, etc.); 'Like X' line and content score should only cite a loved place sharing a vibe, not just same country. Logic in assets/social.js recs() lovedOf/content. Do after 11-item batch.
+- [x] 2026-12-27 Jeff: in the To rate menu, group places under collapsible country headers. Screenshot /home/mano/media/TzUy3S88KX8YmOe9XxoEFQ.png. Do after 11-item batch.
+- [x] 2026-12-27 Jeff: in To rate (and rated list), clicking a site opens that place's description in the side menu; Loved/Liked/Okay/No pills there are clickable to change the rating (saves). Do after 11-item batch.
+  - rating shown as a pill so it reads as clickable
+- [x] 2026-12-27 Jeff: Year in review pills are missing the small badge decal (icon) inside the pill. Screenshot /home/mano/media/fnygYuAoYB82BJLxRjy8jw.png. Do after 11-item batch.
+- [x] 2026-12-27 Jeff: Invite card text should run further right (wider text block, less wrapping). Screenshot /home/mano/media/8n3MG4s9Aawo3XWG-Pl38g.png. Do after 11-item batch.
+- [x] 2026-12-27 Jeff BUG: no way to create a new friend group; the create/new group action just opens the current group. Add a working Create group flow. Screenshot /home/mano/media/-b67PXDbuYqvIPeaRtp0kA.png. Do after 11-item batch.
+- [x] 2026-12-27 Jeff: on invite, remove the Messages / WhatsApp / Email / QR code tiles; keep only a single Share invite button (native share sheet, copy link fallback). Screenshot /home/mano/media/5-nYA5S7GwmLxlMnK-gWqA.png. Do after 11-item batch.
+- [x] 2026-12-27 Jeff: remove the '+ Invite friends' pill button from this screen (only this spot). Screenshot /home/mano/media/DwKDJIJr5wOiO_Stmphe4g.png; identify which screen by context (sent right after invite/friend-group screenshots). Do after 11-item batch.
+- [x] 2026-12-27 Jeff: 'Share my map' button right-aligned so its right edge lines up with the right edge of the rightmost box/card below it (same screen as previous screenshot DwKDJIJr5wOiO_Stmphe4g.png). Do after 11-item batch.
+- [x] 2026-12-27 Jeff's profile: within-year visit order (so flags sort earliest first). Same year each group, in order: France > Belgium; Mexico > Denmark; Sweden > Norway; Qatar > Malaysia > Japan; India > UAE > Argentina > Uruguay; Singapore > Indonesia; Nigeria > Rwanda > Kenya; Montenegro > Croatia > Bosnia > Slovenia > Italy > Portugal > Germany. Apply to his data (staging; ask before prod data) as a tiebreak order within year.
+- [x] 2026-12-27 Jeff: remove the All category on the Rate page too (already removed on For you).
+- [x] 2026-12-27 Jeff: flags order fix applies to the HOME MAP page, the circular flags in the top right. Order by first visit, earliest to most recent, using the within-year sequences above as tiebreak.
+- [x] 2026-12-27 Jeff: US National Parks view must use the same map type/style as the UNESCO view when clicked (match UNESCO's map exactly).
+- [x] 2026-12-27 Jeff: some places still show the DEFAULT badge (e.g. Los Novillos in Mexico, a Mali site per screenshot /home/mano/media/pFCMs7qeMso3FQH8Ui1Y_Q.png). Fix those two, then sweep ALL places app wide for any default/fallback badge and give each a real badge; report count found/fixed.
+  - Jeff rule: NO default/generic fills anywhere. Every place gets its own illustrated badge specific to that place, in the existing illustrated badge style.

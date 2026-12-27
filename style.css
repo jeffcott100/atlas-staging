@@ -1614,3 +1614,4 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .gnewf{display:flex;flex-direction:column;gap:10px;cursor:default}.gnewf .gin{flex:none;width:100%;box-sizing:border-box;padding:8px 10px}
 .gnewbt{display:flex;gap:8px}.gnewbt .btn{flex:1;margin:0}
 .mehead .mebtns.shtr{margin-right:0}
+.trh.trhc{box-sizing:border-box;min-width:0}.trh.trhc>span:not(.bsecchev){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

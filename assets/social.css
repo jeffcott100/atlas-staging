@@ -117,3 +117,5 @@ body.mkplace1 #rateBadge{display:none!important}
 .mkrtb:hover{border-color:var(--uc,var(--jeff));color:var(--uc,var(--jeff))}
 .mkrtb.on{background:var(--jeff);border-color:var(--jeff);color:#fff}
 .mkinv .mkinvh{display:block}
+.mkrtp{display:grid;grid-template-columns:repeat(4,max-content);gap:8px}.mkrtb{justify-content:center}
+@media (max-width:480px){.mkrtp{grid-template-columns:1fr 1fr}}
