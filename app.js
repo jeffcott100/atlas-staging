@@ -95,7 +95,7 @@ applyGroup();
 // Group chat auto-post: each save that adds a trip or places for me posts one summary line, e.g. "Jeff added Japan: Tokyo, Kyoto".
 let TSNAP = null, TIN = 0; ['pointerdown','keydown','click'].forEach(e=>addEventListener(e,()=>{ TIN=Date.now(); },true));
 const tSnap = () => { const m = {}; (S.trips||[]).filter(t=>t.user===ME).forEach(t=>{ const c=t.country; if(!c) return; const o=m[c]||(m[c]={n:0,p:new Set()}); o.n++; (t.places||[]).forEach(x=>o.p.add(x)); }); Object.keys(S.extra||{}).forEach(k=>{ const [c]=k.split('|'); if(!/^[A-Z]{3}$/.test(c)||!Array.isArray(S.extra[k])) return; const o=m[c]||(m[c]={n:0,p:new Set()}); S.extra[k].forEach(x=>o.p.add(x)); }); return m; }; // trips + extra place sets (national parks)
-const tPost = () => { const now = tSnap(), was = TSNAP; TSNAP = now; if(!was || !window.chatPost || Date.now()-TIN>8000) return; // only saves the user just made (boot-time migrations never post) const parts = [];
+const tPost = () => { const now = tSnap(), was = TSNAP; TSNAP = now; if(!was || !window.chatPost || Date.now()-TIN>8000) return; /* only saves the user just made (boot-time migrations never post) */ const parts = [];
   Object.keys(now).forEach(c=>{ const a=now[c], b=was[c]; const np=[...a.p].filter(x=>!b||!b.p.has(x)); if(!b || np.length || a.n>b.n) parts.push(esc0(cname(c))+(np.length?': '+np.join(', '):'')); });
   if(!parts.length) return; const nm = ((user(ME)||{}).name||'I').split(' ')[0]; window.chatPost(nm+' added '+(parts.length>3?parts.slice(0,3).join(' · ')+' and '+(parts.length-3)+' more':parts.join(' · '))); };
 const esc0 = x => String(x==null?'':x);
