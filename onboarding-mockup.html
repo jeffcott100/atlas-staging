@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="style.css?v=20261228070743">
 <link rel="stylesheet" href="assets/chat.css?v=20261228070743">
 <link rel="stylesheet" href="assets/ratings.css?v=20261228070743">
-<link rel="stylesheet" href="mockup/onboarding.css?v=20261228070743">
+<link rel="stylesheet" href="mockup/onboarding.css?v=ob1228a">
 <link rel="stylesheet" href="assets/social.css?v=20261228070743">
 </head>
 <body>
@@ -92,7 +92,7 @@
 <script src="assets/badgecrop.js?v=20261228070743"></script>
 <script src="assets/ratings.js?v=20261228070743"></script>
 <script>/* mockup loader: cloud.js boots a copy of app.js with the onboarding mockup spliced into its closure */
-Promise.all(['assets/cloud.js?v=20261228070743','app.js?v=20261228070743','mockup/onboarding.js?v=20261228070743'].map(u=>fetch(u).then(r=>r.text()))).then(([c,a,m])=>{ const i=a.indexOf('\n})();')+1; const b=URL.createObjectURL(new Blob([a.slice(0,i)+'\n'+m+'\n'+a.slice(i)],{type:'text/javascript'})); const s=document.createElement('script'); s.text=c.replace(/'app\.js\?v=[^']*'/,JSON.stringify(b)); document.body.appendChild(s); });
+Promise.all(['assets/cloud.js?v=20261228070743','app.js?v=20261228070743','mockup/onboarding.js?v=ob1228a'].map(u=>fetch(u).then(r=>r.text()))).then(([c,a,m])=>{ const i=a.indexOf('\n})();')+1; const b=URL.createObjectURL(new Blob([a.slice(0,i)+'\n'+m+'\n'+a.slice(i)],{type:'text/javascript'})); const s=document.createElement('script'); s.text=c.replace(/'app\.js\?v=[^']*'/,JSON.stringify(b)); document.body.appendChild(s); });
 </script>
 </body>
 </html>
