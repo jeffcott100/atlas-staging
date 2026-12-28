@@ -54,10 +54,10 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const R0=load(), R=P.map(p=>getR(p.c,p.n)||'neutral'); let i=0;
   const me=H.me, mc=H.countries||0, mp=H.nplaces||0;
   let ak=localStorage.getItem('atlas.avatar'); if(ak&&window.avFix) ak=window.avFix(ak);
-  const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tfl" src="${fl}" alt="">`:''}<div><b>${!MC&&N===1&&!P[0].n?E(cn):`${E(cn)} · ${cntTxt(P)}`}</b></div></div>`;
+  const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tfl" src="${fl}" alt="">`:''}<div><b>${!MC&&N===1&&!P[0].n?E(cn):MC?`To rate: ${cntTxt(P).replace(' and ',', ')}`:`${E(cn)} · ${cntTxt(P)}`}</b></div></div>`;
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
   root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&!(+ak.slice(1)>=24&&+ak.slice(1)<=29))?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${mp} places · ${mc} countries</small></div></div>${head('')}</div>
-   <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?(P.every(p=>!p.n)?'Rate your countr'+(N===1?'y':'ies'):'Rate your place'+(N===1?'':'s')):'Rate your trip'}</h1><div class="prog"></div></div>
+   <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?(P.every(p=>!p.n)?'Rate your countr'+(N===1?'y':'ies'):P.some(p=>!p.n)?'Rate your travels':'Rate your place'+(N===1?'':'s')):'Rate your trip'}</h1><div class="prog"></div></div>
     <div class="bar"><i></i></div><div class="glg" aria-label="Gestures"><span class="gt">👆👆 <b>Double tap</b> Love</span><span class="gl">👈 <b>Left</b> Not for me</span><span class="gr">👉 <b>Right</b> Liked</span><span class="gd">👇 <b>Down</b> Okay</span></div>
     <div class="deck"></div>
     <div class="acts"><button class="n" data-a="left" aria-label="Not for me">${RI('no',28)}</button><button class="s" data-a="neutral" aria-label="Okay">${RI('neutral',24)}</button><button class="y" data-a="right" aria-label="Liked">${RI('rec',28)}</button><button class="lv" data-a="love" aria-label="Loved">${RI('love',30)}</button></div>
