@@ -360,7 +360,7 @@ function applyBase(){
   G.setPaintProperty('detail','raster-brightness-min', st ? 0.16 : 0.2);
   G.setPaintProperty('bg','background-color', '#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
-  G.setPaintProperty('cfill','fill-color', fillColor());
+  G.setPaintProperty('cfill','fill-color', OLMAP ? '#dfe2e7' : fillColor()); // onboarding map: others' colors greyed so your own picks stand out
   if(G.getLayer('terrbase')){ const tOp=OPEN?['case',['==',['get','code'],OPEN],0,st?.1:.55]:1; G.setPaintProperty('terrbase','fill-opacity',tOp); G.setPaintProperty('terrfill','fill-opacity',OPEN?['case',['==',['get','code'],OPEN],0,.6]:.6); } // country view: own territories (PR, Guam...) show basemap detail like the mainland
   if(G.getLayer('lakes')) G.setPaintProperty('lakes','fill-opacity', st ? 0 : 1);
   G.setPaintProperty('cline','line-width', OPEN ? ['interpolate',['linear'],['zoom'],1,['case',['==',['get','code'],OPEN],2,.6],5,['case',['==',['get','code'],OPEN],2,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
@@ -1539,7 +1539,7 @@ let PICK = null;
 function pickLayer(){ if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!G.getLayer('pickfill')){ G.addLayer({id:'pickfill', type:'fill', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':.85}}); G.addLayer({id:'pickline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'line-color':'#fff','line-width':1.2}}); }
   const f=['in',['get','code'],['literal',PICK?[...PICK]:[]]]; G.setFilter('pickfill',f); G.setFilter('pickline',f); }
 function endPick(){ PICK=null; document.body.classList.remove('picking'); pickLayer(); }
-function pickToggle(c){ if(!PICK||!BYCODE[c]) return; if(OLMAP&&PICK===OLIV){ const on=!OLIV.has(c); on?OLIV.add(c):OLIV.delete(c); pickLayer(); olDraw(); if(on) olPop(c); const q=$('#pkQ'); if(q&&q.value) pkSearch(q.value); return; } const on=!PICK.has(c); on?PICK.add(c):PICK.delete(c); pickLayer(); drawPicked(); if(on) toast(cname(c)+' added'); }
+function pickToggle(c){ if(!PICK||!BYCODE[c]) return; if(OLMAP&&PICK===BNSET&&window.onbBornPick){ onbBornPick(c); return; } if(OLMAP&&PICK===OLIV){ const on=!OLIV.has(c); on?OLIV.add(c):OLIV.delete(c); pickLayer(); olDraw(); if(on) olPop(c); const q=$('#pkQ'); if(q&&q.value) pkSearch(q.value); return; } const on=!PICK.has(c); on?PICK.add(c):PICK.delete(c); pickLayer(); drawPicked(); if(on) toast(cname(c)+' added'); }
 let PKD={}; // inline details per picked country: {n,u,lv,y}
 const pkUnits=lv=>lv?LVU:TRU;
 function drawPicked(){ const el=$('#pkSel'); if(!el) return; const l=[...PICK].reverse(); // newest pick on top
@@ -1588,11 +1588,11 @@ function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALL
   $('#onbNext').onclick=()=>{ if($('#onbNext').disabled) return; localStorage.setItem(ONBS,'1'); save(); refresh(); location.hash='#/start/born'; };
 }
 const cddHtml=(cls,v,id)=>`<div class="cdd ${cls}"${id?` id="${id}"`:''} data-v="${v}"><button type="button" class="cddb" aria-haspopup="listbox" aria-label="Country"></button><div class="cddp hidden"><input type="search" placeholder="Search a country…" autocomplete="off"><div class="cddl" role="listbox"></div></div></div>`;
-function cddBind(dd){ const db=dd.querySelector('.cddb'), dp=dd.querySelector('.cddp'), dq=dp.querySelector('input'), dl=dp.querySelector('.cddl');
+function cddBind(dd,onPick){ const db=dd.querySelector('.cddb'), dp=dd.querySelector('.cddp'), dq=dp.querySelector('input'), dl=dp.querySelector('.cddl');
   const all=FEATURES.map(f=>[codeOf(f),f.properties.NAME]).filter(x=>x[1]).sort((a,b)=>a[1].localeCompare(b[1]));
   const lab=()=>{ const v=dd.dataset.v; db.innerHTML=v?`${flagImg(v,22)}<span>${esc(cname(v))}</span><i>▾</i>`:`<span class="ph">Country</span><i>▾</i>`; };
   const list=q=>{ q=(q||'').toLowerCase(); dl.innerHTML=all.filter(([c,n])=>!q||n.toLowerCase().includes(q)).map(([c,n])=>`<button type="button" class="cddo${c===dd.dataset.v?' on':''}" data-c="${c}">${flagImg(c,22)}<span>${esc(n)}</span></button>`).join('')||'<div class="sub">No match</div>';
-    dl.querySelectorAll('.cddo').forEach(b=>b.onclick=()=>{ dd.dataset.v=b.dataset.c; dp.classList.add('hidden'); lab(); }); };
+    dl.querySelectorAll('.cddo').forEach(b=>b.onclick=()=>{ dd.dataset.v=b.dataset.c; dp.classList.add('hidden'); lab(); if(onPick) onPick(b.dataset.c); }); };
   lab(); db.onclick=()=>{ const o=dp.classList.toggle('hidden'); if(!o){ list(''); dq.value=''; dq.focus(); } }; dq.oninput=()=>list(dq.value);
   document.addEventListener('click',e=>{ if(!dd.contains(e.target)) dp.classList.add('hidden'); }); }
 // Dec 28 (Jeff approved mockup): 3 Born (country + optional year) · 4 Lived map (pick all at once) · 4b one card per country · one compact Back/Skip/Next row on every step.
@@ -1600,8 +1600,9 @@ const onbFoot=(next,o={})=>`<div class="onbft">${o.noBack?'':'<button type="butt
 const OLIV=new Set(), OLVD={}; let OLMAP=false, OLINIT=false;
 const OLC='#f0b43c';
 function olInit(){ if(OLINIT) return; OLINIT=true; livedList().forEach(t=>{ const c=normCode(t.country); if(!c||OLIV.has(c)) return; OLIV.add(c); OLVD[c]={id:t.id, y:t.year||'', yrs:Math.floor((t.lived||0)/12), mos:(t.lived||0)%12, now:!!t.current}; }); }
+function olGold(){ if(!G||!G.getLayer||!G.getLayer('pickfill')) return; G.setPaintProperty('cfill','fill-color','#dfe2e7'); G.setPaintProperty('pickfill','fill-color',OLC); G.setPaintProperty('pickfill','fill-opacity',1); G.setPaintProperty('pickline','line-color','#8a5a00'); G.setPaintProperty('pickline','line-width',1.6); }
 function olMapOn(){ OLMAP=true; document.body.classList.add('onbmap','picking'); setTimeout(()=>{ if(!G||!G.resize) return; G.resize(); if(!olMapOn.fit){ olMapOn.fit=1; G.fitBounds([[-165,-48],[175,72]],{padding:8,animate:false}); } },120); }
-function olMapOff(){ if(!OLMAP) return; OLMAP=false; document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')) G.setPaintProperty('pickfill','fill-color',user(ME).color); endPick(); }
+function olMapOff(){ if(!OLMAP) return; OLMAP=false; document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')){ G.setPaintProperty('pickfill','fill-color',user(ME).color); G.setPaintProperty('pickfill','fill-opacity',.85); G.setPaintProperty('pickline','line-color','#fff'); G.setPaintProperty('pickline','line-width',1.2); applyBase(); } endPick(); }
 function olCtr(c){ const f=FEATURES.find(x=>codeOf(x)===c); if(!f) return null; let a=[180,90,-180,-90]; const walk=p=>typeof p[0]==='number'?(a=[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])]):p.forEach(walk);
   const g=f.geometry; if(g.type==='MultiPolygon'){ let best=null,bs=-1; g.coordinates.forEach(pl=>{ if(pl[0].length>bs){bs=pl[0].length;best=pl;} }); walk(best); } else walk(g.coordinates); return [(a[0]+a[2])/2,(a[1]+a[3])/2]; }
 function olPop(c){ const n=$('#oCnt'); if(n){ n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
@@ -1611,18 +1612,22 @@ function olDraw(){ const el=$('#pkSel'); if(!el) return; const l=[...OLIV].rever
   el.innerHTML=l.length?l.map(c=>`<button type="button" class="onbchip" data-c="${c}" title="Remove ${esc(cname(c))}">${flagImg(c,18)}<span>${esc(cname(c))}</span><i>✕</i></button>`).join(''):'<div class="sub">Nothing yet. Tap the map or search.</div>';
   el.querySelectorAll('.onbchip').forEach(b=>b.onclick=()=>pickToggle(b.dataset.c));
   const n=$('#oCnt'); if(n) n.querySelector('b').textContent=l.length; const nx=$('#onbNext'); if(nx) nx.textContent=l.length?`Next (${l.length})`:'Next'; }
+const ONBI='<div class="onbintro">Let\'s start filling in your map with where you were born and where you\'ve lived.</div>';
+let BNSET=null;
 function showBorn(){ olMapOff(); const me=ALLU.find(x=>x.id===ME)||{}, ny=new Date().getFullYear();
-  openSheet(`<div class="pkstep">Step 3 of 4</div><h2>Where were you born?</h2><div class="sub">Optional. Shows as a flag next to your name.</div>
+  BNSET=new Set(me.born?[me.born]:[]); PICK=BNSET; olMapOn(); pickLayer(); olGold();
+  openSheet(`<div class="pkstep">Step 3 of 4</div>${ONBI}<h2>Where were you born?</h2><div class="sub">Optional. Pick from the list or tap the map.</div>
    <div class="obf">${cddHtml('',me.born||'','bnC')}<select class="bornsel" id="bnY" aria-label="Birth year"><option value="">Birth year (optional)</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+me.bornYear?' selected':''}>${y}</option>`).join('')}</select></div>
-   ${onbFoot('Next')}`,'full onbdeck');
-  const dd=$('#bnC'); cddBind(dd);
+   ${onbFoot('Next')}`,'half pick onbmapsheet onbborn');
+  const dd=$('#bnC'); cddBind(dd, c=>{ BNSET.clear(); BNSET.add(c); pickLayer(); });
   const keep=()=>{ const m=ALLU.find(x=>x.id===ME); if(dd.dataset.v) m.born=dd.dataset.v; const y=+$('#bnY').value; if(y) m.bornYear=y; else delete m.bornYear; save(); };
   $('#onbBack').onclick=()=>{ keep(); location.hash='#/start/avatar'; };
   $('#onbSkip').onclick=()=>{ location.hash='#/start/lived'; };
   $('#onbNext').onclick=()=>{ keep(); refresh(); location.hash='#/start/lived'; };
+  window.onbBornPick=c=>{ dd.dataset.v=c; dd.querySelector('.cddb').innerHTML=`${flagImg(c,22)}<span>${esc(cname(c))}</span><i>▾</i>`; BNSET.clear(); BNSET.add(c); pickLayer(); };
 }
-function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); pickLayer(); if(G&&G.getLayer&&G.getLayer('pickfill')) G.setPaintProperty('pickfill','fill-color',OLC);
-  openSheet(`<div class="pkstep">Step 4 of 4</div><div class="onbmh"><div><h2>Where have you lived?</h2><div class="sub">Tap every country on the map, or search. Include where you live now.</div></div><div class="onbcnt" id="oCnt"><b>0</b><small>lived</small></div></div>
+function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); pickLayer(); olGold();
+  openSheet(`<div class="pkstep">Step 4 of 4</div>${ONBI}<div class="onbmh"><div><h2>Where have you lived?</h2><div class="sub">Tap every country on the map, or search. Include where you live now.</div></div><div class="onbcnt" id="oCnt"><b>0</b><small>lived</small></div></div>
    <div class="pksearch onbs">${ico('globe',18,2.2)}<input id="pkQ" type="search" placeholder="Search a country…" autocomplete="off"></div><div id="pkRes" class="onbres2"></div>
    <div id="pkSel" class="onbsel"></div>${onbFoot('Next')}`,'half pick onbmapsheet');
   $('#pkQ').oninput=e=>pkSearch(e.target.value);
