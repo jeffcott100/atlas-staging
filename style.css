@@ -670,8 +670,8 @@ button.badge.on{border-color:var(--gold)}button.badge:disabled{cursor:default}
 #cmapLeg i.sv{background:var(--ink);color:#fff}#cmapLeg i.sn{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
 @media(max-width:899px){#cmapLeg{left:12px;right:auto;top:calc(76px + env(safe-area-inset-top));bottom:auto;max-width:calc(100vw - 24px)}#cmapLeg .cltap{display:none}}
 /* add-trip form v2 */
-#addBody .fcard{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 16px;margin:12px 0;box-shadow:0 2px 10px rgba(80,60,30,.05)}
-#addBody .fcard>label:first-child{margin-top:0;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
+:is(#addBody,#ceBody) .fcard{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 16px;margin:12px 0;box-shadow:0 2px 10px rgba(80,60,30,.05)}
+:is(#addBody,#ceBody) .fcard>label:first-child{margin-top:0;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
 #addBody select,#addBody input[type=number]{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;font-family:'Nunito',sans-serif}
 #addBody select:focus,#addBody input:focus{outline:none;border-color:var(--jeff);box-shadow:0 0 0 3px rgba(240,138,126,.18)}
 #addBody .frow{display:flex;gap:8px}#addBody .frow>*{flex:1;min-width:0}
@@ -965,7 +965,7 @@ body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
 .sx{padding:0 12px 12px;font-family:Nunito,sans-serif;color:var(--ink)}
 .sxtags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .sxtags span{font:800 11px Nunito;padding:3px 8px;border-radius:999px;background:var(--bg);color:var(--soft)}
-.sxtags .cultural{background:#fde6e2;color:#c2513f}.sxtags .natural{background:#dff2e1;color:#2c7a39}.sxtags .mixed{background:#fbe2a6;color:#8a6510}
+.sxtags .cultural{background:#fde6e2;color:#c2513f}.sxtags .natural{background:#dff2e1;color:#2c7a39}.sxtags .mixed{background:#fbe2a6;color:#8a6510}.sxtags .unesco{background:#fbf2d5;color:#9a7408}
 .sx p{font-size:13px;line-height:1.45;color:var(--ink);margin:0 0 10px}
 .sxl{font:900 10px Nunito;letter-spacing:1.1px;text-transform:uppercase;color:var(--soft);margin-bottom:6px}
 .nchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -1148,12 +1148,12 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 @media(min-width:900px){.sheet:has(.chero) .sheethead,.sheet.full:has(.chero) .sheethead{padding:4px 4px 4px 12px}}
 
 /* Add a trip > Places visited: same layout as the country panel lists (no centred flag-card styles) */
-#addBody .fcard.fpl{text-align:left;cursor:auto;padding:14px 0 0;background:none;border:none;box-shadow:none}
-#addBody .fcard.fpl>label:first-child{padding-left:4px}
-#addBody .fpl .pcards b{display:revert;font-size:inherit;margin:0;white-space:normal}
-#addBody .fpl input[type=search]{background:#fff}
-#addBody .fpl .pgrp .gl{white-space:nowrap}#addBody .fpl .pgrp summary{padding-left:12px;padding-right:10px;gap:6px}
-@media(max-width:420px){#addBody .fpl .pgrp summary{padding-left:10px;padding-right:8px;gap:5px;font-size:14px}}
+:is(#addBody,#ceBody) .fcard.fpl{text-align:left;cursor:auto;padding:14px 0 0;background:none;border:none;box-shadow:none}
+:is(#addBody,#ceBody) .fcard.fpl>label:first-child{padding-left:4px}
+:is(#addBody,#ceBody) .fpl .pcards b{display:revert;font-size:inherit;margin:0;white-space:normal}
+:is(#addBody,#ceBody) .fpl input[type=search]{background:#fff}
+:is(#addBody,#ceBody) .fpl .pgrp .gl{white-space:nowrap}:is(#addBody,#ceBody) .fpl .pgrp summary{padding-left:12px;padding-right:10px;gap:6px}
+@media(max-width:420px){:is(#addBody,#ceBody) .fpl .pgrp summary{padding-left:10px;padding-right:8px;gap:5px;font-size:14px}}
 .nunx{font:800 9px Nunito;font-style:normal;text-transform:uppercase;letter-spacing:.04em;color:#8a6d1f;background:#fdf3d7;border-radius:6px;padding:1px 5px;margin-left:2px}
 .lcr{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;color:#fff;vertical-align:-3px;margin-right:4px;flex:none}
 .lcr svg{width:10px;height:10px}
