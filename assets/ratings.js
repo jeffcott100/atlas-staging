@@ -21,11 +21,13 @@ function migrate(){ if(!CN()) return 0; const d=load(), out={}, ks=Object.keys(d
   ks.forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1), ck=c+'|'+cof(c,n); if(ck!==k) moved++; if(ck in out){ moved++; delete out[ck]; } out[ck]=d[k]; });
   if(!moved) return 0; if(!localStorage.getItem('atlas.ratingsBak')) localStorage.setItem('atlas.ratingsBak',JSON.stringify(d)); localStorage.setItem(RK,JSON.stringify(out)); return moved; }
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const GR={Territory:['#7fd0c8','#e2f4f1'],City:['#7fb7d6','#dcecf3'],UNESCO:['#e9c45a','#fbf2d5'],Nature:['#8fc9a0','#e3f3e6']};
+const GR={Country:['#f0b27a','#fdeedd'],Territory:['#7fd0c8','#e2f4f1'],City:['#7fb7d6','#dcecf3'],UNESCO:['#e9c45a','#fbf2d5'],Nature:['#8fc9a0','#e3f3e6']};
 const ICO={love:RI('love',18),rec:RI('rec',18),no:RI('no',18),neutral:RI('neutral',18)}, LBL={love:'Loved',rec:'Liked',neutral:'Okay',no:'Not for me'};
 const norm=v=>v==='skipped'||v==='skip'?'neutral':v;
 let WHCI=null, H={};
 const typeOf=(c,n)=>H.typeOf(c,n), cname=c=>H.cname(c), iso2=c=>H.iso2(c), ptxt=n=>H.ptxt?H.ptxt(n):n, avSrc=k=>H.avSrc(k), bannerUrl=c=>H.bannerUrl?H.bannerUrl(c):'', npIcon=n=>H.npIcon?H.npIcon(n):'';
+const nameOf=p=>p.n?ptxt(p.n):cname(p.c); // a card with no place name rates the country itself (stored as 'ITA|')
+const cntTxt=l=>{ const k=l.filter(p=>!p.n).length, m=l.length-k; return [k?k+(k===1?' country':' countries'):'',m?m+(m===1?' place':' places'):''].filter(Boolean).join(' and '); };
 const whcIco=n=>{ if(!WHCI){ WHCI={}; (window.WHC||[]).forEach(r=>{ WHCI[r[0]]=[r[5],r[4]]; }); } return WHCI[n]; };
 function artOf(code,n,grp){ if(grp==='City'){ const ci=(window.CITYIMG||{})[code+'|'+n]; if(ci) return 'assets/citybadges/'+ci; } if(H.art){ const a=H.art(code,n,grp); if(a) return a; } const b=(window.PLACE_BADGES||{})[n]; if(b) return badgeSrc(b);
   const w=whcIco(n); if(w&&w[0]) return badgeSrc(w[0]);
@@ -34,7 +36,8 @@ function artOf(code,n,grp){ if(grp==='City'){ const ci=(window.CITYIMG||{})[code
 const flagSrc=code=>{ const a=iso2(code); return a?'assets/flags-circle/'+a+'.svg':''; };
 // Build cards: trip places (cities / UNESCO / nature) + parks & natural sites ticked with the trip.
 function cropSt(src){ const m=String(src||'').match(/assets\/(.+)$/), c=m&&(window.BADGECROP||{})[m[1]]; return c?` style="transform:translate(${c[1]}%,${c[2]}%) scale(${c[0]})"`:''; }
-function items(code,places,extras,out=[],seen=new Set()){
+function items(code,places,extras,out=[],seen=new Set(),country){
+  if(country&&!seen.has(code+'|')){ seen.add(code+'|'); const f=flagSrc(code); out.push({c:code,n:'',grp:'Country',kind:'🌍 Country',art:bannerUrl(code)||f,sym:f}); }
   const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+cof(code,n))) return; seen.add(code+'|'+cof(code,n)); out.push({c:code,n,grp,kind,art:artOf(code,n,grp),sym:H.sym?H.sym(grp,code,n):''}); };
   (places||[]).forEach(n=>{ const t=typeOf(code,n), w=whcIco(n);
     if(H.isTerr&&H.isTerr(code,n)) add(n,'Territory','🏝️ Territory');
@@ -43,18 +46,18 @@ function items(code,places,extras,out=[],seen=new Set()){
     else add(n,'Nature','🌲 Nature'); });
   (extras||[]).forEach(([n,k])=>add(n,'Nature',k==='np'?'🌲 National park':whcIco(n)?'🌲 Nature · UNESCO':'🌲 Nature'));
   return out; }
-function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,extras:o.extras}], P=[], seen=new Set(); G.forEach(g=>items(g.code,g.places,g.extras,P,seen)); if(!P.length) return;
-  { const GO={City:1,UNESCO:2,Nature:3,Territory:4}; P.sort((a,b)=>(GO[a.grp]||9)-(GO[b.grp]||9)||String(ptxt(a.n)).localeCompare(String(ptxt(b.n)))); } // cards grouped city, UNESCO, park, territory; A to Z within
+function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,extras:o.extras}], P=[], seen=new Set(); G.forEach(g=>items(g.code,g.places,g.extras,P,seen,g.country)); if(!P.length) return;
+  { const GO={Country:.5,City:1,UNESCO:2,Nature:3,Territory:4}; P.sort((a,b)=>(GO[a.grp]||9)-(GO[b.grp]||9)||String(nameOf(a)).localeCompare(String(nameOf(b)))); } // cards grouped country, city, UNESCO, park, territory; A to Z within
   const CS=[...new Set(P.map(p=>p.c))], code=CS[0], MC=CS.length>1;
   const PM=o.mode==='place', N=P.length, cn=MC?CS.length+' countries':cname(code), fl=MC?'':flagSrc(code), d=new Date(String(o.start||'').length>=7?String(o.start).slice(0,10)+'T12:00':Date.now()), dt=isNaN(d)?new Date():d;
   const mon=dt.toLocaleDateString('en-US',{month:'long',year:'numeric'}), short=dt.toLocaleDateString('en-US',{month:'short',year:'numeric'});
   const R0=load(), R=P.map(p=>getR(p.c,p.n)||'neutral'); let i=0;
   const me=H.me, mc=H.countries||0, mp=H.nplaces||0;
   let ak=localStorage.getItem('atlas.avatar'); if(ak&&window.avFix) ak=window.avFix(ak);
-  const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tfl" src="${fl}" alt="">`:''}<div><b>${E(cn)} · ${N} place${N===1?'':'s'}</b></div></div>`;
+  const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tfl" src="${fl}" alt="">`:''}<div><b>${!MC&&N===1&&!P[0].n?E(cn):`${E(cn)} · ${cntTxt(P)}`}</b></div></div>`;
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
   root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&!(+ak.slice(1)>=24&&+ak.slice(1)<=29))?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${mp} places · ${mc} countries</small></div></div>${head('')}</div>
-   <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
+   <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?(P.every(p=>!p.n)?'Rate your countr'+(N===1?'y':'ies'):'Rate your place'+(N===1?'':'s')):'Rate your trip'}</h1><div class="prog"></div></div>
     <div class="bar"><i></i></div><div class="glg" aria-label="Gestures"><span class="gt">👆👆 <b>Double tap</b> Love</span><span class="gl">👈 <b>Left</b> Not for me</span><span class="gr">👉 <b>Right</b> Liked</span><span class="gd">👇 <b>Down</b> Okay</span></div>
     <div class="deck"></div>
     <div class="acts"><button class="n" data-a="left" aria-label="Not for me">${RI('no',28)}</button><button class="s" data-a="neutral" aria-label="Okay">${RI('neutral',24)}</button><button class="y" data-a="right" aria-label="Liked">${RI('rec',28)}</button><button class="lv" data-a="love" aria-label="Loved">${RI('love',30)}</button></div>
@@ -65,7 +68,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
      <div class="tr"><div class="tm"><i class="tc sd"></i><em class="tf">👇</em></div><div><b>Swipe down</b><span>${RI('neutral',16)} Okay</span></div></div>
      <div class="tr"><div class="tm"><i class="tc dt"></i><em class="tf tap">👆</em><em class="th">${RI('love',22)}</em></div><div><b>Double tap photo</b><span>${RI('love',16)} Loved it</span></div></div></div>
      <button class="cta" data-a="tutok">Got it</button><label class="tno"><input type="checkbox"> Don't show again</label></div></div>
-    <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Rate ${N} place${N===1?'':'s'}. Saved as you go.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
+    <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Rate ${cntTxt(P)}. Saved as you go.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
   if(localStorage.getItem('atlas.rateTutOff')==='1') root.querySelector('.tut').remove();
@@ -74,7 +77,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
   function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=(H.terrFlag&&H.terrFlag(p.c,p.n))||flagSrc(p.c), cn=cname(p.c);
-    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><span class="artw"><img class="art" src="${E(p.art||p.sym)}" alt=""${cropSt(p.art)}></span></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
+    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><span class="artw"><img class="art" src="${E(p.art||p.sym)}" alt=""${cropSt(p.art)}></span></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(nameOf(p))}">${E(nameOf(p))}</h3><div class="when">${E(p.n?cn:H.continentOf?H.continentOf(p.c):'')}</div></div></div>`;
     return c; }
   function render(){ deck.innerHTML=''; $('.prog').textContent=Math.min(i+1,N)+'/'+N; $('.bar i').style.width=(i/N*100)+'%';
     if(i>=N) return finish(); if(i+1<N){ const u=mk(i+1); u.classList.add('under'); deck.append(u); } const c=mk(i); deck.append(c); drag(c); }
@@ -92,11 +95,11 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
   function finish(){ const dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
-    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>${PM?'Thanks for rating!':'Trip rated!'}</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]} <small>${LBL[R[k]]}</small></button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
+    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>${PM?'Thanks for rating!':'Trip rated!'}</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(nameOf(p))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]} <small>${LBL[R[k]]}</small></button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
     dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'neutral',neutral:'no',no:'love'}[R[k]]||'love'; R[k]=nx; store(P[k].c,P[k].n,nx); b.innerHTML=ICO[nx]+' <small>'+LBL[nx]+'</small>'; });
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
     if(v==='tutok'){ const t=$('.tut'); if(t.querySelector('input').checked) localStorage.setItem('atlas.rateTutOff','1'); t.remove(); return; } if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
   render(); }
-window.AtlasRate={open, LBL, ICO, get:getR, migrate, set:(c,n,v)=>{ if(LBL[v]) store(c,n,v); }, cat:(c,n,k,h)=>{ if(h) H=h; const it=items(c,k?[]:[n],k?[[n,k]]:[])[0]; return it?it.grp:''; }, all:()=>{ const d=load(), o={}; Object.keys(d).forEach(k=>{ const v=norm(d[k]); if(v) o[k]=v; }); return o; }};
+window.AtlasRate={open, cntTxt, LBL, ICO, get:getR, migrate, set:(c,n,v)=>{ if(LBL[v]) store(c,n,v); }, cat:(c,n,k,h)=>{ if(h) H=h; if(!n) return 'Country'; const it=items(c,k?[]:[n],k?[[n,k]]:[])[0]; return it?it.grp:''; }, all:()=>{ const d=load(), o={}; Object.keys(d).forEach(k=>{ const v=norm(d[k]); if(v) o[k]=v; }); return o; }};
 })();
