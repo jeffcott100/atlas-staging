@@ -1574,7 +1574,8 @@ const needBorn = () => false;
 function bornNag(){ const pb=$('#pkBorn'); toast('Pick your birth country first'); if(pb){ pb.classList.add('bad'); pb.focus(); } }
 // First-run onboarding: 1) pick your color (themes the rest of onboarding + app) 2) pick an avatar (built-in set, no upload) 3) countries 4) details. Saved to the profile.
 const ONBS='atlas.onbStyle', ONBC='atlas.onbColor';
-function onbMapLock(){ return /^#\/?start(\/(color|avatar))?\/?$/.test(location.hash||'') || (document.body.classList.contains('onbing') && !/^#\/?start\/(born|lived)/.test(location.hash||'')); }
+// Only onboarding steps 1-2 (color, avatar) lock map clicks. Bare #/start is Add countries fast, where a map tap must pick.
+function onbMapLock(){ return /^#\/?start\/(color|avatar)\/?$/.test(location.hash||''); }
 ['click','dblclick'].forEach(t=>window.addEventListener(t,e=>{ if(onbMapLock() && e.target.closest && e.target.closest('#globe')){ e.stopPropagation(); e.preventDefault(); } },true));
 function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
   const theme=c=>document.documentElement.style.setProperty('--jeff', LT(c));
