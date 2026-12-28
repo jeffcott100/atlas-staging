@@ -3,8 +3,8 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Mockup: Onboarding (Atlas)</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/vendor/maplibre/maplibre-gl.css?v=ob20261228">
-<link rel="stylesheet" href="../../style.css?v=ob20261228">
+<link rel="stylesheet" href="../../assets/vendor/maplibre/maplibre-gl.css?v=ob20261228b">
+<link rel="stylesheet" href="../../style.css?v=ob20261228b">
 <style>
 :root{--vis:var(--jeff);--liv:var(--gold);--both:#b46cc9}
 html,body{overflow:hidden}
@@ -28,7 +28,7 @@ html,body{overflow:hidden}
 .ctr{font-family:'Fredoka';font-weight:700;font-size:30px;line-height:1;color:var(--jeff);min-width:54px;text-align:center;transition:transform .15s}
 .ctr.pop{transform:scale(1.3)}
 .ctr small{display:block;font:800 10px Nunito;letter-spacing:1px;text-transform:uppercase;color:var(--soft)}
-.ft .btn{margin:0;flex:1}.ft .btn.bk{flex:0 0 auto;padding-left:18px;padding-right:18px}
+.ft .btn{margin:0;flex:1}.ft .btn.bk{flex:0 0 auto;width:auto;padding-left:18px;padding-right:18px}
 .obm{margin-bottom:4px}
 .alt{border:none;background:none;color:var(--jeff);font-weight:800;font-size:13.5px;padding:4px 16px 0;margin-top:10px;text-align:left;align-self:flex-start}
 .ft{margin-top:6px}
@@ -70,20 +70,34 @@ textarea:focus{border-color:var(--jeff)}
 .stats{display:flex;gap:8px;padding:10px 16px 0}.stats div{flex:1;background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px;text-align:center}.stats b{display:block;font:700 24px Fredoka}.stats small{font:800 10px Nunito;letter-spacing:1px;text-transform:uppercase;color:var(--soft)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;min-height:38px}.chip{display:flex;align-items:center;gap:5px;flex:none;border:2px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px 3px 3px;font:800 12.5px Nunito}.chip img{width:22px;height:22px;border-radius:50%}.chip i{width:8px;height:8px;border-radius:50%}
 .rmv{display:block;margin:8px auto 0;border:none;background:none;color:var(--soft);font-weight:800;font-size:13px}
+.born{display:flex;align-items:center;gap:8px;margin:0 16px 8px;padding:8px 12px}
+.born h4{margin:0;flex:none}.born select{flex:1;min-width:0;border:2px solid var(--line);border-radius:11px;padding:7px 8px;font:800 14px Nunito;background:#fff}
+.born input,.lc input{border:2px solid var(--line);border-radius:11px;padding:7px 8px;font:800 14px Nunito;background:#fff;width:74px}
+.lc{margin:0 0 8px}.lc .ptitle{font-size:16px}.lc .ptitle img{width:26px;height:26px}
+.lc .fr{font-size:13.5px}.lc .tt input{width:52px}.lc .tt span{font-weight:700;color:var(--soft);font-size:12.5px;margin:0 6px 0 3px}
+.hint{font-size:11.5px;color:var(--soft);font-weight:700;margin-top:-2px}
+.chip.x::after{content:'×';margin-left:2px;color:var(--soft);font-weight:900}
 @media(min-width:760px){.hd h2{font-size:32px}.obm{margin:0 16px}}
 </style></head><body>
 <div class="mk-tag">Mockup · onboarding</div>
 
 <section class="scr on" id="s1">
- <div class="hd"><div class="steps"><i class="on"></i><i></i><i></i></div><h2>Where have you lived?</h2><div class="sub">Tap or search every country you've called home.</div></div>
+ <div class="hd"><div class="steps"><i class="on"></i><i></i><i></i><i></i></div><h2>Where have you lived?</h2><div class="sub">Pick every country you've called home. Details come next.</div></div>
+ <div class="blk born"><h4>Born</h4><select id="bc"><option value="">Country (optional)</option></select><input type="number" id="by" inputmode="numeric" placeholder="Year"></div>
  <div id="obmap" class="obm"><div class="mm" id="m1"></div><div class="srch"><input id="q1" placeholder="Search countries…" autocomplete="off"><div class="sres" id="sres1"></div></div></div>
  <div class="chips" id="ch1"></div>
  <button class="alt" data-go="s4">✨ Rather type it? Add trips with AI</button>
- <div class="ft"><button class="btn ghost bk" data-back disabled style="opacity:.4">← Back</button><div class="ctr" id="ctr1" style="color:var(--liv)">0<small>lived</small></div><button class="btn" id="done1">Next: places visited</button></div>
+ <div class="ft"><button class="btn ghost bk" data-back disabled style="opacity:.4">← Back</button><div class="ctr" id="ctr1" style="color:var(--liv)">0<small>lived</small></div><button class="btn" id="done1">Next</button></div>
+</section>
+
+<section class="scr" id="s3">
+ <div class="hd"><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div><h2>A few quick details</h2><div class="sub">All optional. Total time includes living there and every visit before or after.</div></div>
+ <div class="list" id="lcards"></div>
+ <div class="ft"><button class="btn ghost bk" data-back>← Back</button><button class="btn" id="done3">Next: places visited</button></div>
 </section>
 
 <section class="scr" id="s2">
- <div class="hd"><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h2>Where have you visited?</h2><div class="sub">Tap or search as many as you like. Gold = lived; tap one to mark Both.</div></div>
+ <div class="hd"><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><h2>Where have you visited?</h2><div class="sub">Tap or search as many as you like. Gold = lived; tap one to mark Both.</div></div>
  <div class="legend"><span><i style="background:var(--vis)"></i>Visited</span><span><i style="background:var(--liv)"></i>Lived</span><span><i style="background:var(--both)"></i>Both</span></div>
  <div id="obmap2" class="obm"><div class="mm" id="m3"></div><div class="srch"><input id="q2" placeholder="Search countries…" autocomplete="off"><div class="sres" id="sres2"></div></div></div>
  <div class="chips" id="ch2"></div>
@@ -104,7 +118,7 @@ textarea:focus{border-color:var(--jeff)}
 </section>
 
 <section class="scr" id="s6">
- <div class="hd"><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div><h2>Your Atlas 🎉</h2><div class="sub" id="s6s"></div></div>
+ <div class="hd"><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><h2>Your Atlas 🎉</h2><div class="sub" id="s6s"></div></div>
  <div id="pmap"><div class="mm" id="m2"></div></div>
  <div class="stats" id="stats"></div>
  <div class="flags" id="flags"></div>
@@ -124,7 +138,7 @@ textarea:focus{border-color:var(--jeff)}
 <div id="veil"></div>
 
 <script type="module">
-import * as maplibregl from "../../assets/vendor/maplibre/maplibre-gl.mjs?v=ob20261228";
+import * as maplibregl from "../../assets/vendor/maplibre/maplibre-gl.mjs?v=ob20261228b";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const COL={v:'#f08a7e',l:'#f0b43c',b:'#b46cc9'}, LBL={v:'Visited',l:'Lived',b:'Both'};
 const SEL=new Map(); // A3 -> {k, trips, t, u, ym, home, a2, name}
@@ -141,15 +155,16 @@ const paint=()=>{[M1,M2,M3].forEach(m=>m&&m.isStyleLoaded()&&m.setPaintProperty(
  const vals=[...SEL.values()],nl=vals.filter(s=>s.k!=='v').length,nv=vals.filter(s=>s.k!=='l').length;
  [['#ctr1',nl],['#ctr2',nv]].forEach(([id,n])=>{const c=$(id);if(+c.firstChild.nodeValue!==n){c.firstChild.nodeValue=n;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);}});
  const chips=f=>[...SEL].filter(([c,s])=>f(s)).map(([c,s])=>`<button class="chip" data-c="${c}"><img src="${flag(c)}" onerror="this.style.visibility='hidden'">${s.name}<i style="background:${COL[s.k]}"></i></button>`).join('');
- $('#ch1').innerHTML=chips(s=>s.k!=='v');$('#ch2').innerHTML=chips(s=>s.k!=='l');};
+ $('#ch1').innerHTML=chips(s=>s.k!=='v').replaceAll('class="chip"','class="chip x"');$('#ch2').innerHTML=chips(s=>s.k!=='l');};
 function pick(c){const n=NAMES.find(x=>x.c===c);if(!n)return;
- if(!SEL.has(c)){SEL.set(c,{k:STEP,trips:1,t:'',u:'w',ym:'',home:false,a2:n.a2,name:n.n,isNew:true});paint();}
+ if(STEP==='l'){const s=SEL.get(c);if(!s)SEL.set(c,{k:'l',trips:1,t:'',u:'w',ym:'',ly:'',lm:'',home:false,a2:n.a2,name:n.n});else if(s.k==='v')s.k='b';else if(s.k==='b')s.k='v';else drop(c);paint();return;}
+ if(!SEL.has(c)){SEL.set(c,{k:STEP,trips:1,t:'',u:'w',ym:'',ly:'',lm:'',home:false,a2:n.a2,name:n.n,isNew:true});paint();}
  openPanel(c);}
 const bindMap=m=>{m.on('click','cfill',e=>(LASTMAP=Date.now(),pick(e.features[0].properties.ADM0_A3)));m.on('mouseenter','cfill',()=>m.getCanvas().style.cursor='pointer');m.on('mouseleave','cfill',()=>m.getCanvas().style.cursor='');};
 fetch('../../assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
  d.features=d.features.filter(f=>f.geometry);FC=d;
  NAMES=d.features.map(f=>({c:f.properties.ADM0_A3,n:f.properties.NAME,a2:a2(f)})).filter(n=>n.c!=='ATA').sort((a,b)=>a.n.localeCompare(b.n));
- M1=mkMap('m1');bindMap(M1);M1.on('load',paint);
+ $('#bc').insertAdjacentHTML('beforeend',NAMES.map(n=>`<option value="${n.c}">${n.n}</option>`).join(''));M1=mkMap('m1');bindMap(M1);M1.on('load',paint);
 });
 window.OBM=()=>STEP==='l'?M1:M3; window.PICK=pick;
 const HIST=[];let CUR='s1',LASTMAP=0,LASTCLOSE=0;
@@ -163,9 +178,18 @@ $$('[data-go]').forEach(b=>b.onclick=adv(()=>go(b.dataset.go)));
 $$('[data-back]').forEach(b=>b.onclick=adv(()=>{const p=HIST.pop();if(p)go(p,true);}));
 [1,2].forEach(i=>{const q=$('#q'+i),sres=$('#sres'+i);
  const rs=()=>{const v=q.value.trim().toLowerCase();if(!v){sres.innerHTML='';return;}sres.innerHTML=NAMES.filter(n=>n.n.toLowerCase().includes(v)).slice(0,5).map(n=>{const s=SEL.get(n.c);return `<button data-c="${n.c}"><img src="../../assets/flags-circle/${n.a2}.svg" onerror="this.style.visibility='hidden'">${n.n}<span class="ck">${s?`<span style="color:${COL[s.k]}">${LBL[s.k]}</span>`:'+'}</span></button>`;}).join('');};
- q.oninput=rs;sres.onclick=e=>{const b=e.target.closest('button');if(!b)return;q.value='';sres.innerHTML='';pick(b.dataset.c);};
- $('#ch'+i).onclick=e=>{const b=e.target.closest('.chip');if(b)openPanel(b.dataset.c);};});
-$('#done1').onclick=adv(()=>go('s2'));
+ q.oninput=rs;sres.onclick=e=>{const b=e.target.closest('button');if(!b)return;pick(b.dataset.c);if(i===1){rs();q.focus();}else{q.value='';sres.innerHTML='';}};
+ $('#ch'+i).onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(i===1){pick(b.dataset.c);rs();}else openPanel(b.dataset.c);};});
+const BORN={c:'',y:''};$('#bc').onchange=e=>BORN.c=e.target.value;$('#by').oninput=e=>BORN.y=e.target.value;
+function renderCards(){$('#lcards').innerHTML=[...SEL].filter(([c,s])=>s.k!=='v').map(([c,s])=>`<div class="blk lc" data-c="${c}"><div class="ptitle"><img src="${flag(c)}" onerror="this.style.visibility='hidden'">${s.name}</div>
+ <div class="fr">Year started<input type="number" data-f="ym" value="${s.ym}" inputmode="numeric" placeholder="2019"></div>
+ <div class="fr">Total time<span class="tt"><input type="number" data-f="ly" value="${s.ly||''}" min="0" inputmode="numeric" placeholder="0"><span>yrs</span><input type="number" data-f="lm" value="${s.lm||''}" min="0" max="11" inputmode="numeric" placeholder="0"><span>mos</span></span></div>
+ <div class="hint">Including all trips before and after</div>
+ <div class="fr">Still living here?<button class="tog${s.home?' on':''}" data-f="home"></button></div></div>`).join('');}
+$('#lcards').oninput=e=>{const f=e.target.dataset.f,c=e.target.closest('.lc')?.dataset.c;if(f&&c)SEL.get(c)[f]=e.target.value;};
+$('#lcards').onclick=e=>{const b=e.target.closest('.tog');if(!b)return;const s=SEL.get(b.closest('.lc').dataset.c);s.home=!s.home;b.classList.toggle('on',s.home);};
+$('#done3').onclick=adv(()=>go('s2'));
+$('#done1').onclick=adv(()=>{if([...SEL.values()].some(s=>s.k!=='v')){renderCards();go('s3');}else go('s2');});
 let PC,PS;
 function syncPanel(){const lv=PS.k!=='v';
  const both=STEP==='v'&&lv;
@@ -188,7 +212,7 @@ $('#prm').onclick=()=>{const s=SEL.get(PC);if(s.k==='b')s.k=STEP==='l'?'v':'l';e
 // AI
 const EX='I lived in Spain for two years, visited Portugal three times for a total of two weeks, and spent a month traveling around Japan.';
 $('#useex').onclick=()=>$('#ai').value=EX;
-const PARSE=[{c:'ESP',name:'Spain',a2:'es',k:'l',trips:1,t:'',u:'w',ym:'2023',home:false,d:'Lived · 2 years'},{c:'PRT',name:'Portugal',a2:'pt',k:'v',trips:3,t:'2',u:'w',ym:'',home:false,d:'Visited · 3 trips · 2 weeks total'},{c:'JPN',name:'Japan',a2:'jp',k:'v',trips:1,t:'1',u:'m',ym:'',home:false,d:'Visited · 1 trip · 1 month'}];
+const PARSE=[{c:'ESP',name:'Spain',a2:'es',k:'l',trips:1,t:'',u:'w',ym:'2023',ly:'2',lm:'0',home:false,d:'Lived · 2 years'},{c:'PRT',name:'Portugal',a2:'pt',k:'v',trips:3,t:'2',u:'w',ym:'',home:false,d:'Visited · 3 trips · 2 weeks total'},{c:'JPN',name:'Japan',a2:'jp',k:'v',trips:1,t:'1',u:'m',ym:'',home:false,d:'Visited · 1 trip · 1 month'}];
 $('#org').onclick=()=>{if(!$('#ai').value.trim())$('#ai').value=EX;$('#found').innerHTML=PARSE.map((p,i)=>`<label class="row"><img src="../../assets/flags-circle/${p.a2}.svg"><span class="nm">${p.name}<small>${p.d}</small></span><input type="checkbox" checked data-i="${i}" style="width:22px;height:22px;accent-color:#f08a7e"></label>`).join('');go('s5');};
 $('#addai').onclick=()=>{HIST.length=0;$$('#found input:checked').forEach(x=>{const {c,d,...s}=PARSE[x.dataset.i];SEL.set(c,{...s});});paint();go('s1');};
 $('#finish').onclick=adv(()=>go('s6'));
@@ -197,5 +221,5 @@ function renderProfile(){const v=[...SEL.values()];const nl=v.filter(s=>s.k!=='v
  $('#stats').innerHTML=`<div><b>${SEL.size}</b><small>countries</small></div><div><b>${Math.round(SEL.size/195*100)}%</b><small>of world</small></div><div><b>${nl}</b><small>lived in</small></div>`;
  $('#flags').innerHTML=[...SEL].map(([c,s],i)=>`<div class="fl" style="animation-delay:${i*60}ms"><img src="${flag(c)}" onerror="this.style.visibility='hidden'">${s.name}</div>`).join('');
  if(!M2){M2=mkMap('m2');M2.on('load',paint);}else{M2.resize();paint();}}
-$('#restart').onclick=()=>{SEL.clear();paint();$('#ai').value='';HIST.length=0;go('s1',true);};
+$('#restart').onclick=()=>{SEL.clear();BORN.c=BORN.y='';$('#bc').value='';$('#by').value='';paint();$('#ai').value='';HIST.length=0;go('s1',true);};
 </script></body></html>
