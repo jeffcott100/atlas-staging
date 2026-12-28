@@ -59,7 +59,7 @@ const lvMigrate = () => { lvNorm(); (S.users||[]).forEach(u=>{ const lr=S.trips.
   S.lvm=1; S.lvm2=1; };
 lvMigrate();
 const livedLabel = m => { m=+m||0; if(m>=12){ const y=+(m/12).toFixed(m%12?1:0); return y+(y===1?' year':' years'); } return m+(m===1?' month':' months'); };
-const AVATARS=['p11','p2','p16','p38','p7','p36','p35','p8','p18','p21','p42','p43','p5','p20','p3','p4','p33','p15','p41','p40','p1','p12','p44','p39']; // girl/boy alternating (Dec 28)
+const AVATARS=['p11','p3','p4','p7','p36','p42','p2','p33','p38','p5','p15','p18','p8','p1','p21','p16','p40','p44','p43','p41','p12','p35','p20','p39']; // girl/boy alternating (Dec 28)
 const AVICONS=['p24','p25','p26','p27'];
 const AVFALL={p9:'p8',p13:'p12',p14:'p11',p17:'p4',p19:'p33',p22:'p18',p23:'p4',p30:'p18',p31:'p4',p6:'p40',p10:'p39',p32:'p40',p34:'p39',p37:'p42',p28:'p26',p29:'p27'};
 window.avFix=k=>AVFALL[k]||k;
