@@ -460,11 +460,17 @@ function countryArea(code){ const f=BYCODE[code]; if(!f) return 0; const p=f.geo
 function buildLabels(){
   if(!LBL){ LBL=document.createElement('div'); LBL.id='plabels'; $('#globe').appendChild(LBL); }
   LBL.innerHTML=''; LBLS=[];
-  if(OPEN || H2H || SITES || !G || !PLAYER) return;
-  LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:labelPt(c), area:countryArea(c)})).filter(x=>x.at).map(x=>{ const st=stats(PLAYER,x.c), u=user(PLAYER); x.pri=(u&&u.born===x.c)||(st&&st.livedMo>0)?1:0; return x; }).sort((a,b)=>(b.pri-a.pri)||b.area-a.area); // born/lived first
+  if(ONBL && G && !SITES){ LBLS=[...new Set(FEATURES.map(codeOf))].filter(c=>c&&BYCODE[c]&&!OWNF[c]).map(c=>({c, at:labelPt(c), area:countryArea(c)})).filter(x=>x.at); onbLblSort(); }
+  else if(OPEN || H2H || SITES || !G || !PLAYER) return;
+  else   LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:labelPt(c), area:countryArea(c)})).filter(x=>x.at).map(x=>{ const st=stats(PLAYER,x.c), u=user(PLAYER); x.pri=(u&&u.born===x.c)||(st&&st.livedMo>0)?1:0; return x; }).sort((a,b)=>(b.pri-a.pri)||b.area-a.area); // born/lived first
   LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
+  if(ONBL) LBLS.forEach(x=>{ x.w=x.el.offsetWidth; x.h=x.el.offsetHeight; }); // ~200 labels: measure once, not on every pan frame
   placeLabels();
 }
+// Dec 28 (Jeff): the born, lived and first Add countries steps of onboarding label every country in the Me-view style. Set by those steps, cleared by route().
+let ONBL=false;
+function onbLabels(on){ if(!on && !ONBL) return; ONBL=on; buildLabels(); if(on) [450,1500].forEach(ms=>setTimeout(()=>{ if(!ONBL) return; LBLS.forEach(x=>{ x.w=x.el.offsetWidth; x.h=x.el.offsetHeight; }); placeLabels(); },ms)); } // again once the panel, fonts and flags have settled
+function onbLblSort(){ const on=c=>PICK&&[...PICK].some(k=>pkCode(k)===c)?1:0; LBLS.forEach(x=>{ x.pri=on(x.c); }); LBLS.sort((a,b)=>(b.pri-a.pri)||b.area-a.area); } // picks first
 // Dec 27b: one fixed anchor per country (pole of inaccessibility of its largest polygon). Labels never move between spots on zoom:
 // each is centred on its anchor (tiny countries: always just right of it), and only shows or hides, greedy by priority, so nothing overlaps.
 const LBLPT={};
@@ -482,11 +488,12 @@ function labelPt(code){ if(LBLPT[code]) return LBLPT[code]; const f=BYCODE[code]
 function placeLabels(){
   if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, P=4;
   const hit=(a,c)=>a.l<c.r&&a.r>c.l&&a.t<c.b&&a.b>c.t, placed=[];
-  LBLS.forEach(x=>{ x.el.style.visibility='hidden'; const p=G.project([x.at.lng,x.at.lat]), w=x.el.offsetWidth||80, h=x.el.offsetHeight||20;
+  if(ONBL && !sheet.classList.contains('hidden')){ const g=G.getContainer().getBoundingClientRect(), s=sheet.getBoundingClientRect(); placed.push({l:s.left-g.left,r:s.right-g.left,t:s.top-g.top,b:s.bottom-g.top}); } // never half under the panel
+  LBLS.forEach(x=>{ x.el.style.visibility='hidden'; const p=G.project([x.at.lng,x.at.lat]), w=x.w||x.el.offsetWidth||80, h=x.h||x.el.offsetHeight||20;
     if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180, cosd=Math.sin(c.lat*R)*Math.sin(x.at.lat*R)+Math.cos(c.lat*R)*Math.cos(x.at.lat*R)*Math.cos((x.at.lng-c.lng)*R); if(cosd<0.15) return; }
     if(!isFinite(p.x)) return; const cx=p.x+(x.area<0.6?w/2+6:0), cy=p.y; // tiny = fixed by geographic size, not zoom, so it never flips
     const b={l:cx-w/2-P,r:cx+w/2+P,t:cy-h/2-P,b:cy+h/2+P}; if(b.l<0||b.r>W||b.t<0||b.b>H||placed.some(o=>hit(b,o))) return;
-    placed.push(b); x.el.style.visibility='visible'; x.el.style.opacity = LEADF && !SUM.leads[ME].includes(x.c) ? .35 : ''; x.el.style.transform=`translate(${Math.round(cx-w/2)}px,${Math.round(cy-h/2)}px)`; });
+    placed.push(b); x.el.style.visibility='visible'; x.el.style.opacity = LEADF && !ONBL && !SUM.leads[ME].includes(x.c) ? .35 : ''; x.el.style.transform=`translate(${Math.round(cx-w/2)}px,${Math.round(cy-h/2)}px)`; });
 }
 // Flat (mercator) vs Globe (3D rotatable) projection
 // r120: initial globe zoom sized so the globe fills the card with a small side margin
@@ -768,6 +775,7 @@ function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); e
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
 window.MK={get INFO(){return INFO},firstVisit:uid=>firstVisit(uid),sgroups:(c)=>siteGroupItems(c,new Set()),ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
 function route(){
+  onbLabels(false);
   const h = location.hash.replace(/^#\/?/,'').split('/');
   const onbing=!localStorage.getItem('atlas.onb') && !S.trips.some(t=>t.user===ME && !t.bornSpan) && !localStorage.getItem('atlas.tourSeen');
   document.body.classList.toggle('onbing', onbing && h[0]==='start');
@@ -1543,7 +1551,7 @@ async function showRecap(y){
 
 // ---------- quick first-run: pick countries (search + map tap), then optional details ----------
 let PICK = null;
-function pickLayer(){ if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!G.getLayer('pickfill')){ G.addLayer({id:'pickfill', type:'fill', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':.85}}, G.getLayer('terrhit')?'terrbase':G.getLayer('lakes')?'lakes':undefined); G.addLayer({id:'pickline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'line-color':'#fff','line-width':1.2}}); }
+function pickLayer(){ if(ONBL){ onbLblSort(); placeLabels(); } if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!G.getLayer('pickfill')){ G.addLayer({id:'pickfill', type:'fill', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':.85}}, G.getLayer('terrhit')?'terrbase':G.getLayer('lakes')?'lakes':undefined); G.addLayer({id:'pickline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'line-color':'#fff','line-width':1.2}}); }
   if(!G.getLayer('pickterr') && G.getSource('terr')) G.addLayer({id:'pickterr', type:'fill', source:'terr', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':1}}, G.getLayer('lakes')?'lakes':undefined);
   const ls=PICK?[...PICK]:[]; if(OLMAP&&PICK===OLIV){ const b=bornKey(ALLU.find(x=>x.id===ME)); if(b&&!ls.includes(b)) ls.push(b); } // onboarding lived step: birth country stays lit
   if(!G.getLayer('pickterrdot') && G.getSource('tsmall')) G.addLayer({id:'pickterrdot', type:'circle', source:'tsmall', maxzoom:6, filter:['in',['get','code'],['literal',[]]], paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,4,4,5.5],'circle-color':user(ME).color,'circle-stroke-color':'#fff','circle-stroke-width':1.2}}); // small islands stay visible when picked
@@ -1669,6 +1677,7 @@ function showBorn(){ olMapOff(); const me=ALLU.find(x=>x.id===ME)||{}, ny=new Da
   $('#onbSkip').onclick=()=>{ location.hash='#/start/lived'; };
   $('#onbNext').onclick=()=>{ keep(); refresh(); location.hash='#/start/lived'; };
   window.onbBornPick=c=>{ dd.dataset.v=c; dd.querySelector('.cddb').innerHTML=`${pkFlag(c,22)}<span>${esc(pkName(c))}</span><i>▾</i>`; BNSET.clear(); BNSET.add(c); pickLayer(); };
+  onbLabels(true);
 }
 function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); pickLayer(); olGold();
   openSheet(`<div class="pkstep">Step 4 of 4</div><div class="onbmh"><div><h2>Where have you lived?</h2><div class="onbdef">Lived = your home base for 2+ months in a row.</div><div class="sub">Tap every country on the map, or search. Include where you live now.</div></div><div class="onbcnt" id="oCnt"><b>0</b><small>lived</small></div></div>
@@ -1679,7 +1688,7 @@ function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); 
   $('#onbBack').onclick=()=>{ location.hash='#/start/born'; };
   $('#onbSkip').onclick=()=>{ olMapOff(); finishOnb(); };
   $('#onbNext').onclick=()=>{ if(!OLIV.size){ olMapOff(); return finishOnb(); } location.hash='#/start/lv/0'; };
-  olDraw(); }
+  olDraw(); onbLabels(true); }
 function showLivedCard(i){ olInit(); const l=[...OLIV]; if(!l.length){ location.replace('#/start/lived'); return; }
   PICK=OLIV; olMapOn(); pickLayer(); olGold(); // same map as the picking step: others grey, birth country + picks lit, chrome hidden (clicks locked by onbMapLock)
   i=Math.max(0,Math.min(l.length-1,+i||0)); const c=l[i], d=OLVD[c]=OLVD[c]||{y:'',yrs:'',mos:'',now:false}, ny=new Date().getFullYear(), ch=l.find(k=>k!==c&&OLVD[k]&&OLVD[k].now);
@@ -1732,7 +1741,7 @@ function showStart(step){
   $('#pkGo').onclick=()=>{ if(needBorn()) return bornNag(); if(PICK.size) pkSaveAll(); };
   const pb=$('#pkBorn'); if(pb) pb.onchange=()=>{ const me=ALLU.find(x=>x.id===ME); me.born=pb.value||undefined; save(); pb.classList.remove('bad'); drawPicked(); };
   const sk=$('#pkSkip'); if(sk) sk.onclick=()=>{ if(needBorn()) return bornNag(); const bt=bornLivedTrip(); if(bt){ S.trips.push(bt); save(); refresh(); } localStorage.setItem('atlas.onb','1'); endPick(); location.hash='#/'; tourAfterOnb(); };
-  PKD={}; drawPicked();
+  PKD={}; drawPicked(); if(first) onbLabels(true);
 }
 function pkSaveAll(){ const ds=[...body.querySelectorAll('#pkSel .pkd')], Ps=ds.map(d=>teRead(d.querySelector('.tle'),1)), bi=Ps.findIndex(P=>P.err);
   if(bi>=0){ teRead(ds[bi].querySelector('.tle')); toast(cname(ds[bi].dataset.c)+': '+Ps[bi].err); return; }
