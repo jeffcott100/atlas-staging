@@ -14,8 +14,8 @@ html,body{overflow:hidden}
 .hd{padding:calc(18px + env(safe-area-inset-top)) 16px 8px}
 .hd h2{font-size:26px}.hd .sub{color:var(--soft);margin-top:4px}
 .steps{display:flex;gap:4px;margin-bottom:12px;max-width:180px}.steps i{flex:1;height:5px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--jeff)}
-#obmap{position:relative;flex:1;margin:0 12px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 2px 14px rgba(60,50,40,.08);min-height:200px}
-#obmap .mm,#pmap .mm{position:absolute;inset:0}
+.obm{position:relative;flex:1;margin:0 12px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 2px 14px rgba(60,50,40,.08);min-height:200px}
+.obm .mm,#pmap .mm{position:absolute;inset:0}
 .srch{position:absolute;left:10px;right:10px;top:10px;z-index:3}
 .srch input{width:100%;border:2px solid var(--line);border-radius:14px;padding:11px 14px;font:700 15px Nunito;background:#fff;outline:none}
 .srch input:focus{border-color:var(--jeff)}
@@ -52,7 +52,7 @@ html,body{overflow:hidden}
 .stp{display:flex;align-items:center;gap:6px}.stp button{width:34px;height:34px;border-radius:11px;border:2px solid var(--line);background:#fff;font-weight:900;font-size:17px}.stp b{min-width:22px;text-align:center;font-size:17px}
 .fr input,.fr select{border:2px solid var(--line);border-radius:11px;padding:7px 8px;font:800 14px Nunito;background:#fff;width:80px}
 .fr select{width:auto}
-.tog{width:46px;height:28px;border-radius:99px;border:none;background:var(--line);position:relative}.tog::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.tog.on{background:var(--liv)}.tog.on::after{left:21px}
+.tog{width:46px;height:28px;border-radius:99px;border:none;background:var(--line);position:relative}.tog::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.tog.on{background:var(--liv)}#both.on{background:var(--both)}.tog.on::after{left:21px}
 .later{font-size:12.5px;color:var(--soft);font-weight:700;margin-top:10px;text-align:center}
 /* AI */
 textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:16px;padding:12px 14px;font:700 15px/1.45 Nunito;background:#fff;resize:vertical;outline:none}
@@ -66,22 +66,26 @@ textarea:focus{border-color:var(--jeff)}
 .fl img{width:46px;height:46px;box-shadow:0 3px 8px rgba(0,0,0,.15)}
 @keyframes pop{from{transform:scale(0);opacity:0}}
 .stats{display:flex;gap:8px;padding:10px 16px 0}.stats div{flex:1;background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px;text-align:center}.stats b{display:block;font:700 24px Fredoka}.stats small{font:800 10px Nunito;letter-spacing:1px;text-transform:uppercase;color:var(--soft)}
-@media(min-width:760px){.hd h2{font-size:32px}#obmap{margin:0 16px}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;min-height:38px}.chip{display:flex;align-items:center;gap:5px;flex:none;border:2px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px 3px 3px;font:800 12.5px Nunito}.chip img{width:22px;height:22px;border-radius:50%}.chip i{width:8px;height:8px;border-radius:50%}
+.rmv{display:block;margin:8px auto 0;border:none;background:none;color:var(--soft);font-weight:800;font-size:13px}
+@media(min-width:760px){.hd h2{font-size:32px}.obm{margin:0 16px}}
 </style></head><body>
 <div class="mk-tag">Mockup · onboarding</div>
 
 <section class="scr on" id="s1">
- <div class="hd"><div class="steps"><i class="on"></i><i></i><i></i></div><h2>Where have you been?</h2><div class="sub">Tap every country you've visited. Go fast, you can fine-tune next.</div></div>
- <div id="obmap"><div class="mm" id="m1"></div><div class="srch"><input id="q" placeholder="Search countries…" autocomplete="off"><div class="sres" id="sres"></div></div></div>
+ <div class="hd"><div class="steps"><i class="on"></i><i></i><i></i></div><h2>Where have you lived?</h2><div class="sub">Tap or search every country you've called home.</div></div>
+ <div id="obmap" class="obm"><div class="mm" id="m1"></div><div class="srch"><input id="q1" placeholder="Search countries…" autocomplete="off"><div class="sres" id="sres1"></div></div></div>
+ <div class="chips" id="ch1"></div>
  <button class="alt" data-go="s4">✨ Rather type it? Add trips with AI</button>
- <div class="ft"><div class="ctr" id="ctr">0<small>countries</small></div><button class="btn" id="done1">Done</button></div>
+ <div class="ft"><div class="ctr" id="ctr1" style="color:var(--liv)">0<small>lived</small></div><button class="btn" id="done1">Next: places visited</button></div>
 </section>
 
 <section class="scr" id="s2">
- <div class="hd"><button class="back" data-go="s1">←</button><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h2 id="s2h">Nice, 0 countries!</h2><div class="sub">All set to Visited. Flip any you lived in. Tap a name to add trips (optional).</div></div>
+ <div class="hd"><button class="back" data-go="s1">←</button><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h2>Where have you visited?</h2><div class="sub">Tap or search as many as you like. Gold = lived; tap one to mark Both.</div></div>
  <div class="legend"><span><i style="background:var(--vis)"></i>Visited</span><span><i style="background:var(--liv)"></i>Lived</span><span><i style="background:var(--both)"></i>Both</span></div>
- <div class="list" id="list"></div>
- <div class="ft"><button class="btn" id="finish">Finish · see my map</button></div>
+ <div id="obmap2" class="obm"><div class="mm" id="m3"></div><div class="srch"><input id="q2" placeholder="Search countries…" autocomplete="off"><div class="sres" id="sres2"></div></div></div>
+ <div class="chips" id="ch2"></div>
+ <div class="ft"><div class="ctr" id="ctr2">0<small>visited</small></div><button class="btn" id="finish">Finish · see my map</button></div>
 </section>
 
 <section class="scr" id="s4">
@@ -106,7 +110,7 @@ textarea:focus{border-color:var(--jeff)}
 </section>
 
 <div id="panel"><div class="grab"></div><div class="ptitle" id="ptitle"></div>
- <div class="seg" id="pseg"><button data-k="v">Visited</button><button data-k="l">Lived</button><button data-k="b">Both</button></div>
+ <div class="blk" id="bboth"><div class="fr"><span>Also visited here (Both)</span><button class="tog" id="both"></button></div></div>
  <div class="blk" id="btrips"><h4>Trips</h4>
   <div class="fr">Number of trips<div class="stp"><button data-d="-1">−</button><b id="ntr">1</b><button data-d="1">+</button></div></div>
   <div class="fr">Total time spent<span><input type="number" id="tt" min="0" inputmode="numeric" placeholder="2"> <select id="tu"><option value="w">weeks</option><option value="m">months</option></select></span></div></div>
@@ -114,7 +118,7 @@ textarea:focus{border-color:var(--jeff)}
   <div class="fr">Year moved<input type="number" id="ym" inputmode="numeric" placeholder="2019"></div>
   <div class="fr">Current home<button class="tog" id="home"></button></div></div>
  <div class="later">You can always add more detail later.</div>
- <button class="btn" id="psave">Save country</button></div>
+ <button class="btn" id="psave">Save country</button><button class="rmv" id="prm">Remove</button></div>
 <div id="veil"></div>
 
 <script type="module">
@@ -125,44 +129,62 @@ const SEL=new Map(); // A3 -> {k, trips, t, u, ym, home, a2, name}
 let FC, NAMES=[];
 const a2=f=>(f.properties.ISO_A2&&f.properties.ISO_A2!=='-99'?f.properties.ISO_A2:'').toLowerCase();
 const flag=c=>{const s=SEL.get(c)||NAMES.find(n=>n.c===c);return s&&s.a2?`../../assets/flags-circle/${s.a2}.svg`:'';};
-const go=id=>{$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); if(id==='s2')renderList(); if(id==='s6')renderProfile(); if(id==='s1'&&M1)setTimeout(()=>M1.resize(),0);};
-$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 const fillExpr=()=>{const e=[...SEL].flatMap(([c,s])=>[c,COL[s.k]]);return e.length?['match',['get','ADM0_A3'],...e,'#d3d7dd']:'#d3d7dd';};
 function mkMap(el){const mob=innerWidth<600;const m=new maplibregl.Map({container:el,attributionControl:false,maxPitch:0,dragRotate:false,pitchWithRotate:false,center:[12,28],zoom:mob?0.15:1.15,minZoom:-2,renderWorldCopies:false,
  style:{version:8,projection:{type:'mercator'},sources:{countries:{type:'geojson',data:FC},lakes:{type:'geojson',data:'../../assets/lakes50m.json?v=2'}},
  layers:[{id:'bg',type:'background',paint:{'background-color':'#ffffff'}},{id:'cfill',type:'fill',source:'countries',filter:['!=',['get','ADM0_A3'],'ATA'],paint:{'fill-color':fillExpr(),'fill-color-transition':{duration:250}}},{id:'lakes',type:'fill',source:'lakes',paint:{'fill-color':'#fff'}},{id:'cline',type:'line',source:'countries',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}}]}});
  m.touchZoomRotate.disableRotation();m.doubleClickZoom.disable();const fit=()=>m.fitBounds([[-168,-56],[178,76]],{padding:{top:el==='m1'?58:8,bottom:8,left:6,right:6},animate:false});fit();m.on('resize',fit);return m;}
-let M1,M2; window.OBM=()=>M1;
-const paint=()=>{[M1,M2].forEach(m=>m&&m.isStyleLoaded()&&m.setPaintProperty('cfill','fill-color',fillExpr()));const c=$('#ctr');c.firstChild.nodeValue=SEL.size;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);};
-const toggle=c=>{if(SEL.has(c))SEL.delete(c);else{const n=NAMES.find(x=>x.c===c);if(!n)return;SEL.set(c,{k:'v',trips:1,t:'',u:'w',ym:'',home:false,a2:n.a2,name:n.n});}paint();};
+let M1,M2,M3; let STEP='l';
+const paint=()=>{[M1,M2,M3].forEach(m=>m&&m.isStyleLoaded()&&m.setPaintProperty('cfill','fill-color',fillExpr()));
+ const vals=[...SEL.values()],nl=vals.filter(s=>s.k!=='v').length,nv=vals.filter(s=>s.k!=='l').length;
+ [['#ctr1',nl],['#ctr2',nv]].forEach(([id,n])=>{const c=$(id);if(+c.firstChild.nodeValue!==n){c.firstChild.nodeValue=n;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);}});
+ const chips=f=>[...SEL].filter(([c,s])=>f(s)).map(([c,s])=>`<button class="chip" data-c="${c}"><img src="${flag(c)}" onerror="this.style.visibility='hidden'">${s.name}<i style="background:${COL[s.k]}"></i></button>`).join('');
+ $('#ch1').innerHTML=chips(s=>s.k!=='v');$('#ch2').innerHTML=chips(s=>s.k!=='l');};
+function pick(c){const n=NAMES.find(x=>x.c===c);if(!n)return;
+ if(!SEL.has(c)){SEL.set(c,{k:STEP,trips:1,t:'',u:'w',ym:'',home:false,a2:n.a2,name:n.n,isNew:true});paint();}
+ openPanel(c);}
+const bindMap=m=>{m.on('click','cfill',e=>pick(e.features[0].properties.ADM0_A3));m.on('mouseenter','cfill',()=>m.getCanvas().style.cursor='pointer');m.on('mouseleave','cfill',()=>m.getCanvas().style.cursor='');};
 fetch('../../assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
  d.features=d.features.filter(f=>f.geometry);FC=d;
  NAMES=d.features.map(f=>({c:f.properties.ADM0_A3,n:f.properties.NAME,a2:a2(f)})).filter(n=>n.c!=='ATA').sort((a,b)=>a.n.localeCompare(b.n));
- M1=mkMap('m1');M1.on('click','cfill',e=>toggle(e.features[0].properties.ADM0_A3));M1.on('mouseenter','cfill',()=>M1.getCanvas().style.cursor='pointer');M1.on('mouseleave','cfill',()=>M1.getCanvas().style.cursor='');
+ M1=mkMap('m1');bindMap(M1);M1.on('load',paint);
 });
-const q=$('#q'),sres=$('#sres');
-const rs=()=>{const v=q.value.trim().toLowerCase();if(!v){sres.innerHTML='';return;}sres.innerHTML=NAMES.filter(n=>n.n.toLowerCase().includes(v)).slice(0,5).map(n=>`<button data-c="${n.c}"><img src="../../assets/flags-circle/${n.a2}.svg" onerror="this.style.visibility='hidden'">${n.n}<span class="ck">${SEL.has(n.c)?'✓':'+'}</span></button>`).join('');};
-q.oninput=rs;sres.onclick=e=>{const b=e.target.closest('button');if(!b)return;toggle(b.dataset.c);rs();q.focus();};
-$('#done1').onclick=()=>{if(!SEL.size){q.focus();q.placeholder='Tap a country or search one…';return;}go('s2');};
-function detail(s){const p=[];if(s.k!=='l'&&(s.trips>1||s.t))p.push(`${s.trips} trip${s.trips>1?'s':''}${s.t?` · ${s.t} ${s.u==='w'?'wk':'mo'}`:''}`);if(s.k!=='v'&&(s.ym||s.home))p.push([s.ym&&'since '+s.ym,s.home&&'home'].filter(Boolean).join(' · '));return p.join(' · ')||'Tap for details (optional)';}
-function renderList(){$('#s2h').textContent=`Nice, ${SEL.size} ${SEL.size===1?'country':'countries'}!`;
- $('#list').innerHTML=[...SEL].map(([c,s])=>`<div class="row" data-c="${c}"><img src="${flag(c)}" onerror="this.style.visibility='hidden'"><button class="nm">${s.name}<small>${detail(s)}</small></button><div class="pills">${['v','l','b'].map(k=>`<button data-k="${k}" class="${s.k===k?'on':''}">${LBL[k]}</button>`).join('')}</div></div>`).join('');}
-$('#list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const c=r.dataset.c,p=e.target.closest('.pills button');if(p){SEL.get(c).k=p.dataset.k;renderList();return;}if(e.target.closest('.nm'))openPanel(c);};
-// panel
+window.OBM=()=>STEP==='l'?M1:M3; window.PICK=pick;
+const go=id=>{$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+ if(id==='s1'){STEP='l';M1&&setTimeout(()=>{M1.resize();paint();},0);}
+ if(id==='s2'){STEP='v';if(!M3){M3=mkMap('m3');bindMap(M3);M3.on('load',paint);}else setTimeout(()=>{M3.resize();paint();},0);}
+ if(id==='s6')renderProfile();};
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+[1,2].forEach(i=>{const q=$('#q'+i),sres=$('#sres'+i);
+ const rs=()=>{const v=q.value.trim().toLowerCase();if(!v){sres.innerHTML='';return;}sres.innerHTML=NAMES.filter(n=>n.n.toLowerCase().includes(v)).slice(0,5).map(n=>{const s=SEL.get(n.c);return `<button data-c="${n.c}"><img src="../../assets/flags-circle/${n.a2}.svg" onerror="this.style.visibility='hidden'">${n.n}<span class="ck">${s?`<span style="color:${COL[s.k]}">${LBL[s.k]}</span>`:'+'}</span></button>`;}).join('');};
+ q.oninput=rs;sres.onclick=e=>{const b=e.target.closest('button');if(!b)return;q.value='';sres.innerHTML='';pick(b.dataset.c);};
+ $('#ch'+i).onclick=e=>{const b=e.target.closest('.chip');if(b)openPanel(b.dataset.c);};});
+$('#done1').onclick=()=>go('s2');
 let PC,PS;
-function syncPanel(){$$('#pseg button').forEach(b=>b.classList.toggle('on',b.dataset.k===PS.k));$('#btrips').hidden=PS.k==='l';$('#bres').hidden=PS.k==='v';$('#ntr').textContent=PS.trips;$('#tt').value=PS.t;$('#tu').value=PS.u;$('#ym').value=PS.ym;$('#home').classList.toggle('on',PS.home);}
-function openPanel(c){PC=c;PS={...SEL.get(c)};$('#ptitle').innerHTML=`<img src="${flag(c)}" onerror="this.style.visibility='hidden'">${PS.name}`;syncPanel();$('#panel').classList.add('on');$('#veil').classList.add('on');}
+function syncPanel(){const lv=PS.k!=='v';
+ const both=STEP==='v'&&lv;
+ $('#bres').hidden=STEP!=='l';
+ $('#btrips').hidden=STEP==='l'||(both&&PS.k!=='b');
+ $('#bboth').hidden=!both;$('#both').classList.toggle('on',PS.k==='b');
+ $('#ntr').textContent=PS.trips;$('#tt').value=PS.t;$('#tu').value=PS.u;$('#ym').value=PS.ym;$('#home').classList.toggle('on',PS.home);
+ $('#prm').hidden=both;$('#prm').textContent=PS.isNew?'Cancel':'Remove';}
+function openPanel(c){PC=c;PS={...SEL.get(c)};const tag=STEP==='l'?'Lived':(PS.k==='v'?'Visited':'Lived here');
+ $('#ptitle').innerHTML=`<img src="${flag(c)}" onerror="this.style.visibility='hidden'">${PS.name}<small style="margin-left:auto;font:800 11px Nunito;letter-spacing:1px;text-transform:uppercase;color:${STEP==='l'?COL.l:COL[PS.k]}">${tag}</small>`;
+ syncPanel();$('#panel').classList.add('on');$('#veil').classList.add('on');}
 const closeP=()=>{$('#panel').classList.remove('on');$('#veil').classList.remove('on');};
-$('#veil').onclick=closeP;$('#pseg').onclick=e=>{const b=e.target.closest('button');if(b){PS.k=b.dataset.k;syncPanel();}};
+const drop=c=>{const m=new Map([...SEL].filter(([k])=>k!==c));SEL.clear();m.forEach((v,k)=>SEL.set(k,v));};
+$('#veil').onclick=()=>{const s=SEL.get(PC);if(s)s.isNew=false;closeP();};
+$('#both').onclick=()=>{PS.k=PS.k==='b'?'l':'b';syncPanel();};
 $('.stp').onclick=e=>{const b=e.target.closest('button');if(b){PS.trips=Math.max(1,PS.trips+ +b.dataset.d);syncPanel();}};
 $('#tt').oninput=e=>PS.t=e.target.value;$('#tu').onchange=e=>PS.u=e.target.value;$('#ym').oninput=e=>PS.ym=e.target.value;$('#home').onclick=()=>{PS.home=!PS.home;syncPanel();};
-$('#psave').onclick=()=>{SEL.set(PC,PS);closeP();renderList();paint();};
+$('#psave').onclick=()=>{PS.isNew=false;SEL.set(PC,PS);closeP();paint();};
+$('#prm').onclick=()=>{const s=SEL.get(PC);if(s.k==='b')s.k=STEP==='l'?'v':'l';else drop(PC);closeP();paint();};
 // AI
 const EX='I lived in Spain for two years, visited Portugal three times for a total of two weeks, and spent a month traveling around Japan.';
 $('#useex').onclick=()=>$('#ai').value=EX;
-const PARSE=[{c:'ESP',name:'Spain',a2:'es',k:'l',trips:1,t:'',u:'w',ym:'',home:false,d:'Lived · 2 years'},{c:'PRT',name:'Portugal',a2:'pt',k:'v',trips:3,t:'2',u:'w',ym:'',home:false,d:'Visited · 3 trips · 2 weeks total'},{c:'JPN',name:'Japan',a2:'jp',k:'v',trips:1,t:'1',u:'m',ym:'',home:false,d:'Visited · 1 trip · 1 month'}];
+const PARSE=[{c:'ESP',name:'Spain',a2:'es',k:'l',trips:1,t:'',u:'w',ym:'2023',home:false,d:'Lived · 2 years'},{c:'PRT',name:'Portugal',a2:'pt',k:'v',trips:3,t:'2',u:'w',ym:'',home:false,d:'Visited · 3 trips · 2 weeks total'},{c:'JPN',name:'Japan',a2:'jp',k:'v',trips:1,t:'1',u:'m',ym:'',home:false,d:'Visited · 1 trip · 1 month'}];
 $('#org').onclick=()=>{if(!$('#ai').value.trim())$('#ai').value=EX;$('#found').innerHTML=PARSE.map((p,i)=>`<label class="row"><img src="../../assets/flags-circle/${p.a2}.svg"><span class="nm">${p.name}<small>${p.d}</small></span><input type="checkbox" checked data-i="${i}" style="width:22px;height:22px;accent-color:#f08a7e"></label>`).join('');go('s5');};
-$('#addai').onclick=()=>{$$('#found input:checked').forEach(x=>{const {c,d,...s}=PARSE[x.dataset.i];SEL.set(c,{...s});});paint();go('s2');};
+$('#addai').onclick=()=>{$$('#found input:checked').forEach(x=>{const {c,d,...s}=PARSE[x.dataset.i];SEL.set(c,{...s});});paint();go('s1');};
 $('#finish').onclick=()=>go('s6');
 function renderProfile(){const v=[...SEL.values()];const nl=v.filter(s=>s.k!=='v').length;
  $('#s6s').textContent=`You've earned ${SEL.size} flag${SEL.size===1?'':'s'}. Under a minute, not 45.`;
