@@ -1767,6 +1767,11 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .onbcards .onbcard>*{flex:none}
 @media (max-width:899px){
  body.onbmap #sheet.onbmapsheet .sheethead{display:none} /* empty strip on these steps; it pushed the lived footer off the bottom */
+ /* lived step: panel grows to fit two full rows of picked chips above the footer; two chips always fit per row, more picks scroll */
+ body.onbmap #sheet.onbmapsheet:has(.onbsel){height:auto;min-height:calc(364px + env(safe-area-inset-bottom))}
+ .onbmapsheet .onbsel{flex:none;height:60px}
+ .onbmapsheet .onbchip{max-width:calc(50% - 3px);min-width:0}.onbmapsheet .onbchip img,.onbmapsheet .onbchip i{flex:none}
+ .onbmapsheet .onbchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .onbcards .onbprog{margin:2px 0 6px}
  .onbcards .onbcard{gap:5px;padding:8px 12px;margin:0}
  .onbcards .onbcard .fr2{gap:3px}.onbcards .onbcard .adbtn{min-height:34px;padding-top:4px;padding-bottom:4px}
