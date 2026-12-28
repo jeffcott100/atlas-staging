@@ -121,7 +121,9 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 #celebrate .kick{font-weight:800;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--soft)}
 #celebrate .num{font-family:'Fredoka';font-size:20px;font-weight:600;margin-top:4px}
 #celebrate h1{font-family:'Fredoka';font-size:38px;font-weight:700;line-height:1.05;margin:4px 0 10px}
-#celebrate .bigflag{width:120px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);margin-top:-6px;animation:pop .7s .15s cubic-bezier(.3,1.6,.5,1) both}
+#celebrate .cwrap{position:relative;width:min(300px,80vw);margin:6px auto}
+#celebrate .cwrap .banner.big{margin:0 auto}
+#celebrate .bigflag{position:absolute;right:-10px;bottom:-10px;z-index:3;width:64px;height:auto;border-radius:8px;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.2);animation:pop .7s .15s cubic-bezier(.3,1.6,.5,1) both}
 #celebrate .msg{font-size:14px;color:var(--soft);max-width:300px;margin:10px auto 0;font-weight:700}
 #celebrate .btn{max-width:320px}
 #celebrate .conf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
@@ -1668,3 +1670,11 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 #legend .gmpill .ico{flex:none}
 .pfc,.lvsr>.pfc{flex:0 0 22px!important;width:22px!important;height:22px!important;min-width:22px;padding:0!important;margin:0}
 .pname .pflag .pfc{margin:0}
+
+/* Dec 28: Edit trips & lived time page uses the same full-width form as Add a trip (was nested in a padded card, scrunched) */
+.tledit-wrap{margin:14px 0 18px}.tledit-wrap .tlehd{display:flex;align-items:center;gap:10px;margin:0 2px 4px}.tledit-wrap .tlehd b{font:900 17px Nunito,sans-serif}
+.tledit-wrap select,.tledit-wrap input[type=number]{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;font-family:'Nunito',sans-serif}
+.tledit-wrap select:focus,.tledit-wrap input:focus{outline:none;border-color:var(--jeff);box-shadow:0 0 0 3px rgba(240,138,126,.18)}
+.tledit-wrap .tle .tlmid input.tlvn{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+.tlpanel .tlunv{display:block;width:100%;margin-top:10px;padding:11px 14px;border:1.5px solid #f1d4cf;border-radius:14px;background:#fff;color:#c0392b;font:800 14px Nunito,sans-serif;cursor:pointer}
+.tlpanel .tlunv:hover{background:#fdf1ef}

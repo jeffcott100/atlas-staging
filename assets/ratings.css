@@ -6,7 +6,7 @@
 #rateDeck .prof .me{display:flex;gap:12px;align-items:center}#rateDeck .prof .av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;overflow:hidden;color:#fff;font:800 20px Nunito}#rateDeck .prof .av img{width:100%;height:100%;object-fit:cover}
 #rateDeck .prof h2{font:600 22px Fredoka;margin:0;letter-spacing:0}#rateDeck .prof small{font:700 13px Nunito;color:var(--soft)}
 #rateDeck .trip{margin-top:14px;border:2px solid var(--line);border-radius:18px;padding:12px 14px;font:700 13px Nunito;color:var(--soft);display:flex;align-items:center;gap:12px}
-#rateDeck .trip .tf{width:36px;height:36px;border-radius:50%;flex:none}#rateDeck .trip b{font:600 17px Fredoka;color:var(--ink);display:block}
+#rateDeck .trip .tfl{width:36px;height:36px;border-radius:50%;flex:none}#rateDeck .trip b{font:600 17px Fredoka;color:var(--ink);display:block}
 #rateDeck .ptrip{display:none;margin:0 0 14px;border:2px solid var(--line);background:#fff;text-align:left}
 #rateDeck .screen{width:420px;max-width:100%;display:flex;flex-direction:column;align-items:center;height:100%;position:relative}
 #rateDeck .top{width:100%;display:flex;align-items:center;justify-content:space-between;font:800 14px Nunito}
@@ -90,7 +90,7 @@
 #rateDeck .tr b{display:block;font:600 16px Fredoka}#rateDeck .tr span{font:700 13px Nunito;color:var(--soft)}
 #rateDeck .tm{position:relative;width:64px;height:50px;flex:none;border-radius:14px;background:var(--line);overflow:hidden}
 #rateDeck .tc{position:absolute;left:21px;top:9px;width:22px;height:30px;border-radius:6px;background:linear-gradient(160deg,#7fb7d6,#dcecf3);box-shadow:0 2px 5px #0002}
-#rateDeck .tf{position:absolute;left:24px;top:22px;font-size:20px;font-style:normal}
+#rateDeck .tm .tf{position:absolute;left:24px;top:22px;font-size:20px;font-style:normal}
 #rateDeck .tc.sr{animation:tsr 1.8s infinite}#rateDeck .tc.sl{animation:tsl 1.8s infinite}#rateDeck .tc.sd{animation:tsd 1.8s infinite}
 #rateDeck .tr:nth-child(1) .tf{animation:tsr 1.8s infinite}#rateDeck .tr:nth-child(2) .tf{animation:tsl 1.8s infinite}#rateDeck .tr:nth-child(3) .tf{animation:tsd 1.8s infinite}
 @keyframes tsr{0%,15%{transform:none;opacity:1}60%{transform:translateX(28px) rotate(18deg);opacity:0}61%,100%{transform:none;opacity:1}}
