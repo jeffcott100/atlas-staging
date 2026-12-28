@@ -428,6 +428,8 @@ function initGlobe(){
     const tt=terrAt(e.point); if(tt){ const k='T:'+tt.tname; if(pop._code!==k){ pop._code=k; pop.setHTML(terrHTML(tt)); } pop.setLngLat(e.lngLat).addTo(G); return; }
     const c=f.properties.code; if(OPEN && c===OPEN){ pop.remove(); pop._code=null; return; } if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(e.lngLat).addTo(G); });
   G.on('mouseleave','cfill', ()=>{ if(touch) return; unhover(); });
+  // Onboarding steps 1-2 (color, avatar): map hover only, every map click (countries, dots, markers, popups) is swallowed so steps can't jump.
+  { const _fire=G.fire.bind(G); G.fire=(ev,...a)=>{ if(onbMapLock() && ((ev&&ev.type)||ev)==='click') return G; return _fire(ev,...a); }; }
   G.on('click', e=>{ if(PICK){ const pf=G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['cfill'].concat(G.getLayer('smallhit')?['smallhit']:[])})[0]; if(pf) pickToggle(pf.properties.code); pop.remove(); pop._code=null; return; } if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; if(SITES && G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) return;
     const tt = terrAt(e.point), sh = G.getLayer('smallhit') && !tt ? G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['smallhit']}) : [];
     const cf = G.queryRenderedFeatures(e.point,{layers:['cfill']}), f = sh.length ? {properties:{code:sh[0].properties.code}} : tt && !cf.length ? {properties:{code:tt.code}} : cf.find(x=>x.properties.code==='SAH')||cf[0];
@@ -1568,6 +1570,8 @@ const needBorn = () => false;
 function bornNag(){ const pb=$('#pkBorn'); toast('Pick your birth country first'); if(pb){ pb.classList.add('bad'); pb.focus(); } }
 // First-run onboarding: 1) pick your color (themes the rest of onboarding + app) 2) pick an avatar (built-in set, no upload) 3) countries 4) details. Saved to the profile.
 const ONBS='atlas.onbStyle', ONBC='atlas.onbColor';
+function onbMapLock(){ return /^#\/?start(\/(color|avatar))?\/?$/.test(location.hash||'') || (document.body.classList.contains('onbing') && !/^#\/?start\/(born|lived)/.test(location.hash||'')); }
+['click','dblclick'].forEach(t=>window.addEventListener(t,e=>{ if(onbMapLock() && e.target.closest && e.target.closest('#globe')){ e.stopPropagation(); e.preventDefault(); } },true));
 function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
   const theme=c=>document.documentElement.style.setProperty('--jeff', LT(c));
   if(step==='color'){
