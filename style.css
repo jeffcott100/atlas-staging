@@ -1754,7 +1754,10 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .onbcards .onbcard{flex:0 1 auto;min-height:0;overflow-y:auto}
 .onbcards .onbcard>*{flex:none}
 @media (max-width:899px){
+ body.onbmap #sheet.onbmapsheet .sheethead{display:none} /* empty strip on these steps; it pushed the lived footer off the bottom */
  .onbcards .onbprog{margin:2px 0 6px}
- .onbcards .onbcard{gap:7px;padding:8px 12px;margin:0}
- .onbcards .onbcard .fr2{gap:3px}.onbcards .onbcard .adbtn{min-height:36px;padding-top:5px;padding-bottom:5px}
+ .onbcards .onbcard{gap:5px;padding:8px 12px;margin:0}
+ .onbcards .onbcard .fr2{gap:3px}.onbcards .onbcard .adbtn{min-height:34px;padding-top:4px;padding-bottom:4px}
+ .onbcards .onbcard .fr2:has(.oly){flex-direction:row;align-items:center;gap:8px}.onbcards .onbcard .fr2:has(.oly) .adw{flex:1;min-width:0}
+ .onbcards .onbcur small{display:inline;margin-left:6px}
 }
