@@ -100,7 +100,7 @@ const tPost = () => { const now = tSnap(), was = TSNAP; TSNAP = now; if(!was || 
   Object.keys(now).forEach(c=>{ const a=now[c], b=was[c]; const np=[...a.p].filter(x=>!b||!b.p.has(x)); if(!b || np.length || a.n>b.n) parts.push(esc0(cname(c))+(np.length?': '+np.join(', '):'')); });
   if(!parts.length) return; const nm = ((user(ME)||{}).name||'I').split(' ')[0]; window.chatPost(nm+' added '+(parts.length>3?parts.slice(0,3).join(' · ')+' and '+(parts.length-3)+' more':parts.join(' · '))); };
 const esc0 = x => String(x==null?'':x);
-const save = () => { lvNorm(); localStorage.setItem(KEY, JSON.stringify({...S, users:ALLU})); try{ rateCountries(); }catch(e){} try{ tPost(); }catch(e){ console.warn('chat post', e); } };
+const save = () => { lvNorm(); localStorage.setItem(KEY, JSON.stringify({...S, users:ALLU})); try{ tPost(); }catch(e){ console.warn('chat post', e); } };
 save();
 // 12 distinct, well-separated saturated member colors, one per player (groups max 12). No light shades.
 const LT = c => /^#[0-9a-f]{6}$/i.test(c||'') ? mix(c,.38) : c; // light UI/theme version of a saturated user color
@@ -766,7 +766,7 @@ function navState(){ const st=history.state; if(!st || st.d==null){ history.repl
 function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco'||hh==='parks') && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
 function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.hash='#/'; }
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
-window.MK={rateSync:()=>{ rateBadge(); syncToRate(); },get INFO(){return INFO},firstVisit:uid=>firstVisit(uid),sgroups:(c)=>siteGroupItems(c,new Set()),ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
+window.MK={get INFO(){return INFO},firstVisit:uid=>firstVisit(uid),sgroups:(c)=>siteGroupItems(c,new Set()),ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
 function route(){
   const h = location.hash.replace(/^#\/?/,'').split('/');
   const onbing=!localStorage.getItem('atlas.onb') && !S.trips.some(t=>t.user===ME && !t.bornSpan) && !localStorage.getItem('atlas.tourSeen');
@@ -1875,16 +1875,8 @@ function countryEdit(code){
 // Single taps (city / UNESCO / park chips, badges): queue newly marked, not-yet-rated places and open the rating deck once tapping pauses.
 // Single taps never pop the deck: newly marked places queue (localStorage); from the next calendar day a small "N places to rate" pill opens a batched deck.
 const RQK='atlas.rateq', today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-const rqLoad=()=>{ try{ return JSON.parse(localStorage.getItem(RQK))||[]; }catch(e){ return []; } }, rqSave=q=>localStorage.setItem(RQK,JSON.stringify(q));
-// Countries are rateable too: an entry with no place name ('ITA|') is the country itself. Never touches scores or counts.
-// Everything already visited is derived from my trips and park ticks (no data written); only newly added countries get a dated queue entry.
-function rateableCountries(){ const s=new Set(S.trips.filter(t=>t.user===ME).map(t=>t.country)); Object.keys(S.extra||{}).forEach(k=>{ if((S.extra[k]||[]).length) s.add(k.split('|')[0]); }); return [...s].filter(c=>c&&counted(c)); }
-let RCSEEN=null; // countries on my map at the last save
-function rateCountries(){ const now=rateableCountries(), was=RCSEEN; RCSEEN=new Set(now); if(!was||!window.AtlasRate) return; const add=now.filter(c=>!was.has(c)&&!AtlasRate.get(c,'')); if(!add.length) return;
-  const q=rqLoad(); add.forEach(c=>{ if(!q.some(x=>x.c===c&&!x.n)) q.push({c,n:'',k:'',d:today()}); }); rqSave(q); if(rateMode()==='each') rateSoon(5*60*1000); setTimeout(rateBadge,0); }
-const rateGroups=list=>[...new Set(list.map(x=>x.c))].map(c=>{ const g=list.filter(x=>x.c===c); return {code:c, country:g.some(x=>!x.n), places:g.filter(x=>x.n&&!x.k).map(x=>x.n), extras:g.filter(x=>x.n&&x.k).map(x=>[x.n,x.k])}; });
-const rateName=x=>x.n?ptxt(x.n):cname(x.c);
-function rqLive(){ if(!window.AtlasRate) return []; const sn=new Set(), mc=rateableCountries(), mcs=new Set(mc), q=rqLoad(), qc=new Set(q.filter(x=>!x.n).map(x=>x.c)); mc.forEach(c=>{ if(!qc.has(c)) q.unshift({c,n:'',k:'',d:''}); }); return q.filter(x=>{ const id=x.c+'|'+canonOf(x.c,x.n); if(sn.has(id)) return false; sn.add(id); return true; }).filter(x=>!AtlasRate.get(x.c,x.n) && (!x.n ? mcs.has(x.c) : x.k ? extraOf(x.c,x.k).has(x.n) : hasPlace(x.c, myPlaces(x.c, ME), x.n))); }
+const rqLoad=()=>{ try{ return (JSON.parse(localStorage.getItem(RQK))||[]).filter(x=>x&&x.n); /* places only: old country entries are ignored */ }catch(e){ return []; } }, rqSave=q=>localStorage.setItem(RQK,JSON.stringify(q));
+function rqLive(){ if(!window.AtlasRate) return []; const sn=new Set(); return rqLoad().filter(x=>{ const id=x.c+'|'+canonOf(x.c,x.n); if(sn.has(id)) return false; sn.add(id); return true; }).filter(x=>!AtlasRate.get(x.c,x.n) && (x.k ? extraOf(x.c,x.k).has(x.n) : hasPlace(x.c, myPlaces(x.c, ME), x.n))); }
 // 'Ask me to rate' setting: 'each' (default) opens one deck of every unrated place right after logging; 'daily' asks once at the start of the day for what was logged before today.
 const RMK='atlas.rateMode', rateMode=()=>localStorage.getItem(RMK)==='daily'?'daily':'each';
 const rqAdd=(code,n,k)=>{ if(!window.AtlasRate || !n || AtlasRate.get(code,n)) return; const q=rqLoad(); if(!q.some(x=>x.c===code&&canonOf(code,x.n)===canonOf(code,n))){ q.push({c:code,n,k:k||'',d:today()}); rqSave(q); } };
@@ -1893,14 +1885,14 @@ const RSK='atlas.rateSnooze', rateSnoozed=()=>Date.now() < (+localStorage.getIte
 let RATET=null; const rateSoon=ms=>{ clearTimeout(RATET); RATET=setTimeout(()=>{ if(document.querySelector('#celebrate:not(.hidden)')) return rateSoon(1000); /* wait for the new-country celebration, it covers the prompt */ if(document.getElementById('rateDeck')||ratePicking()||rateSnoozed()) return rateBadge(); ratePrompt(); }, ms); };
 addEventListener('hashchange', ()=>{ const p=document.getElementById('ratePrompt'); if(p && ratePicking()) p.remove(); });
 function ratePrompt(){ if(ratePicking()||rateSnoozed()) return rateBadge(); const due=rateDue(); if(!due.length) return rateBadge(); let p=document.getElementById('ratePrompt'); if(!p){ p=document.createElement('div'); p.id='ratePrompt'; p.setAttribute('role','dialog'); document.body.appendChild(p); }
-  const n=due.length, last=due[due.length-1]; p.innerHTML=`<b>Rate ${n===1?esc(rateName(last)):AtlasRate.cntTxt(due)} now?</b><div class="rpb"><button type="button" class="rpl">Later</button><button type="button" class="rpy">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate now</button></div>`;
+  const n=due.length, last=due[due.length-1]; p.innerHTML=`<b>Rate ${n===1?esc(ptxt(last.n)):n+' places'} now?</b><div class="rpb"><button type="button" class="rpl">Later</button><button type="button" class="rpy">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate now</button></div>`;
   const x=()=>{ p.remove(); rateBadge(); }; p.querySelector('.rpl').onclick=()=>{ localStorage.setItem(RSK, String(Date.now()+3*3600e3)); x(); rateSoon(3*3600e3+2000); }; /* Later: ask again in 3 hours */ p.querySelector('.rpy').onclick=()=>{ p.remove(); openRateQueue(); }; clearTimeout(p._t); p._t=setTimeout(()=>{ if(p.isConnected) x(); },9000); }
 function rateNew(code, n, k){ rqAdd(code,n,k); if(rateMode()==='each') rateSoon(5*60*1000); rateBadge(); } // Dec 26: ask 5 minutes after the last place marked (each new mark restarts the wait)
 function rateDue(){ if(rateMode()==='each') return rqLive(); const t=today(); return rqLive().filter(x=>x.d<t); }
 function rateBadge(){ let b=document.getElementById('rateBadge'); const due=(typeof RO==='function'&&RO())?[]:rateDue();
   if(!due.length || document.getElementById('rateDeck') || document.getElementById('onb')){ if(b) b.remove(); return; }
   if(!b){ b=document.createElement('button'); b.type='button'; b.id='rateBadge'; b.onclick=openRateQueue; document.body.appendChild(b); }
-  b.innerHTML=`<span class="rbs">${(window.ATLAS_RI?ATLAS_RI('star',15):'')}</span>${AtlasRate.cntTxt(due).replace(' and ',', ')} to rate`; }
+  b.innerHTML=`<span class="rbs">${(window.ATLAS_RI?ATLAS_RI('star',15):'')}</span>${due.length} place${due.length===1?'':'s'} to rate`; }
 const rateSym = t => { const k=t==='City'?'City':t==='UNESCO'?'UNESCO':'National park', c=(TYPES[t]||TYPES['Parks & nature']).c; return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="${c}"/><g transform="translate(5.5 5.5) scale(.54)" color="#fff">${SYM[k]}</g></svg>`); };
 // The place's own art: territory illustration, city badge, UNESCO / park badge. Never the parent country's banner.
 // City badge lookup tolerant of display variants: "Washington, D.C." -> Washington, "New York City" -> New York, accents.
@@ -1910,42 +1902,42 @@ function cityFile(code, n){ const I=window.CITYIMG||{}; if(!n) return ''; if(I[c
   const v=[n, n.split(',')[0], n.replace(/\s+(City|D\.?C\.?)$/i,''), n.split(',')[0].replace(/\s+City$/i,'')].map(f);
   if(!cityFile.ix||cityFile.src!==I){ cityFile.src=I; cityFile.ix={}; Object.keys(I).forEach(k=>{ const i=k.indexOf('|'); cityFile.ix[k.slice(0,i)+'|'+f(k.slice(i+1))]=I[k]; }); }
   for(const x of v){ const hit=cityFile.ix[code+'|'+x]; if(hit) return hit; } return ''; }
-function rateArt(code, n){ if(!n) return bannerUrl(code)||`assets/flags-circle/${iso2(code)}.svg`; if(isTerrPlace(code,n)) return terrArt(n);
+function rateArt(code, n){ if(isTerrPlace(code,n)) return terrArt(n);
   const ci=cityFile(code,n), t=typeOf(code,n); if(t==='City'&&ci) return 'assets/citybadges/'+ci;
   const R=siteRows(), off=Object.keys(aliasOf(code)).find(o=>aliasOf(code)[o]===n), r=R[n]||(off&&R[off]); if(r&&r.ico) return badgeSrc(r.ico);
   const pb=(window.PLACE_BADGES||{})[n]; if(pb) return badgeSrc(pb); if(ci) return 'assets/citybadges/'+ci;
   if(code==='USA'&&isNatPark(code,n)) return badgeSrc(npIcon(n));
   return rateSym(t); }
-const rateH = () => ({typeOf, cname, continentOf, iso2, bannerUrl, ptxt, npIcon, avSrc, art:rateArt, sym:g=>g==='City'?rateSym('City'):g==='UNESCO'?rateSym('UNESCO'):g==='Nature'?rateSym('Parks & nature'):'', isTerr:isTerrPlace, terrFlag:terrFlagSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)});
+const rateH = () => ({typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, art:rateArt, sym:g=>g==='City'?rateSym('City'):g==='UNESCO'?rateSym('UNESCO'):g==='Nature'?rateSym('Parks & nature'):'', isTerr:isTerrPlace, terrFlag:terrFlagSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)});
 // One deck with every place waiting to be rated, across all countries.
 function openRateQueue(){ clearTimeout(RATET); const due=rateDue(); if(!due.length) return rateBadge();
   const b=document.getElementById('rateBadge'); if(b) b.remove();
-  AtlasRate.open({groups:rateGroups(due), mode:'place', onClose:()=>rateBadge(), h:rateH()}); }
+  const cs=[...new Set(due.map(x=>x.c))], groups=cs.map(c=>{ const g=due.filter(x=>x.c===c); return {code:c, places:g.filter(x=>!x.k).map(x=>x.n), extras:g.filter(x=>x.k).map(x=>[x.n,x.k])}; });
+  AtlasRate.open({groups, mode:'place', onClose:()=>rateBadge(), h:rateH()}); }
 function flushRate(){}
 // Persistent 'To rate' backlog: every place I've logged that has no rating yet, rateable anytime.
 function rateBacklog(){ if(!window.AtlasRate) return []; const out=[], seen=new Set(), add=(c,n,k)=>{ const id=c+'|'+canonOf(c,n); if(!n||seen.has(id)||AtlasRate.get(c,n)) return; seen.add(id); out.push({c,n,k:k||''}); };
-  rateableCountries().forEach(c=>{ if(!AtlasRate.get(c,'')) out.push({c,n:'',k:''}); });
   [...new Set(S.trips.filter(t=>t.user===ME).map(t=>t.country))].forEach(c=>{ myPlaces(c,ME).forEach(n=>add(c,n)); ['np','nat'].forEach(k=>extraOf(c,k).forEach(n=>add(c,n,k))); });
   return out; }
-function openRateList(list){ if(!list.length) return;
-  AtlasRate.open({groups:rateGroups(list), mode:'place', onClose:()=>{ rateBadge(); syncToRate(); if(/^#\/torate/.test(location.hash)) showToRate(); }, h:rateH()}); }
+function openRateList(list){ if(!list.length) return; const cs=[...new Set(list.map(x=>x.c))], groups=cs.map(c=>{ const g=list.filter(x=>x.c===c); return {code:c, places:g.filter(x=>!x.k).map(x=>x.n), extras:g.filter(x=>x.k).map(x=>[x.n,x.k])}; });
+  AtlasRate.open({groups, mode:'place', onClose:()=>{ rateBadge(); syncToRate(); if(/^#\/torate/.test(location.hash)) showToRate(); }, h:rateH()}); }
 function syncToRate(){ const a=document.querySelector('#nav a[data-r="profile"]'); if(!a) return; const n=(typeof RO==='function'&&RO())?0:rateBacklog().length; let c=a.querySelector('.trchip'); if(!n){ if(c) c.remove(); return; } if(!c){ c=document.createElement('span'); c.className='trchip'; a.appendChild(c); } c.textContent=''; c.title=n+' to rate'; c.setAttribute('aria-label',n+' to rate'); }
 // Rate screen: 'To rate' on top, 'Your ratings' below; both collapsible, filtered by category. Past ratings change in place.
-let RTCAT='Country'; const RTOPEN={todo:true, done:true}; let RTEDIT=''; const RTCO={};
-const RTCATS=[['Country','Countries'],['City','Cities'],['UNESCO','UNESCO'],['Nature','Parks & nature'],['Territory','Territories']];
+let RTCAT='City'; const RTOPEN={todo:true, done:true}; let RTEDIT=''; const RTCO={};
+const RTCATS=[['City','Cities'],['UNESCO','UNESCO'],['Nature','Parks & nature'],['Territory','Territories']];
 function rateMine(){ if(!window.AtlasRate) return []; const all=AtlasRate.all(), out=[];
-  Object.keys(all).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(c) out.push({c,n,v:all[k]}); }); return out; }
+  Object.keys(all).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(c&&n) out.push({c,n,v:all[k]}); }); return out; }
 function showToRate(){ const R=window.AtlasRate, RH=rateH(), CC={}, cat=x=>CC[x.c+'|'+x.n]||(CC[x.c+'|'+x.n]=(R&&R.cat?R.cat(x.c,x.n,x.k,RH):'')||'Nature');
   const todoAll=rateBacklog(), doneAll=rateMine(), cats0=RTCATS.filter(([k])=>todoAll.concat(doneAll).some(x=>cat(x)===k));
   const cats=cats0.length?cats0:RTCATS.slice(0,1); if(!cats.some(([k])=>k===RTCAT)) RTCAT=cats[0][0]; // no All tab (Jeff 12-27)
   const f=l=>RTCAT==='all'?l:l.filter(x=>cat(x)===RTCAT), l=f(todoAll), d=f(doneAll);
-  const byC=(arr,row,sk)=>RTCAT==='Country'?[...arr].sort((a,b)=>cname(a.c).localeCompare(cname(b.c))).map(row).join(''):[...new Set(arr.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>{ const op=!!RTCO[sk+c]; return `<button type="button" class="trh trhc${op?' open':''}" data-co="${sk+c}" aria-expanded="${op}">${flagImg(c,18)} <span>${esc(cname(c))}</span><em>${arr.filter(x=>x.c===c).length}</em><span class="bsecchev">›</span></button>${op?arr.filter(x=>x.c===c).sort((a,b)=>ptxt(a.n).localeCompare(ptxt(b.n))).map(row).join(''):''}`; }).join('');
+  const byC=(arr,row,sk)=>[...new Set(arr.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>{ const op=!!RTCO[sk+c]; return `<button type="button" class="trh trhc${op?' open':''}" data-co="${sk+c}" aria-expanded="${op}">${flagImg(c,18)} <span>${esc(cname(c))}</span><em>${arr.filter(x=>x.c===c).length}</em><span class="bsecchev">›</span></button>${op?arr.filter(x=>x.c===c).sort((a,b)=>ptxt(a.n).localeCompare(ptxt(b.n))).map(row).join(''):''}`; }).join('');
   const sec=(k,t,n,inner)=>`<button type="button" class="bsec bsect rtsec${RTOPEN[k]?' open':''}" data-s="${k}" aria-expanded="${!!RTOPEN[k]}"><span>${t} <em>${n}</em></span><span class="bsecchev">›</span></button>${RTOPEN[k]?`<div class="rtbody">${inner}</div>`:''}`;
-  const todoRow=x=>`<button type="button" class="trrow" data-c="${x.c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(rateName(x))}</span><i>Rate ›</i></button>`;
+  const todoRow=x=>`<button type="button" class="trrow" data-c="${x.c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`;
   const V=['love','rec','neutral','no'], id=x=>x.c+'|'+x.n;
-  const doneRow=x=>{ const ed=RTEDIT===id(x); return `<div class="rtdone${ed?' ed':''}"><button type="button" class="trrow rtr" data-id="${esc(id(x))}" aria-expanded="${ed}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(rateName(x))}</span><i class="rtv rtv-${x.v} rtpillv">${R.ICO[x.v]||''} ${R.LBL[x.v]||''}</i></button>${ed?`<div class="rtpick">${V.map(v=>`<button type="button" class="${v===x.v?'on':''}" data-id="${esc(id(x))}" data-v="${v}">${R.ICO[v]}<small>${R.LBL[v]}</small></button>`).join('')}</div>`:''}</div>`; };
+  const doneRow=x=>{ const ed=RTEDIT===id(x); return `<div class="rtdone${ed?' ed':''}"><button type="button" class="trrow rtr" data-id="${esc(id(x))}" aria-expanded="${ed}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i class="rtv rtv-${x.v} rtpillv">${R.ICO[x.v]||''} ${R.LBL[x.v]||''}</i></button>${ed?`<div class="rtpick">${V.map(v=>`<button type="button" class="${v===x.v?'on':''}" data-id="${esc(id(x))}" data-v="${v}">${R.ICO[v]}<small>${R.LBL[v]}</small></button>`).join('')}</div>`:''}</div>`; };
   const sc=body&&body.scrollTop;
-  openSheet(`<h2>Rate</h2><div class="sub">${todoAll.length?`${R.cntTxt(todoAll)} to rate.`:'Nothing left to rate.'} Tap a past rating to change it.</div>
+  openSheet(`<h2>Rate</h2><div class="sub">${todoAll.length?`${pl(todoAll.length,'place')} to rate.`:'Nothing left to rate.'} Tap a past rating to change it.</div>
    <div class="seg rtcat">${cats.map(([k,t])=>`<button type="button" data-k="${k}" class="${RTCAT===k?'on':''}">${t}</button>`).join('')}</div>
    ${sec('todo','To rate',l.length,l.length?`<button class="btn" id="trAll">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate all ${l.length}</button><div class="trlist">${byC(l,todoRow,'t')}</div>`:`<div class="sub rtnone">${todoAll.length?'Nothing to rate in this category.':'Nothing left to rate. New places land here until you rate them.'}</div>`)}
    ${sec('done','Your ratings',d.length,d.length?`<div class="trlist">${byC(d,doneRow,'d')}</div>`:`<div class="sub rtnone">No ratings in this category.</div>`)}`,'full');
@@ -1954,11 +1946,11 @@ function showToRate(){ const R=window.AtlasRate, RH=rateH(), CC={}, cat=x=>CC[x.
   body.querySelectorAll('.rtsec').forEach(b=>b.onclick=()=>{ RTOPEN[b.dataset.s]=!RTOPEN[b.dataset.s]; showToRate(); });
   const b=$('#trAll'); if(b) b.onclick=()=>openRateList(l);
   body.querySelectorAll('.trhc').forEach(h=>h.onclick=()=>{ RTCO[h.dataset.co]=!RTCO[h.dataset.co]; showToRate(); });
-  const goP=(c,n)=>{ location.hash='#/place/'+c+(n?'/'+encodeURIComponent(n):''); }; // Dec 27: tap a place -> its description + rating pills
+  const goP=(c,n)=>{ location.hash='#/place/'+c+'/'+encodeURIComponent(n); }; // Dec 27: tap a place -> its description + rating pills
   body.querySelectorAll('.trrow:not(.rtr)').forEach(r=>r.onclick=()=>goP(r.dataset.c,r.dataset.n));
   body.querySelectorAll('.rtr').forEach(r=>r.onclick=()=>{ const k=r.dataset.id, i=k.indexOf('|'); goP(k.slice(0,i),k.slice(i+1)); });
   body.querySelectorAll('.rtpick button').forEach(p=>p.onclick=()=>{ const k=p.dataset.id, i=k.indexOf('|'); R.set(k.slice(0,i),k.slice(i+1),p.dataset.v); RTEDIT=''; toast('Rating updated'); showToRate(); syncToRate(); rateBadge(); }); }
-addEventListener('hashchange',()=>setTimeout(syncToRate,300)); setTimeout(syncToRate,2600); setTimeout(()=>{ if(!RCSEEN) RCSEEN=new Set(rateableCountries()); },0);
+addEventListener('hashchange',()=>setTimeout(syncToRate,300)); setTimeout(syncToRate,2600);
 // Once a day: at the start of the day, open the deck for everything logged before today.
 function rateDaily(){ if(rateMode()!=='daily' || ratePicking() || rateSnoozed() || document.getElementById('rateDeck')) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().length) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(); }
 addEventListener('hashchange',()=>setTimeout(rateBadge,300)); setTimeout(rateBadge,2500); setTimeout(rateDaily,3000); setInterval(()=>{ rateBadge(); rateDaily(); },60000);

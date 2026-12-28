@@ -15,10 +15,10 @@ function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
     (t.places||[]).forEach(n=>{ const k=t.country+'|'+n; if(seen.has(k)) return; seen.add(k); out.push({c:t.country,n,t:typeOf(t.country,n)}); }); });
   out.forEach(x=>{ let r=hsh(uid+(x.n||x.c)); if(uid===M().ME&&x.t==='nature') r=.55+r*.45; x.v=r<.38?'love':r<.72?'rec':r<.9?'neutral':'no'; x.sc=RT[x.v][2]+hsh(x.c+(x.n||'')+uid); });
   ['country','territory','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
-  if(uid===M().ME&&window.AtlasRate&&AtlasRate.all){ const C=window.ATLAS_CANON, cf=(c,n)=>C?C.of(c,n):n, have=new Set(out.map(x=>x.c+'|'+(x.n?cf(x.c,x.n):'')));
+  if(uid===M().ME&&window.AtlasRate&&AtlasRate.all){ const C=window.ATLAS_CANON, cf=(c,n)=>C?C.of(c,n):n, have=new Set(out.filter(x=>x.n).map(x=>x.c+'|'+cf(x.c,x.n)));
     // every real rating (parks, extras, places off any trip) shows too, once per linked place
-    Object.keys(AtlasRate.all()).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1), id=c+'|'+(n?cf(c,n):''); if(!c||have.has(id)) return; have.add(id); out.push({c,n:n||null,t:n?typeOf(c,n):'country',v:'rec',sc:0}); }); }
-  if(uid===M().ME&&window.AtlasRate){ out.forEach(x=>{ const v=AtlasRate.get(x.c,x.n||''); if(v&&RT[v]){ x.v=v; x.real=1; x.sc=RT[v][2]+hsh(x.c+(x.n||'')+uid); } }); for(let i=out.length-1;i>=0;i--) if(!out[i].real) out.splice(i,1); } // Dec 26: your own list shows only places you actually rated (no made-up 'Loved' on unrated countries)
+    Object.keys(AtlasRate.all()).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(!c||!n||have.has(c+'|'+cf(c,n))) return; have.add(c+'|'+cf(c,n)); out.push({c,n,t:typeOf(c,n),v:'rec',sc:0}); }); }
+  if(uid===M().ME&&window.AtlasRate){ out.forEach(x=>{ const v=x.n&&AtlasRate.get(x.c,x.n); if(v&&RT[v]){ x.v=v; x.real=1; x.sc=RT[v][2]+hsh(x.c+x.n+uid); } }); for(let i=out.length-1;i>=0;i--) if(!out[i].real) out.splice(i,1); } // Dec 26: your own list shows only places you actually rated (no made-up 'Loved' on unrated countries)
   ['country','territory','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
   return out; }
 const RC={}; const ratingsC=uid=>uid===M().ME?ratingsOf(uid):(RC[uid]||(RC[uid]=ratingsOf(uid)));
@@ -139,12 +139,12 @@ function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[], PI=n&&
    <h3 class="lbgh lbtop">${grpPill()}</h3>
    <div class="card mkverdict"><div class="mkvh"><b>Ratings</b><span>${rated.length} of ${rows.length} rated</span></div>
     ${rated.length?['love','rec','neutral','no'].map(k=>{ const g=rated.filter(r=>r.x.v===k).map(r=>({r,l:r.u.id===M().ME?'Me':m.dn(r.u)})).sort((a,b)=>a.l.localeCompare(b.l)); return g.length?`<div class="mkrg v-${k}"><div class="mkrgh">${RT[k][0]}<b>${RT[k][1]}</b><em>${g.length}</em></div><div class="mkpills">${g.map(({r,l})=>`<a class="mkpill" href="#/friend/${r.u.id}">${av(r.u)}<b>${m.esc(l)}</b></a>`).join('')}</div></div>`:''; }).join(''):'<div class="sub" style="margin-top:8px">No friend has rated this yet.</div>'}</div>
-   ${window.AtlasRate&&((n?M().hasMine(c,n):m.counted(c)&&m.stats(m.ME,c))||AtlasRate.get(c,n||''))?`<div class="card mkmyrt"><div class="mkvh"><b>My rating</b><span>${AtlasRate.get(c,n||'')?'Tap to change':'Tap to rate'}</span></div><div class="mkrtp">${['love','rec','neutral','no'].map(k=>`<button type="button" class="mkrtb${AtlasRate.get(c,n||'')===k?' on':''}" data-v="${k}" aria-pressed="${AtlasRate.get(c,n||'')===k}">${RT[k][0]}<b>${RT[k][1]}</b></button>`).join('')}</div></div>`:''}
+   ${n&&window.AtlasRate&&(M().hasMine(c,n)||AtlasRate.get(c,n))?`<div class="card mkmyrt"><div class="mkvh"><b>My rating</b><span>${AtlasRate.get(c,n)?'Tap to change':'Tap to rate'}</span></div><div class="mkrtp">${['love','rec','neutral','no'].map(k=>`<button type="button" class="mkrtb${AtlasRate.get(c,n)===k?' on':''}" data-v="${k}" aria-pressed="${AtlasRate.get(c,n)===k}">${RT[k][0]}<b>${RT[k][1]}</b></button>`).join('')}</div></div>`:''}
    ${n&&!M().hasMine(c,n)?`<div class="mkacts mkpacts"><button type="button" class="mkbeen" data-c="${c}" data-n="${m.esc(n)}">✓ Explored, add to rate</button></div>`:''}
    ${notR.length?`<div class="mknot"><div class="mkvh"><b>Not rated yet</b></div><div class="mkpills">${notR.map(pillU).join('')}</div></div>`:''}
    ${notB.length?`<div class="mknot"><div class="mkvh"><b>Not explored yet</b></div><div class="mkpills">${notB.map(pillU).join('')}</div></div>`:''}`,'full');
   document.body.classList.toggle('mkplace1',!!n);
-  m.body().querySelectorAll('.mkrtb').forEach(b=>b.onclick=()=>{ AtlasRate.set(c,n||'',b.dataset.v); if(!n) m.rateSync(); m.toast(`Rated ${RT[b.dataset.v][1]}`); const sc=m.body().scrollTop; showPlace(c,n); m.body().scrollTop=sc; });
+  m.body().querySelectorAll('.mkrtb').forEach(b=>b.onclick=()=>{ AtlasRate.set(c,n,b.dataset.v); m.toast(`Rated ${RT[b.dataset.v][1]}`); const sc=m.body().scrollTop; showPlace(c,n); m.body().scrollTop=sc; });
   wireActs(m.body(),()=>showPlace(c,n)); const s=m.body().querySelector('.mkplace'); if(s) s.onchange=()=>location.hash=`#/place/${c}${s.value?'/'+encodeURIComponent(s.value):''}`; }
 let FRT='country';
 function showFriend(uid){ const m=M(), u=m.user(uid)||friends()[0], L=ratingsC(u.id).filter(x=>x.t===FRT||(FRT==='site'&&x.t==='site')).sort((a,b)=>a.rank-b.rank), mine=ratingsC(M().ME);
