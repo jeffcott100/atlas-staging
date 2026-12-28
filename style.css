@@ -1683,3 +1683,50 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 #pkSel .pkdet{flex:1 1 100%;width:100%;min-width:0}#pkSel .pkd{width:100%;box-sizing:border-box}
 .sheet:has(.mehead) .sheethead::after{display:none} /* item 13: header fade must not wash out the profile photo */
 @media (max-width:599px){#rateBadge{top:calc(134px + env(safe-area-inset-top));left:auto;right:12px;transform:none;padding:6px 12px;font-size:12.5px}} /* item 10: phone header counters fill the top row, so the To rate pill sits below the layers row */
+/* Dec 28: real onboarding ported from the approved mockup (map-first lived, card per country, one-row footer) */
+.onbsw{display:flex;align-items:center;gap:8px;cursor:pointer;font:700 14px Nunito,sans-serif}
+.onbsw input{width:18px;height:18px;accent-color:var(--jeff)}
+/* 12-28 map-first flow */
+.onbdots i{width:18px}
+body.onbmap #globe{display:block!important;top:26px;left:10px;right:10px;bottom:calc(318px + env(safe-area-inset-bottom));border-radius:20px}
+body.onbmap #sheet.onbmapsheet{top:auto;bottom:0;height:calc(310px + env(safe-area-inset-bottom));max-height:none;padding:10px 14px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;border-radius:22px 22px 0 0}
+.onbmapsheet h2{font-size:20px}.onbmapsheet .sub{font-size:12.5px}.onbmapsheet .onbdots,.onbmapsheet .pkstep{margin-bottom:2px}
+.onbmh{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+.onbcnt{flex:none;min-width:58px;text-align:center;background:#fff;border-radius:14px;padding:4px 8px;box-shadow:0 3px 10px rgba(80,60,30,.1)}
+.onbcnt b{display:block;font:600 24px Fredoka,sans-serif;color:var(--jeff);line-height:1.1}.onbcnt small{font:800 9.5px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
+.onbcnt.pop{animation:onbpop .35s ease}
+@keyframes onbpop{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+.onbs{margin:8px 0 0}
+.onbres2:not(:empty){max-height:132px;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 4px 14px rgba(60,50,40,.12);padding:2px 4px;margin-top:6px}
+.onbmapsheet:has(.onbres2:not(:empty)) .onbsel{display:none}
+.onbsel{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;overflow:auto;margin:8px 0 4px}
+.onbchip{display:flex;align-items:center;gap:5px;border:none;background:#fff;border-radius:999px;padding:4px 9px 4px 4px;font:800 12.5px Nunito,sans-serif;box-shadow:0 2px 6px rgba(80,60,30,.1);animation:onbin .25s ease}
+.onbchip img{width:18px;height:18px;border-radius:50%}.onbchip i{font-style:normal;color:var(--soft);font-size:10px}
+@keyframes onbin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.onbpop{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-50%);animation:onbfly .9s ease forwards}
+.onbpop img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(0,0,0,.25)}
+@keyframes onbfly{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{transform:translate(-50%,-60%) scale(1.25);opacity:1}60%{transform:translate(-50%,-70%) scale(1)}100%{transform:translate(-50%,-110%) scale(.9);opacity:0}}
+/* one compact row: Back · Skip · Next */
+.onbft{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:8px}
+.onbft .btn{margin:0;width:auto;padding:11px 12px;font-size:14px}
+.onbft .obk,.onbft .osk{flex:0 0 auto}.onbft .onx{flex:1}
+#sheet.onbdeck{display:flex;flex-direction:column}
+.onbdeck .onbft{position:sticky;bottom:-28px;background:var(--bg);padding:10px 0 12px;margin-bottom:-12px}
+.onbprog{display:flex;align-items:center;gap:10px;margin:8px 0 10px;font:800 13px Nunito,sans-serif}
+.pbar2{flex:1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.pbar2 i{display:block;height:100%;background:var(--jeff);transition:width .3s}
+.onbcard{display:flex;flex-direction:column;gap:12px;animation:onbin .25s ease}.onbcard .row{display:flex;align-items:center;gap:10px}.onbcn{font-size:18px}
+.fr2{display:flex;flex-direction:column;gap:6px;font:700 14px Nunito,sans-serif}.fr2[hidden]{display:none}
+.fr2 select{border:2px solid var(--line);border-radius:12px;padding:9px 10px;font:800 14px Nunito,sans-serif;background:#fff;width:100%}
+.onbf2{display:flex;align-items:center;gap:6px;font:700 13px Nunito,sans-serif;color:var(--soft)}.onbf2 .pkn{width:70px}.onbf2 select{width:auto;flex:1}
+.onbstp{display:flex;align-items:center;gap:8px}.onbstp button{width:38px;height:38px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:900;font-size:18px}.onbstp b{min-width:24px;text-align:center;font-size:18px}.onbstp em{font-style:normal;color:var(--soft);font-weight:700}
+.onbcur small{display:block;font-weight:600;color:var(--soft);font-size:11.5px}
+.onbnote{font-size:12px}
+@media (min-width:900px){
+ body.onbmap #globe{top:26px;left:404px;right:14px;bottom:14px}
+ body.onbmap #sheet.onbmapsheet{top:26px;bottom:14px;left:14px;right:auto;width:378px;height:auto;border-radius:22px}
+ .onbres2:not(:empty){max-height:300px}
+ #sheet.onbdeck{max-width:520px;margin:0 auto}
+}
+.onbmapsheet #sheetBody,.onbdeck #sheetBody{flex:1;min-height:0;display:flex;flex-direction:column}
+.onbmapsheet .grab,.onbmapsheet .close,.onbdeck .close{display:none}
+.onbcard .obr{display:flex;gap:8px}.onbcard .obr select{flex:1}.onbdeck .obf{gap:10px}
