@@ -1738,6 +1738,12 @@ body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #baseToggle,body.onbmap #le
 .onbintro{font-size:13px;line-height:1.35;color:#5b5566;background:#fff7e6;border:1px solid #f3dca8;border-radius:12px;padding:7px 10px;margin:2px 0 6px}
 .onbborn .obf{margin-top:8px}
 .onbborn .obf{flex-direction:row;gap:8px}.onbborn .obf .cdd{flex:1.5;min-width:0}.onbborn .obf>.adw,.onbborn .obf>.bornsel{flex:1;min-width:0}
-.onbborn .cddp{top:auto;bottom:calc(100% + 6px);right:auto;width:min(340px,calc(100vw - 28px))}
+.onbborn .cddp{right:auto;width:min(340px,calc(100vw - 28px))}
+.cddp.up{top:auto;bottom:calc(100% + 6px)}
 body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
-@media (max-width:899px){.onbborn .cddl{max-height:min(240px,calc(100vh - 560px))}}
+
+/* Dec 28 r4: lived definition line; flat lived search list (hover only) like other dropdowns */
+.onbdef{font-size:12.5px;font-weight:700;color:var(--soft);margin:1px 0 2px}
+.onbres2 .pkres{background:none;border-radius:10px;padding:8px}
+.onbres2 .pkres:hover{background:var(--cream2,#f4ecdf)}
+.onbres2:not(:empty){box-shadow:none;border:1.5px solid var(--line)}
