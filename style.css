@@ -1747,8 +1747,8 @@ body.onbmap #sheet.onbmapsheet{top:auto;bottom:0;height:calc(310px + env(safe-ar
 body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #baseToggle,body.onbmap #legend,body.onbmap #nav,body.onbmap #hint,body.onbmap #rateBadge,body.onbmap #pcard,body.onbmap #hflags,body.onbmap #siteKey{display:none!important}
 .onbft .btn:disabled{opacity:.45;cursor:not-allowed}
 /* Dec 28: onboarding intro line + born step on the map */
-.onbintro{font-size:13px;line-height:1.35;color:#5b5566;background:#fff7e6;border:1px solid #f3dca8;border-radius:12px;padding:7px 10px;margin:2px 0 6px}
 .onbborn .obf{margin-top:8px}
+.onbopt{font:400 14px Nunito,sans-serif;color:#8a8594;letter-spacing:0;white-space:nowrap}
 .onbborn .obf{flex-direction:row;gap:8px}.onbborn .obf .cdd{flex:1.5;min-width:0}.onbborn .obf>.adw,.onbborn .obf>.bornsel{flex:1;min-width:0}
 .onbborn .cddp{right:auto;width:min(340px,calc(100vw - 28px))}
 .cddp.up{top:auto;bottom:calc(100% + 6px)}

@@ -1654,13 +1654,12 @@ function olDraw(){ const el=$('#pkSel'); if(!el) return; const l=[...OLIV].rever
   el.innerHTML=l.length?l.map(c=>`<button type="button" class="onbchip" data-c="${esc(c)}" title="Remove ${esc(pkName(c))}">${pkFlag(c,18)}<span>${esc(pkName(c))}</span><i>✕</i></button>`).join(''):'<div class="sub">Nothing yet. Tap the map or search.</div>';
   el.querySelectorAll('.onbchip').forEach(b=>b.onclick=()=>pickToggle(b.dataset.c));
   const n=$('#oCnt'); if(n) n.querySelector('b').textContent=l.length; const nx=$('#onbNext'); if(nx) nx.textContent=l.length?`Next (${l.length})`:'Next'; }
-const ONBI='<div class="onbintro">Let\'s start filling in your map with where you were born and where you\'ve lived.</div>';
 let BNSET=null;
 function setBorn(u,k){ u.born=pkCode(k)||undefined; if(pkTerr(k)) u.bornTerr=pkTerr(k); else delete u.bornTerr; }
 function showBorn(){ olMapOff(); const me=ALLU.find(x=>x.id===ME)||{}, ny=new Date().getFullYear();
   BNSET=new Set(me.born?[bornKey(me)]:[]); PICK=BNSET; olMapOn(); pickLayer(); olGold();
-  openSheet(`<div class="pkstep">Step 3 of 4</div>${ONBI}<h2>Where were you born?</h2><div class="sub">Optional. Pick from the list or tap the map.</div>
-   <div class="obf">${cddHtml('',esc(bornKey(me)),'bnC')}<select class="bornsel" id="bnY" aria-label="Birth year"><option value="">Birth year (optional)</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+me.bornYear?' selected':''}>${y}</option>`).join('')}</select></div>
+  openSheet(`<div class="pkstep">Step 3 of 4</div><h2>Where were you born? <span class="onbopt">(optional)</span></h2><div class="sub">Pick from the list or tap the map.</div>
+   <div class="obf">${cddHtml('',esc(bornKey(me)),'bnC')}<select class="bornsel" id="bnY" aria-label="Birth year"><option value="">Year</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+me.bornYear?' selected':''}>${y}</option>`).join('')}</select></div>
    ${onbFoot('Next')}`,'half pick onbmapsheet onbborn');
   const dd=$('#bnC'); cddBind(dd, c=>{ BNSET.clear(); BNSET.add(c); pickLayer(); });
   const keep=()=>{ const m=ALLU.find(x=>x.id===ME); if(dd.dataset.v) setBorn(m,dd.dataset.v); const y=+$('#bnY').value; if(y) m.bornYear=y; else delete m.bornYear; save(); };
@@ -1670,7 +1669,7 @@ function showBorn(){ olMapOff(); const me=ALLU.find(x=>x.id===ME)||{}, ny=new Da
   window.onbBornPick=c=>{ dd.dataset.v=c; dd.querySelector('.cddb').innerHTML=`${pkFlag(c,22)}<span>${esc(pkName(c))}</span><i>▾</i>`; BNSET.clear(); BNSET.add(c); pickLayer(); };
 }
 function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); pickLayer(); olGold();
-  openSheet(`<div class="pkstep">Step 4 of 4</div>${ONBI}<div class="onbmh"><div><h2>Where have you lived?</h2><div class="onbdef">Lived = your home base for 2+ months in a row.</div><div class="sub">Tap every country on the map, or search. Include where you live now.</div></div><div class="onbcnt" id="oCnt"><b>0</b><small>lived</small></div></div>
+  openSheet(`<div class="pkstep">Step 4 of 4</div><div class="onbmh"><div><h2>Where have you lived?</h2><div class="onbdef">Lived = your home base for 2+ months in a row.</div><div class="sub">Tap every country on the map, or search. Include where you live now.</div></div><div class="onbcnt" id="oCnt"><b>0</b><small>lived</small></div></div>
    <div class="pksearch onbs">${ico('globe',18,2.2)}<input id="pkQ" type="search" placeholder="Search a country…" autocomplete="off"></div><div id="pkRes" class="onbres2"></div>
    <div id="pkSel" class="onbsel"></div>${onbFoot('Next')}`,'half pick onbmapsheet');
   $('#pkQ').oninput=e=>pkSearch(e.target.value);
