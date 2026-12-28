@@ -299,6 +299,7 @@ const pct = x => f1(x)+'%';
 
 // ---------- flat world map (MapLibre mercator) ----------
 let G, SUM, GMK = [], BASE = (localStorage.getItem('pp_base')==='sat'?'street':localStorage.getItem('pp_base')) || 'light', PROJ = localStorage.getItem('pp_proj') || 'flat';
+window.atlasG=()=>G; // test hook: map instance
 const hexA = (h,a) => h + Math.round(a*255).toString(16).padStart(2,'0');
 const LAND = '#fbfcfd';
 const darken = (hex, t) => { const n = parseInt(hex.slice(1),16), m = x => Math.round(x*(1-t)); return '#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
