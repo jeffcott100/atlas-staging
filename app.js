@@ -532,7 +532,8 @@ function mobileWorld(on, keep, stay){
     const my = l => Math.log(Math.tan(Math.PI/4 + l*Math.PI/360));
     if(PROJ==='globe'){ G.setMinZoom(0); fitGlobe(); return; }
     const f=(my(78)-my(-56))/(2*Math.PI), z=Math.max(1.3,Math.log2(el.clientHeight/(512*f)));
-    G.setMinZoom(Math.max(0,z-0.6)); G.jumpTo({center:[10,25], zoom:z});
+    G.setMinZoom(Math.max(0,z-0.6)); if(olStep()) return; // onboarding steps keep one camera (olPlace)
+    G.jumpTo({center:[10,25], zoom:z});
   } else { el.style.height=''; el.style.bottom=''; G.resize(); if(window.mapLay) mapLay(); }
 }
 function clearGlobeMarkers(){ GMK.forEach(m=>m.remove()); GMK=[]; terrPaint([]); }
@@ -779,7 +780,7 @@ function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); e
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
 window.MK={get INFO(){return INFO},firstVisit:uid=>firstVisit(uid),sgroups:(c)=>siteGroupItems(c,new Set()),ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
 function route(){
-  onbLabels(false);
+  onbLabels(false); const olV=olStep()&&route.ol&&G?olView():null; route.ol=olStep();
   const h = location.hash.replace(/^#\/?/,'').split('/');
   const onbing=!localStorage.getItem('atlas.onb') && !S.trips.some(t=>t.user===ME && !t.bornSpan) && !localStorage.getItem('atlas.tourSeen');
   document.body.classList.toggle('onbing', onbing && h[0]==='start');
@@ -808,7 +809,7 @@ function route(){
   if(h[0]==='wishlist') return showWishlist();
   if((h[0]==='add'||h[0]==='edit') && RO()) setPlayer(null, true);
   if(h[0]!=='start'){ olMapOff(); if(PICK) endPick(); } // leaving onboarding always restores the normal map
-  if(h[0]==='start') return showStart(h[1]);
+  if(h[0]==='start'){ showStart(h[1]); if(olStep()) olPlace(olV); return; }
   if(h[0]==='add'){ EDIT=null; return h[1] && BYCODE[normCode(h[1])] ? countryEdit(normCode(h[1])) : showAdd(); }
   if(h[0]==='edit'){ const t=S.trips.find(x=>x.id===h[1]); if(!t){ location.replace('#/'); return; } EDIT=null; return countryEdit(t.country); }
   if(h[0]==='compare'){ let oid=h[1]; if(!user(oid)||oid===ME){ const f=S.users.find(u=>u.id!==ME); oid=f&&f.id; } if(PLAYER){ PLAYER=null; renderLegend(); } closeSheet(); setH2H(oid); return; }
@@ -1577,6 +1578,7 @@ const terrPickKey=(code,raw)=>(Object.values(terrPicks()).find(e=>e.raw.includes
 const terrIso=k=>(terrPicks()[k]||{}).iso||TERRISO[pkTerr(k)]||iso2(pkCode(k));
 const pkFlag=(k,w=28)=>pkTerr(k)?`<img class="fimg" src="https://flagcdn.com/w160/${terrIso(k)}.png" data-fb="${esc(flagSvg(pkCode(k)))}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(pkTerr(k))}" style="width:auto;height:auto;max-width:${w}px;max-height:${w}px">`:flagImg(k,w);
 const pkCirc=k=>{ if(!pkTerr(k)) return circFlag(k); const a=terrIso(k), cdn=`https://flagcdn.com/w160/${a}.png`; return `<img class="fimg" src="${NOCIRC.has(a)?cdn:`assets/flags-circle/${a}.svg`}" data-fb="${cdn}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(pkTerr(k))}">`; };
+const pkDot=k=>`<span class="pfc">${pkCirc(k)}</span>`; // true circle flag, same crop as the rest of the app
 // every onboarding choice: countries + territories, [key, name, other spellings]
 const pkChoices=()=>FEATURES.filter(f=>!OWNF[codeOf(f)]).map(f=>[codeOf(f),f.properties.NAME,'']).concat(Object.values(terrPicks()).map(e=>[e.k,e.n,e.raw.map(r=>r.split('~')[1]).join(' ')])).filter(x=>x[1]).sort((a,b)=>a[1].localeCompare(b[1]));
 const pkNorm=x=>anorm(String(x||'').replace(/\./g,''));
@@ -1595,7 +1597,7 @@ const pkUnits=lv=>lv?LVU:TRU;
 function drawPicked(){ const el=$('#pkSel'); if(!el) return; const l=[...PICK].reverse(); // newest pick on top
   el.querySelectorAll('.pkd').forEach(d=>{ const t=d.querySelector('.tle'); if(t) PKD[d.dataset.c]=teRead(t,1); });
   const o=c=>PKD[c]||TLD(), uo=(lv,v)=>pkUnits(lv).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
-  el.innerHTML = l.length ? `<div class="pkdet">${l.map(c=>{ const d=o(c); return `<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,22)}<b>${esc(cname(c))}</b><button type="button" class="pkx" data-c="${c}" aria-label="Remove ${esc(cname(c))}">✕</button></div>${tlHTML(d)}</div>`; }).join('')}</div>` : `<div class="sub">Nothing picked yet. Search above or tap countries on the map.</div>`;
+  el.innerHTML = l.length ? `<div class="pkdet">${l.map(c=>{ const d=o(c); return `<div class="card pkd" data-c="${c}"><div class="row">${pkDot(c)}<b>${esc(cname(c))}</b><button type="button" class="pkx" data-c="${c}" aria-label="Remove ${esc(cname(c))}">✕</button></div>${tlHTML(d)}</div>`; }).join('')}</div>` : `<div class="sub">Nothing picked yet. Search above or tap countries on the map.</div>`;
   el.querySelectorAll('.pkx').forEach(b=>b.onclick=()=>pickToggle(b.dataset.c));
   teBind(el);
   $('#pkN').textContent=l.length; $('#pkGo').disabled=!l.length||needBorn(); $('#pkGo').querySelector('span').textContent = needBorn() ? 'Pick your birth country' : l.length ? `Save ${l.length} ${l.length===1?'country':'countries'}` : 'Pick at least one';
@@ -1610,9 +1612,9 @@ function bornLivedTrip(){ const me=ALLU.find(x=>x.id===ME), g=k=>{ const e=$('#'
   if(S.trips.some(t=>t.user===ME&&t.country===me.born&&t.bornSpan)) return null;
   return {id:'p'+Date.now().toString(36)+'b', user:ME, country:me.born, start:fy+'-'+String(fm).padStart(2,'0')+'-01', year:fy, places:[], weeks:0, lived:mo, bornSpan:1}; }
 function pkSearch(q){ const box=$('#pkRes'); if(!box) return; q=q.trim().toLowerCase(); if(!q){ box.innerHTML=''; return; }
-  const nq=pkNorm(q), all=(OLMAP?pkChoices():FEATURES.map(f=>[codeOf(f),f.properties.NAME])).filter(([c,n])=>n && (pkTerr(c) || !stats(ME,c))), first=all.filter(([c,n])=>n.toLowerCase().startsWith(q)||(nq&&pkTerr(c)&&pkNorm(n).startsWith(nq))),
+  const nq=pkNorm(q), all=(OLMAP?pkChoices():FEATURES.map(f=>[codeOf(f),f.properties.NAME])).filter(([c,n])=>n && (PICK.has(c) || pkTerr(c) || !stats(ME,c))), first=all.filter(([c,n])=>n.toLowerCase().startsWith(q)||(nq&&pkTerr(c)&&pkNorm(n).startsWith(nq))),
     hit=first.concat(nq?all.filter(x=>pkTerr(x[0])&&!first.includes(x)&&(' '+pkNorm(x[1])+' '+pkNorm(x[2])).includes(' '+nq)):[]).slice(0,8);
-  box.innerHTML = hit.length ? hit.map(([c,n])=>`<button class="pkres${PICK.has(c)?' on':''}" data-c="${esc(c)}">${pkFlag(c,20)}<span>${esc(n)}</span><em>${PICK.has(c)?'✓ Added':'+ Add'}</em></button>`).join('') : '<div class="sub">No match</div>';
+  box.innerHTML = hit.length ? hit.map(([c,n])=>`<button class="pkres${PICK.has(c)?' on':''}" data-c="${esc(c)}">${pkDot(c)}<span class="pkrn">${esc(n)}</span><em>${PICK.has(c)?'✓ Added':'+ Add'}</em>${PICK.has(c)?`<i class="pkrx" title="Remove ${esc(n)}">✕</i>`:''}</button>`).join('') : '<div class="sub">No match</div>';
   box.querySelectorAll('.pkres').forEach(b=>b.onclick=()=>{ pickToggle(b.dataset.c); const q=$('#pkQ'); q.value=''; box.innerHTML=''; q.focus(); }); }
 const needBorn = () => false;
 function bornNag(){ const pb=$('#pkBorn'); toast('Pick your birth country first'); if(pb){ pb.classList.add('bad'); pb.focus(); } }
@@ -1641,12 +1643,14 @@ function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALL
   $('#onbBack').onclick=()=>{ location.hash='#/start/color'; };
   $('#onbNext').onclick=()=>{ if($('#onbNext').disabled) return; localStorage.setItem(ONBS,'1'); save(); refresh(); location.hash='#/start/born'; };
 }
-const cddHtml=(cls,v,id)=>`<div class="cdd ${cls}"${id?` id="${id}"`:''} data-v="${v}"><button type="button" class="cddb" aria-haspopup="listbox" aria-label="Country"></button><div class="cddp hidden"><input type="search" placeholder="Search a country…" autocomplete="off"><div class="cddl" role="listbox"></div></div></div>`;
+const cddHtml=(cls,v,id)=>`<div class="cdd ${cls}"${id?` id="${id}"`:''} data-v="${v}"><button type="button" class="cddb" aria-haspopup="listbox" aria-label="Country"></button><button type="button" class="cddx" aria-label="Remove country">✕</button><div class="cddp hidden"><input type="search" placeholder="Search a country…" autocomplete="off"><div class="cddl" role="listbox"></div></div></div>`;
 function cddBind(dd,onPick){ const db=dd.querySelector('.cddb'), dp=dd.querySelector('.cddp'), dq=dp.querySelector('input'), dl=dp.querySelector('.cddl');
   const all=pkChoices();
-  const lab=()=>{ const v=dd.dataset.v; db.innerHTML=v?`${pkFlag(v,22)}<span>${esc(pkName(v))}</span><i>▾</i>`:`<span class="ph">Country</span><i>▾</i>`; };
-  const list=q=>{ q=(q||'').toLowerCase(); dl.innerHTML=all.filter(([c,n,x])=>!q||n.toLowerCase().includes(q)||(pkTerr(c)&&pkNorm(q)&&pkNorm(n+' '+x).includes(pkNorm(q)))).map(([c,n])=>`<button type="button" class="cddo${c===dd.dataset.v?' on':''}" data-c="${esc(c)}">${pkFlag(c,22)}<span>${esc(n)}</span></button>`).join('')||'<div class="sub">No match</div>';
-    dl.querySelectorAll('.cddo').forEach(b=>b.onclick=()=>{ dd.dataset.v=b.dataset.c; dp.classList.add('hidden'); lab(); if(onPick) onPick(b.dataset.c); }); };
+  const lab=()=>{ const v=dd.dataset.v; dd.classList.toggle('has',!!v); db.innerHTML=v?`${pkDot(v)}<span class="cddn">${esc(pkName(v))}</span>`:`<span class="ph">Country</span><i>▾</i>`; };
+  const set=v=>{ dd.dataset.v=v; dp.classList.add('hidden'); lab(); if(onPick) onPick(v); }; // '' = removed
+  dd.pick=set; dd.querySelector('.cddx').onclick=()=>set('');
+  const list=q=>{ q=(q||'').toLowerCase(); dl.innerHTML=(q?all:all.filter(x=>x[0]===dd.dataset.v).concat(all.filter(x=>x[0]!==dd.dataset.v))).filter(([c,n,x])=>!q||n.toLowerCase().includes(q)||(pkTerr(c)&&pkNorm(q)&&pkNorm(n+' '+x).includes(pkNorm(q)))).map(([c,n])=>`<button type="button" class="cddo${c===dd.dataset.v?' on':''}" data-c="${esc(c)}">${pkDot(c)}<span class="cddn">${esc(n)}</span>${c===dd.dataset.v?`<i class="pkrx" title="Remove ${esc(n)}">✕</i>`:''}</button>`).join('')||'<div class="sub">No match</div>';
+    dl.querySelectorAll('.cddo').forEach(b=>b.onclick=()=>set(b.dataset.c===dd.dataset.v?'':b.dataset.c)); };
   lab(); const place=()=>{ dp.classList.remove('up'); dl.style.maxHeight=''; const r=db.getBoundingClientRect(), vh=innerHeight, below=vh-r.bottom-14, above=r.top-14, need=300, phone=innerWidth<900; const up=phone&&below<need&&above>below; dp.classList.toggle('up',up); dl.style.maxHeight=Math.max(120,Math.min(240,(up?above:below)-70))+'px'; }; // opens down; up only on phone when there's no room below; list never leaves the viewport
   db.onclick=()=>{ const o=dp.classList.toggle('hidden'); if(!o){ place(); list(''); dq.value=''; dq.focus({preventScroll:true}); } }; dq.oninput=()=>list(dq.value);
   document.addEventListener('click',e=>{ if(!dd.contains(e.target)) dp.classList.add('hidden'); }); }
@@ -1657,15 +1661,24 @@ const OLC='#f0b43c';
 function olInit(){ if(OLINIT) return; OLINIT=true; livedList().forEach(t=>{ const c=livedKey(t); if(!c||OLIV.has(c)) return; OLIV.add(c); OLVD[c]={id:t.id, y:t.year||'', yrs:Math.floor((t.lived||0)/12), mos:(t.lived||0)%12, now:!!t.current}; }); }
 function olGold(){ if(!G||!G.getLayer||!G.getLayer('pickfill')) return; applyBase(); const h=user(ME).color, uc=mix(h,.4); // the main map's mid depth (.6 over white), what a first country gets there
   G.setPaintProperty('pickfill','fill-color',uc); G.setPaintProperty('pickfill','fill-opacity',1); G.setPaintProperty('pickline','line-width',0); if(G.getLayer('pickterr')) G.setPaintProperty('pickterr','fill-color',uc); if(G.getLayer('pickterrdot')) G.setPaintProperty('pickterrdot','circle-color',h); } // picks use the user's theme color, no outline, lakes and borders on top like the main map
-function olMapOn(){ OLMAP=true; document.body.classList.add('onbmap','picking'); if(G&&G.once&&!(G.getLayer&&G.getLayer('terrbase'))) G.once('idle',()=>{ if(OLMAP){ pickLayer(); olGold(); } }); setTimeout(()=>{ if(!G||!G.resize) return; G.resize(); if(!olMapOn.fit){ olMapOn.fit=1; G.fitBounds([[-165,-48],[175,72]],{padding:8,animate:false}); } },120); }
+function olMapOn(){ OLMAP=true; document.body.classList.add('onbmap','picking'); if(G&&G.once&&!(G.getLayer&&G.getLayer('terrbase'))) G.once('idle',()=>{ if(OLMAP){ pickLayer(); olGold(); } }); }
+// Dec 28 (Jeff): the map never zooms or jumps between onboarding steps. The world view of the born step is set once, on the first step opened, and every
+// step change resizes the map in the same frame with each country staying at the same spot on screen (the color/avatar map card is smaller than the born map).
+function olStep(){ return /^#\/?start\/(color|avatar|born|lived|lv)(\/|$)/.test(location.hash||''); }
+function olView(){ const r=G.getContainer().getBoundingClientRect(); return {c:G.getCenter(), z:G.getZoom(), x:r.left+r.width/2, y:r.top+r.height/2}; }
+function olFit(){ const cl=document.body.classList, had=cl.contains('onbmap'); cl.add('onbmap'); const r=G.getContainer().getBoundingClientRect(); if(!had) cl.remove('onbmap'); // the born step's map box
+  const my=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360))/(2*Math.PI), a=my(-48), b=my(72), z=Math.log2(Math.min((r.width-16)/(340/360),(r.height-16)/(b-a))/512);
+  return {c:[5,Math.atan(Math.sinh((a+b)*Math.PI))*180/Math.PI], z:Math.max(G.getMinZoom(),z), x:r.left+r.width/2, y:r.top+r.height/2}; }
+function olPlace(v){ if(!G||!G.resize) return; G.resize(); if(PROJ==='globe'){ if(!v) G.fitBounds([[-165,-48],[175,72]],{padding:8,animate:false}); return; }
+  v=v||olFit(); const r=G.getContainer().getBoundingClientRect(); G.easeTo({center:v.c, zoom:v.z, offset:[v.x-r.left-r.width/2, v.y-r.top-r.height/2], animate:false}); }
 function olMapOff(){ if(!OLMAP) return; OLMAP=false; document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')){ G.setPaintProperty('pickfill','fill-color',user(ME).color); G.setPaintProperty('pickfill','fill-opacity',.85); G.setPaintProperty('pickline','line-color','#fff'); G.setPaintProperty('pickline','line-width',1.2); applyBase(); } endPick(); }
 function olCtr(c){ const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[])[0]:FEATURES.find(x=>codeOf(x)===c); if(!f) return null; let a=[180,90,-180,-90]; const walk=p=>typeof p[0]==='number'?(a=[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])]):p.forEach(walk);
   const g=f.geometry; if(g.type==='MultiPolygon'){ let best=null,bs=-1; g.coordinates.forEach(pl=>{ if(pl[0].length>bs){bs=pl[0].length;best=pl;} }); walk(best); } else walk(g.coordinates); return [(a[0]+a[2])/2,(a[1]+a[3])/2]; }
 function olPop(c){ const n=$('#oCnt'); if(n){ n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
   if(!G||!G.project) return; const ll=olCtr(c); if(!ll) return; const p=G.project(ll), r=$('#globe').getBoundingClientRect(); if(p.x<0||p.y<0||p.x>r.width||p.y>r.height) return;
-  const d=document.createElement('div'); d.className='onbpop'; d.style.left=(r.left+p.x)+'px'; d.style.top=(r.top+p.y)+'px'; d.innerHTML=pkFlag(c,26); document.body.appendChild(d); setTimeout(()=>d.remove(),900); }
-function olDraw(){ const el=$('#pkSel'); if(!el) return; const l=[...OLIV].reverse();
-  el.innerHTML=l.length?l.map(c=>`<button type="button" class="onbchip" data-c="${esc(c)}" title="Remove ${esc(pkName(c))}">${pkFlag(c,18)}<span>${esc(pkName(c))}</span><i>✕</i></button>`).join(''):'<div class="sub">Nothing yet. Tap the map or search.</div>';
+  const d=document.createElement('div'); d.className='onbpop'; d.style.left=(r.left+p.x)+'px'; d.style.top=(r.top+p.y)+'px'; d.innerHTML=pkDot(c); document.body.appendChild(d); setTimeout(()=>d.remove(),900); }
+function olDraw(){ const el=$('#pkSel'); if(!el) return; const l=[...OLIV].sort((a,b)=>pkName(a).localeCompare(pkName(b))); // A to Z
+  el.innerHTML=l.length?l.map(c=>`<button type="button" class="onbchip" data-c="${esc(c)}" title="Remove ${esc(pkName(c))}">${pkDot(c)}<span>${esc(pkName(c))}</span><i>✕</i></button>`).join(''):'<div class="sub">Nothing yet. Tap the map or search.</div>';
   el.querySelectorAll('.onbchip').forEach(b=>b.onclick=()=>pickToggle(b.dataset.c));
   const n=$('#oCnt'); if(n) n.querySelector('b').textContent=l.length; const nx=$('#onbNext'); if(nx) nx.textContent=l.length?`Next (${l.length})`:'Next'; }
 let BNSET=null;
@@ -1675,12 +1688,12 @@ function showBorn(){ olMapOff(); const me=ALLU.find(x=>x.id===ME)||{}, ny=new Da
   openSheet(`<div class="pkstep">Step 3 of 4</div><h2>Where were you born? <span class="onbopt">(optional)</span></h2><div class="sub">Pick from the list or tap the map.</div>
    <div class="obf">${cddHtml('',esc(bornKey(me)),'bnC')}<select class="bornsel" id="bnY" aria-label="Birth year"><option value="">Year</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+me.bornYear?' selected':''}>${y}</option>`).join('')}</select></div>
    ${onbFoot('Next')}`,'half pick onbmapsheet onbborn');
-  const dd=$('#bnC'); cddBind(dd, c=>{ BNSET.clear(); BNSET.add(c); pickLayer(); });
-  const keep=()=>{ const m=ALLU.find(x=>x.id===ME); if(dd.dataset.v) setBorn(m,dd.dataset.v); const y=+$('#bnY').value; if(y) m.bornYear=y; else delete m.bornYear; save(); };
+  const dd=$('#bnC'); cddBind(dd, c=>{ BNSET.clear(); if(c) BNSET.add(c); else { setBorn(ALLU.find(x=>x.id===ME),''); save(); } pickLayer(); }); // removed = gone from the profile too, even on Skip or reload
+  const keep=()=>{ const m=ALLU.find(x=>x.id===ME); setBorn(m,dd.dataset.v); const y=+$('#bnY').value; if(y) m.bornYear=y; else delete m.bornYear; save(); };
   $('#onbBack').onclick=()=>{ keep(); location.hash='#/start/avatar'; };
   $('#onbSkip').onclick=()=>{ location.hash='#/start/lived'; };
   $('#onbNext').onclick=()=>{ keep(); refresh(); location.hash='#/start/lived'; };
-  window.onbBornPick=c=>{ dd.dataset.v=c; dd.querySelector('.cddb').innerHTML=`${pkFlag(c,22)}<span>${esc(pkName(c))}</span><i>▾</i>`; BNSET.clear(); BNSET.add(c); pickLayer(); };
+  window.onbBornPick=c=>dd.pick(BNSET.has(c)?'':c); // map tap: tapping the picked country removes it
   onbLabels(true);
 }
 function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); pickLayer(); olGold();
@@ -1699,7 +1712,7 @@ function showLivedCard(i){ olInit(); const l=[...OLIV]; if(!l.length){ location.
   const num=(n,v,cls,u)=>`<select class="bornsel ${cls}" aria-label="${u}"><option value="">${u}</option>${Array.from({length:n},(_,k)=>`<option value="${k}"${v!==''&&+v===k?' selected':''}>${k} ${u==='Years'?(k===1?'year':'years'):(k===1?'month':'months')}</option>`).join('')}</select>`;
   openSheet(`<div class="pkstep">Step 4 of 4 · Where you lived</div>
    <div class="onbprog"><span><b>${i+1} of ${l.length}</b></span><div class="pbar2"><i style="width:${(i+1)/l.length*100}%"></i></div></div>
-   <div class="card onbcard" data-c="${esc(c)}"><div class="row">${pkFlag(c,30)}<b class="onbcn">${esc(pkName(c))}</b></div>
+   <div class="card onbcard" data-c="${esc(c)}"><div class="row">${pkDot(c)}<b class="onbcn">${esc(pkName(c))}</b></div>
     <div class="fr2"><label>📅 <b>Year of first visit or stay</b></label><select class="bornsel oly" aria-label="Year of first visit or stay"><option value="">Pick a year</option>${Array.from({length:ny-1919},(_,k)=>ny-k).map(y=>`<option value="${y}"${y===+d.y?' selected':''}>${y}</option>`).join('')}</select></div>
     <div class="fr2"><label>⏳ <b>Total time there</b></label><div class="sub">Include all time living and visiting.</div><div class="obr">${num(81,d.yrs,'oyrs','Years')}${num(12,d.mos,'omos','Months')}</div></div>
     <label class="onbsw onbcur"><input type="checkbox" class="ocur"${d.now?' checked':''}><span>🏠 <b>Still living here</b>${ch?`<small>replaces ${esc(pkName(ch))}</small>`:''}</span></label></div>
