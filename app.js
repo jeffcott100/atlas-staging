@@ -636,8 +636,9 @@ function cityNearby(code,n,k=3,explored=false){ const l=topCities(code), me=top1
   return l.filter(c=>c[0]!==n && c[1]!=null && (explored?hasPlace(code,sel,c[0]):!hasPlace(code,sel,c[0]))).map(c=>[kmBetween({lat:me[1],lon:me[2]},{lat:c[1],lon:c[2]}),c]).sort((x,y)=>x[0]-y[0]).slice(0,k).map(x=>x[1]); }
 function cityCardX(code,n){ const l=CITYDATA[code]||[], i=l.findIndex(c=>c[0]===n), r=i>=0?l[i]:null, pop=r&&+r[3], me=hasPlace(code,myPlaces(code),n);
   const fmt=v=>v>=1e6?(+(v/1e6).toFixed(1))+'M':v>=1e3?Math.round(v/1e3)+'K':String(v);
-  const tags=['<span class="cat city">City</span>', pop?`<span>Pop. ${fmt(pop)}</span>`:'', (j=>j>=0?`<span>#${j+1} by population</span>`:'')(topCities(code).findIndex(c=>c[0]===n))].join('');
-  const desc = i>=0 ? `${n} is ${i===0?'the most':'the '+ordEn(i+1)+' most'} populous city in ${theName(code)}.` : '';
+  const rk=topCities(code).findIndex(c=>c[0]===n); // one rank source for both pill and sentence
+  const tags=['<span class="cat city">City</span>', pop?`<span>Pop. ${fmt(pop)}</span>`:'', rk>=0?`<span>#${rk+1} by population</span>`:''].join('');
+  const desc = rk>=0 ? `${n} is ${rk===0?'the most':'the '+ordEn(rk+1)+' most'} populous city in ${theName(code)}.` : '';
   const nb = r&&r[1]!=null ? nearbyAny({lat:r[1],lon:r[2]}, n) : []; cityCardX.nb = nb;
   return `<div class="rcard spop">${pinBadge(code,n,'City',TYPES.City.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div><div class="sx"><div class="sxtags">${tags}</div>${desc?`<p>${esc(desc)}</p>`:''}${nearbyHTML(nb)}${window.MKFR?MKFR(code,n):''}${RO()?'':`<button type="button" class="btn sxbtn${me?' done':''}">${me?'✓ Explored':'Mark explored'}</button>`}</div>`; }
 function cityToggle(code,n,on){ if(RO()) return;
@@ -646,6 +647,12 @@ function cityToggle(code,n,on){ if(RO()) return;
   save(); refresh(); syncCountryView(code); if(on) try{ rateNew(code, n); }catch(e){} }
 // A mark from a map pop-out lights the dot and the side panel pill right away (both were stale until reopening).
 function syncCountryView(code){ try{ if(CMAP_DRAW) CMAP_DRAW(); const m=location.hash.match(/^#\/country\/([A-Z]{3})/); if(m && (!code || m[1]===code) && typeof showCountry==='function'){ const top=sheet.scrollTop; showCountry(m[1]); keepScroll(top); } }catch(e){} }
+// Map dot hover tooltip: same short card for every dot type, plus a type label.
+const dotType=t=>t==='City'?'City':t==='UNESCO'?'UNESCO':'Nature';
+function dotTip(code,n,t,c){ return `<div class="rcard spop">${pinBadge(code,n,t,c)}<div><em class="ptype" style="color:${c}">${dotType(t)}</em><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div>`; }
+function openNatPop(code,n,t,ll){ if(SITEPOP) SITEPOP.remove(); if(!CITYPOP) CITYPOP=new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'300px', className:'rpop'});
+  const T=TYPES[t]||{c:'#888'}, info=natInfoX(code,n)||`<div class="sxtags"><span class="cat natural">${dotType(t)}</span></div>`;
+  CITYPOP.setMaxWidth('300px'); CITYPOP.setLngLat(ll).setHTML(`<div class="rcard spop">${pinBadge(code,n,t,T.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div><div class="sx">${info}</div>`).addTo(G); const el=CITYPOP.getElement(); if(el) el.classList.add('sxpop'); }
 function openCityPop(code,n,ll){ if(SITEPOP) SITEPOP.remove(); if(!CITYPOP) CITYPOP=new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'300px', className:'rpop'});
   CITYPOP.setMaxWidth('300px'); CITYPOP.setLngLat(ll).setHTML(cityCardX(code,n)).addTo(G); const el=CITYPOP.getElement(); if(!el) return; el.classList.add('sxpop');
   nearbyWire(el, cityCardX.nb||[]);
@@ -704,7 +711,10 @@ function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!
 function renderLegend(){
   const lg = $('#legend'); if(!lg) return;
   lg.classList.toggle('filtered', !!PLAYER);
-  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.slice().sort((a,b)=>(b.id===ME)-(a.id===ME)||dn(a).localeCompare(dn(b))).map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" style="background:${avBg(u)}" alt="">`:`<i style="background:${u.id===ME?'var(--jeff)':u.color}"></i>`}${esc(dn(u))}</button>`).join('') + (GRPS.length>1||curG().name?`<a class="gmpill" href="#/groups" aria-label="Friend group: ${esc(curG().name)}">${ico('group',13,2.4)}<span>${esc(curG().name)}</span></a>`:'');
+  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.slice().sort((a,b)=>(b.id===ME)-(a.id===ME)||dn(a).localeCompare(dn(b))).map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" style="background:${avBg(u)}" alt="">`:`<i style="background:${u.id===ME?'var(--jeff)':u.color}"></i>`}${esc(dn(u))}</button>`).join('');
+  // group name pill sits next to the map gear (not in the All/Me row)
+  let gp=$('#gmPill'); if(!gp){ gp=document.createElement('a'); gp.id='gmPill'; gp.className='gmpill'; gp.href='#/groups'; document.body.appendChild(gp); }
+  const gOn=GRPS.length>1||!!curG().name; gp.dataset.on=gOn?'1':''; gp.setAttribute('aria-label','Friend group: '+curG().name); gp.innerHTML=gOn?`${ico('group',13,2.4)}<span>${esc(curG().name)}</span>`:''; window.gmPillLay&&gmPillLay();
   lg.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>setPlayer(b.dataset.u||null));
   let card = $('#pcard'); if(!card){ card=document.createElement('div'); card.id='pcard'; document.body.appendChild(card); }
   if(!PLAYER){ card.hidden=true; return; }
@@ -1098,10 +1108,11 @@ function drawCountryMap(code, b){
       if(mapFilter.off.has(t) || (!me && !mapFilter.all)) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
-      const html=`<div class="rcard spop">${pinBadge(code,n,t,T.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div>${t==='Parks & nature'&&!siteRows()[n]&&natInfoX(code,n)?`<div class="sx">${natInfoX(code,n)}</div>`:''}`;
+      const html=dotTip(code,n,t,T.c);
       const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(html);
       const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
       if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>setTimeout(()=>{ const pe=pp.getElement(); if(pp.isOpen()&&!(pe&&pe.matches(':hover'))){ mk.togglePopup(); } else if(pe&&!pe._lv){ pe._lv=1; pe.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); pe._lv=0; },{once:true}); } },120)); }
+      if(t!=='City' && !siteRows()[n]) el.addEventListener('click',ev=>{ ev.stopPropagation(); setTimeout(()=>{ if(pp.isOpen()) mk.togglePopup(); openNatPop(code,n,t,[g[1],g[0]]); },0); }); // nature / other dots: expanded card on click
       if(t==='City' && !siteRows()[n]) el.addEventListener('click',ev=>{ ev.stopPropagation(); setTimeout(()=>{ if(pp.isOpen()) mk.togglePopup(); openCityPop(code,n,[g[1],g[0]]); },0); }); // cities: full pop-out card like UNESCO / parks
       if(siteRows()[n]) el.addEventListener('click',ev=>{ ev.stopPropagation(); setTimeout(()=>{ if(pp.isOpen()) mk.togglePopup(); if(!SITEPOP){ SITEPOP=new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'240px', className:'rpop'}); SITEPOP.on('close',()=>{ SITEPOP._pin=null; }); } openSitePop(n,[g[1],g[0]]); },0); }); // UNESCO / US park dots open the full description card
     });
@@ -2211,7 +2222,10 @@ window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
   function lay(){ const t=document.getElementById('top'), ls=document.getElementById('layers'); if(!t) return;
     const gl=document.getElementById('globe'), y0=Math.max(Math.round(t.getBoundingClientRect().bottom)+8, innerWidth<600&&gl&&!B.classList.contains('incountry')?Math.round(gl.getBoundingClientRect().top)+10:0), lv=ls && getComputedStyle(ls).display!=='none' && ls.offsetHeight;
     if(gl) B.style.setProperty('--mapb', Math.round(innerHeight-gl.getBoundingClientRect().bottom)+'px');
-    B.style.setProperty('--ly1', y0+'px'); B.style.setProperty('--ly2', (lv ? y0+ls.offsetHeight+8 : y0)+'px'); }
+    B.style.setProperty('--ly1', y0+'px'); B.style.setProperty('--ly2', (lv ? y0+ls.offsetHeight+8 : y0)+'px'); requestAnimationFrame(gmPillLay); }
+  function gmPillLay(){ const p=document.getElementById('gmPill'); if(!p) return; const lg=document.getElementById('legend'), gs=getComputedStyle(g), show=p.dataset.on==='1' && gs.display!=='none' && gs.visibility!=='hidden' && lg && lg.offsetParent!==null && getComputedStyle(lg).visibility!=='hidden';
+    p.hidden=!show; if(!show) return; const r=g.getBoundingClientRect(); p.style.left=Math.round(r.right+8)+'px'; p.style.top=Math.round(r.top+(r.height-p.offsetHeight)/2)+'px'; }
+  window.gmPillLay=gmPillLay; new MutationObserver(()=>gmPillLay()).observe(B,{attributes:true,attributeFilter:['class']}); addEventListener('hashchange',()=>setTimeout(gmPillLay,450));
   window.mapLay=lay; addEventListener('resize',lay); let wasMob=innerWidth<600; addEventListener('resize',()=>{ const m=innerWidth<600; if(m!==wasMob){ wasMob=m; try{ renderHdr(); }catch(e){} } }); addEventListener('hashchange',()=>{ lay(); setTimeout(lay,60); setTimeout(lay,400); });
   const t=document.getElementById('top'); if(t && window.ResizeObserver) new ResizeObserver(lay).observe(t); lay(); setTimeout(lay,800); setTimeout(lay,2500);
 })();
