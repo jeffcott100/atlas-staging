@@ -35,7 +35,7 @@ const MATCHTIP='Match is the average of how friends in this group rated this pla
 const placeHref=x=>`#/place/${x.c}${x.n?'/'+encodeURIComponent(x.n):''}`;
 
 // ---------- 1) invites ----------
-const LINK='atlas.app/j/explorers-7Q4K';
+const LINK=(location.host+location.pathname).replace(/index\.html$/,'')+'?invite=explorers-7Q4K';
 function inviteCard(){ const m=M(), me=m.user(M().ME), gm=m.gMembers(m.curG()), FV={}; gm.forEach(u=>{ const f=m.firstVisit(u.id); Object.keys(f).forEach(c=>{ if(!FV[c]||f[c]<FV[c]) FV[c]=f[c]; }); }); const GC=m.allCountries().filter(c=>m.counted(c)&&gm.some(u=>m.stats(u.id,c))).sort((a,b)=>(FV[a]||'9').localeCompare(FV[b]||'9')||m.cname(a).localeCompare(m.cname(b))), n=GC.length; // flags: earliest visit first
   return `<div class="mkinv" style="--uc:${me.color}"><div class="mkinvtop"><div class="logo sm" role="img" aria-label="Atlas"><span aria-hidden="true">Atl<svg class="la"><use href="#lgA"/></svg>s</span></div><span class="mkinvtag">Invite</span></div>
    <div class="row" style="gap:12px;margin-top:14px">${av(me,54)}<div style="flex:1;min-width:0"><b class="mkinvh">${m.esc(me.name)} invited you to ${m.esc(m.curG().name)}</b><div class="sub">${gm.length} explorer${gm.length===1?'':'s'} · ${n} countr${n===1?'y':'ies'} explored</div></div></div>
@@ -48,11 +48,11 @@ function showInvite(native){ const m=M();
    <label class="mklbl">Invite link</label><div class="mklink"><span>${LINK}</span><button class="sharesm mkcopy" id="mkCopy">${m.ico('copy',14,2.4)||''}Copy link</button></div>
    <button class="btn" id="mkShare"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Share invite</button>
 `,'full');
-  const URL='https://'+LINK, TXT=m.user(M().ME).name+' invited you to '+m.curG().name+' on Atlas: '+URL;
+  const URL=location.protocol+'//'+LINK, TXT=m.user(M().ME).name+' invited you to '+m.curG().name+' on Atlas: '+URL;
   $('#mkCopy').onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(URL):Promise.reject()).then(()=>m.toast('Invite link copied'),()=>m.toast('Invite link copied')); };
   m.body().querySelectorAll('[data-via]').forEach(b=>b.onclick=()=>{ const k=b.dataset.via, t=encodeURIComponent(TXT);
     if(k==='sms') location.href='sms:?&body='+t; else if(k==='wa') window.open('https://wa.me/?text='+t,'_blank'); else if(k==='mail') location.href='mailto:?subject='+encodeURIComponent('Join me on Atlas')+'&body='+t; else showQR(URL); });
-  $('#mkShare').onclick=()=>{ if(navigator.share) navigator.share({title:'Join me on Atlas',text:m.user(M().ME).name+' invited you to '+m.curG().name,url:'https://'+LINK}).catch(()=>{}); else $('#mkCopy').click(); };
+  $('#mkShare').onclick=()=>{ if(navigator.share) navigator.share({title:'Join me on Atlas',text:m.user(M().ME).name+' invited you to '+m.curG().name,url:URL}).catch(()=>{}); else $('#mkCopy').click(); };
   if(native) $('#mkShare').click(); }
 function showQR(url){ let o=$('#mkNat'); if(o) o.remove(); o=document.createElement('div'); o.id='mkNat';
   o.innerHTML=`<div class="mknat mkqr"><div class="mknathd"><div><b>Scan to join</b><small>${LINK}</small></div><span class="mknatx">✕</span></div><img alt="QR code" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(url)}"></div>`;
