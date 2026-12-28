@@ -460,17 +460,20 @@ function countryArea(code){ const f=BYCODE[code]; if(!f) return 0; const p=f.geo
 function buildLabels(){
   if(!LBL){ LBL=document.createElement('div'); LBL.id='plabels'; $('#globe').appendChild(LBL); }
   LBL.innerHTML=''; LBLS=[];
-  if(ONBL && G && !SITES){ LBLS=[...new Set(FEATURES.map(codeOf))].filter(c=>c&&BYCODE[c]&&!OWNF[c]).map(c=>({c, at:labelPt(c), area:countryArea(c)})).filter(x=>x.at); onbLblSort(); }
+  if(ONBL && G && !SITES){ LBLS=onbLblKeys().map(onbLbl).filter(x=>x&&x.at).sort((a,b)=>(b.pri-a.pri)||b.area-a.area); }
   else if(OPEN || H2H || SITES || !G || !PLAYER) return;
   else   LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:labelPt(c), area:countryArea(c)})).filter(x=>x.at).map(x=>{ const st=stats(PLAYER,x.c), u=user(PLAYER); x.pri=(u&&u.born===x.c)||(st&&st.livedMo>0)?1:0; return x; }).sort((a,b)=>(b.pri-a.pri)||b.area-a.area); // born/lived first
-  LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
-  if(ONBL) LBLS.forEach(x=>{ x.w=x.el.offsetWidth; x.h=x.el.offsetHeight; }); // ~200 labels: measure once, not on every pan frame
+  LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${pkFlag(x.c,16)}<span>${esc(pkName(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
   placeLabels();
 }
-// Dec 28 (Jeff): the born, lived and first Add countries steps of onboarding label every country in the Me-view style. Set by those steps, cleared by route().
+// Dec 28 (Jeff): the born, lived and first Add countries steps of onboarding label only what the user has picked, in the Me-view style:
+// born = the birth country; lived = birth + picked lived; add countries = birth + lived + picked. Set by those steps, cleared by route().
 let ONBL=false;
-function onbLabels(on){ if(!on && !ONBL) return; ONBL=on; buildLabels(); if(on) [450,1500].forEach(ms=>setTimeout(()=>{ if(!ONBL) return; LBLS.forEach(x=>{ x.w=x.el.offsetWidth; x.h=x.el.offsetHeight; }); placeLabels(); },ms)); } // again once the panel, fonts and flags have settled
-function onbLblSort(){ const on=c=>PICK&&[...PICK].some(k=>pkCode(k)===c)?1:0; LBLS.forEach(x=>{ x.pri=on(x.c); }); LBLS.sort((a,b)=>(b.pri-a.pri)||b.area-a.area); } // picks first
+function onbLabels(on){ if(!on && !ONBL) return; ONBL=on; buildLabels(); if(on) [450,1500].forEach(ms=>setTimeout(()=>{ if(ONBL) placeLabels(); },ms)); } // again once the panel, fonts and flags have settled
+function onbLblKeys(){ const me=ALLU.find(x=>x.id===ME), l=PICK?[...PICK]:[]; if(PICK!==BNSET){ l.push(bornKey(me)); if(PICK!==OLIV) l.push(...livedList().map(livedKey)); } return [...new Set(l.filter(Boolean))]; }
+function onbLbl(k){ const pri=k===bornKey(ALLU.find(x=>x.id===ME))?1:0; if(!pkTerr(k)) return {c:k, at:labelPt(k), area:countryArea(k), pri};
+  const ps=((terrPicks()[k]||{}).feats||[]).flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates); if(!ps.length) return null; // a territory is labelled on its own shape, by its own name
+  const big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a); return {c:k, at:LBLPT[k]=LBLPT[k]||polePt(big), area:ringArea(big[0]), pri}; }
 // Dec 27b: one fixed anchor per country (pole of inaccessibility of its largest polygon). Labels never move between spots on zoom:
 // each is centred on its anchor (tiny countries: always just right of it), and only shows or hides, greedy by priority, so nothing overlaps.
 const LBLPT={};
@@ -489,9 +492,10 @@ function placeLabels(){
   if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, P=4;
   const hit=(a,c)=>a.l<c.r&&a.r>c.l&&a.t<c.b&&a.b>c.t, placed=[];
   if(ONBL && !sheet.classList.contains('hidden')){ const g=G.getContainer().getBoundingClientRect(), s=sheet.getBoundingClientRect(); placed.push({l:s.left-g.left,r:s.right-g.left,t:s.top-g.top,b:s.bottom-g.top}); } // never half under the panel
-  LBLS.forEach(x=>{ x.el.style.visibility='hidden'; const p=G.project([x.at.lng,x.at.lat]), w=x.w||x.el.offsetWidth||80, h=x.h||x.el.offsetHeight||20;
+  LBLS.forEach(x=>{ x.el.style.visibility='hidden'; const p=G.project([x.at.lng,x.at.lat]), w=x.el.offsetWidth||80, h=x.el.offsetHeight||20;
     if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180, cosd=Math.sin(c.lat*R)*Math.sin(x.at.lat*R)+Math.cos(c.lat*R)*Math.cos(x.at.lat*R)*Math.cos((x.at.lng-c.lng)*R); if(cosd<0.15) return; }
-    if(!isFinite(p.x)) return; const cx=p.x+(x.area<0.6?w/2+6:0), cy=p.y; // tiny = fixed by geographic size, not zoom, so it never flips
+    if(!isFinite(p.x)) return; let cx=p.x+(x.area<0.6?w/2+6:0); const cy=p.y; if(ONBL&&p.x>0&&p.x<W) cx=Math.max(w/2+P,Math.min(W-w/2-P,cx)); // a pick at the map edge (New Zealand on a phone) still gets its label
+    // tiny = fixed by geographic size, not zoom, so it never flips
     const b={l:cx-w/2-P,r:cx+w/2+P,t:cy-h/2-P,b:cy+h/2+P}; if(b.l<0||b.r>W||b.t<0||b.b>H||placed.some(o=>hit(b,o))) return;
     placed.push(b); x.el.style.visibility='visible'; x.el.style.opacity = LEADF && !ONBL && !SUM.leads[ME].includes(x.c) ? .35 : ''; x.el.style.transform=`translate(${Math.round(cx-w/2)}px,${Math.round(cy-h/2)}px)`; });
 }
@@ -1551,7 +1555,7 @@ async function showRecap(y){
 
 // ---------- quick first-run: pick countries (search + map tap), then optional details ----------
 let PICK = null;
-function pickLayer(){ if(ONBL){ onbLblSort(); placeLabels(); } if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!G.getLayer('pickfill')){ G.addLayer({id:'pickfill', type:'fill', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':.85}}, G.getLayer('terrhit')?'terrbase':G.getLayer('lakes')?'lakes':undefined); G.addLayer({id:'pickline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'line-color':'#fff','line-width':1.2}}); }
+function pickLayer(){ if(ONBL) buildLabels(); if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!G.getLayer('pickfill')){ G.addLayer({id:'pickfill', type:'fill', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':.85}}, G.getLayer('terrhit')?'terrbase':G.getLayer('lakes')?'lakes':undefined); G.addLayer({id:'pickline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'line-color':'#fff','line-width':1.2}}); }
   if(!G.getLayer('pickterr') && G.getSource('terr')) G.addLayer({id:'pickterr', type:'fill', source:'terr', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':1}}, G.getLayer('lakes')?'lakes':undefined);
   const ls=PICK?[...PICK]:[]; if(OLMAP&&PICK===OLIV){ const b=bornKey(ALLU.find(x=>x.id===ME)); if(b&&!ls.includes(b)) ls.push(b); } // onboarding lived step: birth country stays lit
   if(!G.getLayer('pickterrdot') && G.getSource('tsmall')) G.addLayer({id:'pickterrdot', type:'circle', source:'tsmall', maxzoom:6, filter:['in',['get','code'],['literal',[]]], paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,4,4,5.5],'circle-color':user(ME).color,'circle-stroke-color':'#fff','circle-stroke-width':1.2}}); // small islands stay visible when picked
