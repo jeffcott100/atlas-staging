@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Mockup: Onboarding (Atlas)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="../../style.css">
+<style>
+:root{--vis:var(--jeff);--liv:var(--gold);--both:#b46cc9}
+html,body{overflow:hidden}
+.mk-tag{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:99;background:var(--ink);color:#fff;font:800 10px Nunito;letter-spacing:1px;text-transform:uppercase;padding:5px 9px;border-radius:999px}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;max-width:900px;margin:0 auto}
+.scr.on{display:flex}
+.hd{padding:calc(18px + env(safe-area-inset-top)) 16px 8px}
+.hd h2{font-size:26px}.hd .sub{color:var(--soft);margin-top:4px}
+.steps{display:flex;gap:4px;margin-bottom:12px;max-width:180px}.steps i{flex:1;height:5px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--jeff)}
+#obmap{position:relative;flex:1;margin:0 12px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 2px 14px rgba(60,50,40,.08);min-height:200px}
+#obmap .mm,#pmap .mm{position:absolute;inset:0}
+.srch{position:absolute;left:10px;right:10px;top:10px;z-index:3}
+.srch input{width:100%;border:2px solid var(--line);border-radius:14px;padding:11px 14px;font:700 15px Nunito;background:#fff;outline:none}
+.srch input:focus{border-color:var(--jeff)}
+.sres{background:#fff;border-radius:14px;margin-top:6px;box-shadow:0 6px 18px rgba(60,50,40,.14);overflow:hidden}
+.sres button{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:10px 14px;font-weight:800;text-align:left}
+.sres button+button{border-top:1px solid var(--line)}
+.sres img,.row img,.fl img{width:24px;height:24px;border-radius:50%}
+.sres .ck{margin-left:auto;color:var(--jeff)}
+.ft{padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+.ctr{font-family:'Fredoka';font-weight:700;font-size:30px;line-height:1;color:var(--jeff);min-width:54px;text-align:center;transition:transform .15s}
+.ctr.pop{transform:scale(1.3)}
+.ctr small{display:block;font:800 10px Nunito;letter-spacing:1px;text-transform:uppercase;color:var(--soft)}
+.ft .btn{margin:0;flex:1}
+.alt{border:none;background:none;color:var(--jeff);font-weight:800;font-size:13.5px;padding:4px 16px 0;text-align:left}
+.pbar{height:6px;border-radius:9px;background:var(--line);margin:0 16px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--jeff);transition:width .3s}
+.list{flex:1;overflow:auto;padding:4px 16px 8px}
+.row{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px 10px;margin-bottom:8px}
+.row .nm{flex:1;font-weight:800;font-size:14.5px;border:none;background:none;text-align:left;padding:0}
+.row .nm small{display:block;font-weight:700;font-size:11.5px;color:var(--soft)}
+.pills{display:flex;background:#efe8db;border-radius:12px;padding:3px}
+.pills button{border:none;background:none;padding:6px 9px;border-radius:9px;font-weight:800;font-size:12px;color:var(--soft)}
+.pills button.on[data-k=v]{background:var(--vis);color:#fff}.pills button.on[data-k=l]{background:var(--liv);color:#fff}.pills button.on[data-k=b]{background:var(--both);color:#fff}
+.legend{display:flex;gap:12px;padding:0 16px 8px;font:800 12px Nunito;color:var(--soft)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.back{border:none;background:#fff;border-radius:12px;width:38px;height:38px;box-shadow:0 2px 8px rgba(80,60,30,.1);font-size:16px;margin-bottom:10px}
+/* panel */
+#veil{position:fixed;inset:0;background:rgba(45,42,50,.35);z-index:40;display:none}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;max-width:480px;margin:0 auto;box-shadow:0 -6px 24px rgba(0,0,0,.12)}
+#panel.on{transform:none}#panel.on+#veil,#veil.on{display:block}
+#panel .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
+.ptitle{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:900}.ptitle img{width:34px;height:34px;border-radius:50%}
+.blk{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:10px}
+.blk h4{font:900 10.5px Nunito;letter-spacing:1.1px;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+.fr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-weight:800;font-size:14px}
+.stp{display:flex;align-items:center;gap:6px}.stp button{width:34px;height:34px;border-radius:11px;border:2px solid var(--line);background:#fff;font-weight:900;font-size:17px}.stp b{min-width:22px;text-align:center;font-size:17px}
+.fr input,.fr select{border:2px solid var(--line);border-radius:11px;padding:7px 8px;font:800 14px Nunito;background:#fff;width:80px}
+.fr select{width:auto}
+.tog{width:46px;height:28px;border-radius:99px;border:none;background:var(--line);position:relative}.tog::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.tog.on{background:var(--liv)}.tog.on::after{left:21px}
+.later{font-size:12.5px;color:var(--soft);font-weight:700;margin-top:10px;text-align:center}
+/* AI */
+textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:16px;padding:12px 14px;font:700 15px/1.45 Nunito;background:#fff;resize:vertical;outline:none}
+textarea:focus{border-color:var(--jeff)}
+.demo{display:inline-block;background:var(--goldsoft);color:#8a6510;font:900 10px Nunito;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:99px;margin-left:6px;vertical-align:3px}
+.ex{border:none;background:none;color:var(--jeff);font-weight:800;font-size:13px;margin-top:8px;padding:0}
+/* profile */
+#pmap{position:relative;height:42vh;min-height:220px;margin:0 12px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 2px 14px rgba(60,50,40,.08)}
+.flags{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px;overflow:auto}
+.fl{display:flex;flex-direction:column;align-items:center;gap:3px;width:62px;font:800 10.5px Nunito;text-align:center;animation:pop .4s backwards}
+.fl img{width:46px;height:46px;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+.stats{display:flex;gap:8px;padding:10px 16px 0}.stats div{flex:1;background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px;text-align:center}.stats b{display:block;font:700 24px Fredoka}.stats small{font:800 10px Nunito;letter-spacing:1px;text-transform:uppercase;color:var(--soft)}
+@media(min-width:760px){.hd h2{font-size:32px}#obmap{margin:0 16px}}
+</style></head><body>
+<div class="mk-tag">Mockup · onboarding</div>
+
+<section class="scr on" id="s1">
+ <div class="hd"><div class="steps"><i class="on"></i><i></i><i></i></div><h2>Where have you been?</h2><div class="sub">Tap every country you've visited. Go fast, you can fine-tune next.</div></div>
+ <div id="obmap"><div class="mm" id="m1"></div><div class="srch"><input id="q" placeholder="Search countries…" autocomplete="off"><div class="sres" id="sres"></div></div></div>
+ <button class="alt" data-go="s4">✨ Rather type it? Add trips with AI</button>
+ <div class="ft"><div class="ctr" id="ctr">0<small>countries</small></div><button class="btn" id="done1">Done</button></div>
+</section>
+
+<section class="scr" id="s2">
+ <div class="hd"><button class="back" data-go="s1">←</button><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h2 id="s2h">Nice, 0 countries!</h2><div class="sub">All set to Visited. Flip any you lived in. Tap a name to add trips (optional).</div></div>
+ <div class="legend"><span><i style="background:var(--vis)"></i>Visited</span><span><i style="background:var(--liv)"></i>Lived</span><span><i style="background:var(--both)"></i>Both</span></div>
+ <div class="list" id="list"></div>
+ <div class="ft"><button class="btn" id="finish">Finish · see my map</button></div>
+</section>
+
+<section class="scr" id="s4">
+ <div class="hd"><button class="back" data-go="s1">←</button><h2>Add trips with AI <span class="demo">demo</span></h2><div class="sub">Describe your travels in plain words. We'll sort out the countries.</div></div>
+ <div class="list"><textarea id="ai" placeholder="I lived in Spain for two years, visited Portugal three times for a total of two weeks, and spent a month traveling around Japan."></textarea>
+ <button class="ex" id="useex">Use the example</button></div>
+ <div class="ft"><button class="btn" id="org">Organize my travel history</button></div>
+</section>
+
+<section class="scr" id="s5">
+ <div class="hd"><button class="back" data-go="s4">←</button><h2>Here's what we found <span class="demo">demo parse</span></h2><div class="sub">Mockup: this result is hardcoded for the example text. Untick anything wrong.</div></div>
+ <div class="list" id="found"></div>
+ <div class="ft"><button class="btn" id="addai">Add these to my map</button></div>
+</section>
+
+<section class="scr" id="s6">
+ <div class="hd"><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div><h2>Your Atlas 🎉</h2><div class="sub" id="s6s"></div></div>
+ <div id="pmap"><div class="mm" id="m2"></div></div>
+ <div class="stats" id="stats"></div>
+ <div class="flags" id="flags"></div>
+ <div class="ft"><button class="btn ghost" id="restart">Restart mockup</button></div>
+</section>
+
+<div id="panel"><div class="grab"></div><div class="ptitle" id="ptitle"></div>
+ <div class="seg" id="pseg"><button data-k="v">Visited</button><button data-k="l">Lived</button><button data-k="b">Both</button></div>
+ <div class="blk" id="btrips"><h4>Trips</h4>
+  <div class="fr">Number of trips<div class="stp"><button data-d="-1">−</button><b id="ntr">1</b><button data-d="1">+</button></div></div>
+  <div class="fr">Total time spent<span><input type="number" id="tt" min="0" inputmode="numeric" placeholder="2"> <select id="tu"><option value="w">weeks</option><option value="m">months</option></select></span></div></div>
+ <div class="blk" id="bres"><h4>Residency</h4>
+  <div class="fr">Year moved<input type="number" id="ym" inputmode="numeric" placeholder="2019"></div>
+  <div class="fr">Current home<button class="tog" id="home"></button></div></div>
+ <div class="later">You can always add more detail later.</div>
+ <button class="btn" id="psave">Save country</button></div>
+<div id="veil"></div>
+
+<script type="module">
+import * as maplibregl from "../../assets/vendor/maplibre/maplibre-gl.mjs";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const COL={v:'#f08a7e',l:'#f0b43c',b:'#b46cc9'}, LBL={v:'Visited',l:'Lived',b:'Both'};
+const SEL=new Map(); // A3 -> {k, trips, t, u, ym, home, a2, name}
+let FC, NAMES=[];
+const a2=f=>(f.properties.ISO_A2&&f.properties.ISO_A2!=='-99'?f.properties.ISO_A2:'').toLowerCase();
+const flag=c=>{const s=SEL.get(c)||NAMES.find(n=>n.c===c);return s&&s.a2?`../../assets/flags-circle/${s.a2}.svg`:'';};
+const go=id=>{$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); if(id==='s2')renderList(); if(id==='s6')renderProfile(); if(id==='s1'&&M1)setTimeout(()=>M1.resize(),0);};
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+const fillExpr=()=>{const e=[...SEL].flatMap(([c,s])=>[c,COL[s.k]]);return e.length?['match',['get','ADM0_A3'],...e,'#d3d7dd']:'#d3d7dd';};
+function mkMap(el){const mob=innerWidth<600;const m=new maplibregl.Map({container:el,attributionControl:false,maxPitch:0,dragRotate:false,pitchWithRotate:false,center:[12,28],zoom:mob?0.15:1.15,minZoom:-2,renderWorldCopies:false,
+ style:{version:8,projection:{type:'mercator'},sources:{countries:{type:'geojson',data:FC},lakes:{type:'geojson',data:'../../assets/lakes50m.json?v=2'}},
+ layers:[{id:'bg',type:'background',paint:{'background-color':'#ffffff'}},{id:'cfill',type:'fill',source:'countries',filter:['!=',['get','ADM0_A3'],'ATA'],paint:{'fill-color':fillExpr(),'fill-color-transition':{duration:250}}},{id:'lakes',type:'fill',source:'lakes',paint:{'fill-color':'#fff'}},{id:'cline',type:'line',source:'countries',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}}]}});
+ m.touchZoomRotate.disableRotation();m.doubleClickZoom.disable();const fit=()=>m.fitBounds([[-168,-56],[178,76]],{padding:{top:el==='m1'?58:8,bottom:8,left:6,right:6},animate:false});fit();m.on('resize',fit);return m;}
+let M1,M2; window.OBM=()=>M1;
+const paint=()=>{[M1,M2].forEach(m=>m&&m.isStyleLoaded()&&m.setPaintProperty('cfill','fill-color',fillExpr()));const c=$('#ctr');c.firstChild.nodeValue=SEL.size;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);};
+const toggle=c=>{if(SEL.has(c))SEL.delete(c);else{const n=NAMES.find(x=>x.c===c);if(!n)return;SEL.set(c,{k:'v',trips:1,t:'',u:'w',ym:'',home:false,a2:n.a2,name:n.n});}paint();};
+fetch('../../assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
+ d.features=d.features.filter(f=>f.geometry);FC=d;
+ NAMES=d.features.map(f=>({c:f.properties.ADM0_A3,n:f.properties.NAME,a2:a2(f)})).filter(n=>n.c!=='ATA').sort((a,b)=>a.n.localeCompare(b.n));
+ M1=mkMap('m1');M1.on('click','cfill',e=>toggle(e.features[0].properties.ADM0_A3));M1.on('mouseenter','cfill',()=>M1.getCanvas().style.cursor='pointer');M1.on('mouseleave','cfill',()=>M1.getCanvas().style.cursor='');
+});
+const q=$('#q'),sres=$('#sres');
+const rs=()=>{const v=q.value.trim().toLowerCase();if(!v){sres.innerHTML='';return;}sres.innerHTML=NAMES.filter(n=>n.n.toLowerCase().includes(v)).slice(0,5).map(n=>`<button data-c="${n.c}"><img src="../../assets/flags-circle/${n.a2}.svg" onerror="this.style.visibility='hidden'">${n.n}<span class="ck">${SEL.has(n.c)?'✓':'+'}</span></button>`).join('');};
+q.oninput=rs;sres.onclick=e=>{const b=e.target.closest('button');if(!b)return;toggle(b.dataset.c);rs();q.focus();};
+$('#done1').onclick=()=>{if(!SEL.size){q.focus();q.placeholder='Tap a country or search one…';return;}go('s2');};
+function detail(s){const p=[];if(s.k!=='l'&&(s.trips>1||s.t))p.push(`${s.trips} trip${s.trips>1?'s':''}${s.t?` · ${s.t} ${s.u==='w'?'wk':'mo'}`:''}`);if(s.k!=='v'&&(s.ym||s.home))p.push([s.ym&&'since '+s.ym,s.home&&'home'].filter(Boolean).join(' · '));return p.join(' · ')||'Tap for details (optional)';}
+function renderList(){$('#s2h').textContent=`Nice, ${SEL.size} ${SEL.size===1?'country':'countries'}!`;
+ $('#list').innerHTML=[...SEL].map(([c,s])=>`<div class="row" data-c="${c}"><img src="${flag(c)}" onerror="this.style.visibility='hidden'"><button class="nm">${s.name}<small>${detail(s)}</small></button><div class="pills">${['v','l','b'].map(k=>`<button data-k="${k}" class="${s.k===k?'on':''}">${LBL[k]}</button>`).join('')}</div></div>`).join('');}
+$('#list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const c=r.dataset.c,p=e.target.closest('.pills button');if(p){SEL.get(c).k=p.dataset.k;renderList();return;}if(e.target.closest('.nm'))openPanel(c);};
+// panel
+let PC,PS;
+function syncPanel(){$$('#pseg button').forEach(b=>b.classList.toggle('on',b.dataset.k===PS.k));$('#btrips').hidden=PS.k==='l';$('#bres').hidden=PS.k==='v';$('#ntr').textContent=PS.trips;$('#tt').value=PS.t;$('#tu').value=PS.u;$('#ym').value=PS.ym;$('#home').classList.toggle('on',PS.home);}
+function openPanel(c){PC=c;PS={...SEL.get(c)};$('#ptitle').innerHTML=`<img src="${flag(c)}" onerror="this.style.visibility='hidden'">${PS.name}`;syncPanel();$('#panel').classList.add('on');$('#veil').classList.add('on');}
+const closeP=()=>{$('#panel').classList.remove('on');$('#veil').classList.remove('on');};
+$('#veil').onclick=closeP;$('#pseg').onclick=e=>{const b=e.target.closest('button');if(b){PS.k=b.dataset.k;syncPanel();}};
+$('.stp').onclick=e=>{const b=e.target.closest('button');if(b){PS.trips=Math.max(1,PS.trips+ +b.dataset.d);syncPanel();}};
+$('#tt').oninput=e=>PS.t=e.target.value;$('#tu').onchange=e=>PS.u=e.target.value;$('#ym').oninput=e=>PS.ym=e.target.value;$('#home').onclick=()=>{PS.home=!PS.home;syncPanel();};
+$('#psave').onclick=()=>{SEL.set(PC,PS);closeP();renderList();paint();};
+// AI
+const EX='I lived in Spain for two years, visited Portugal three times for a total of two weeks, and spent a month traveling around Japan.';
+$('#useex').onclick=()=>$('#ai').value=EX;
+const PARSE=[{c:'ESP',name:'Spain',a2:'es',k:'l',trips:1,t:'',u:'w',ym:'',home:false,d:'Lived · 2 years'},{c:'PRT',name:'Portugal',a2:'pt',k:'v',trips:3,t:'2',u:'w',ym:'',home:false,d:'Visited · 3 trips · 2 weeks total'},{c:'JPN',name:'Japan',a2:'jp',k:'v',trips:1,t:'1',u:'m',ym:'',home:false,d:'Visited · 1 trip · 1 month'}];
+$('#org').onclick=()=>{if(!$('#ai').value.trim())$('#ai').value=EX;$('#found').innerHTML=PARSE.map((p,i)=>`<label class="row"><img src="../../assets/flags-circle/${p.a2}.svg"><span class="nm">${p.name}<small>${p.d}</small></span><input type="checkbox" checked data-i="${i}" style="width:22px;height:22px;accent-color:#f08a7e"></label>`).join('');go('s5');};
+$('#addai').onclick=()=>{$$('#found input:checked').forEach(x=>{const {c,d,...s}=PARSE[x.dataset.i];SEL.set(c,{...s});});paint();go('s2');};
+$('#finish').onclick=()=>go('s6');
+function renderProfile(){const v=[...SEL.values()];const nl=v.filter(s=>s.k!=='v').length;
+ $('#s6s').textContent=`You've earned ${SEL.size} flag${SEL.size===1?'':'s'}. Under a minute, not 45.`;
+ $('#stats').innerHTML=`<div><b>${SEL.size}</b><small>countries</small></div><div><b>${Math.round(SEL.size/195*100)}%</b><small>of world</small></div><div><b>${nl}</b><small>lived in</small></div>`;
+ $('#flags').innerHTML=[...SEL].map(([c,s],i)=>`<div class="fl" style="animation-delay:${i*60}ms"><img src="${flag(c)}" onerror="this.style.visibility='hidden'">${s.name}</div>`).join('');
+ if(!M2){M2=mkMap('m2');M2.on('load',paint);}else{M2.resize();paint();}}
+$('#restart').onclick=()=>{SEL.clear();paint();$('#ai').value='';go('s1');};
+</script></body></html>
