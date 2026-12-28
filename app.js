@@ -325,6 +325,7 @@ function fillPaint(){
   const st = BASE==='street', hv = ['boolean',['feature-state','hover'],false];
   if(H2H && !OPEN){ const e=Object.entries(H2H.col), op=['match',['get','code'],...e.flatMap(([c,v])=>[c,v[1][0]==='b'?1:.45]),1]; return e.length?['case',hv,.8,op]:1; }
   if(OPEN) return ['case',['==',['get','code'],OPEN],0,['case',hv,.35,st?.1:.55]];
+  if(OLMAP&&!st) return ['interpolate',['linear'],['zoom'],1.8,1,3.2,.55];
   const key = PLAYER ? 's_'+PLAYER : 'lsc', has0 = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
   const lf = LEADF ? ['case',['in',['get','code'],['literal',SUM.leads[ME]]],1,.3] : 1, has = has0;
   if(SITES) return ['interpolate',['linear'],['zoom'],1.8,['case',has,['*',ramp(key),.45],1],3.2,['case',has,['*',ramp(key),.4],.3]];
@@ -361,7 +362,7 @@ function applyBase(){
   G.setPaintProperty('detail','raster-brightness-min', st ? 0.16 : 0.2);
   G.setPaintProperty('bg','background-color', '#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
-  G.setPaintProperty('cfill','fill-color', OLMAP ? '#dfe2e7' : fillColor()); // onboarding map: others' colors greyed so your own picks stand out
+  G.setPaintProperty('cfill','fill-color', OLMAP ? '#d3d7dd' : fillColor()); // onboarding map: others' colors greyed so your own picks stand out
   if(G.getLayer('terrbase')){ const tOp=OPEN?['case',['==',['get','code'],OPEN],0,st?.1:.55]:1; G.setPaintProperty('terrbase','fill-opacity',tOp); G.setPaintProperty('terrfill','fill-opacity',OPEN?['case',['==',['get','code'],OPEN],0,.6]:.6); } // country view: own territories (PR, Guam...) show basemap detail like the mainland
   if(G.getLayer('lakes')) G.setPaintProperty('lakes','fill-opacity', st ? 0 : 1);
   G.setPaintProperty('cline','line-width', OPEN ? ['interpolate',['linear'],['zoom'],1,['case',['==',['get','code'],OPEN],2,.6],5,['case',['==',['get','code'],OPEN],2,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
@@ -1542,7 +1543,7 @@ async function showRecap(y){
 
 // ---------- quick first-run: pick countries (search + map tap), then optional details ----------
 let PICK = null;
-function pickLayer(){ if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!G.getLayer('pickfill')){ G.addLayer({id:'pickfill', type:'fill', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':.85}}); G.addLayer({id:'pickline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'line-color':'#fff','line-width':1.2}}); }
+function pickLayer(){ if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!G.getLayer('pickfill')){ G.addLayer({id:'pickfill', type:'fill', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':.85}}, G.getLayer('terrhit')?'terrbase':G.getLayer('lakes')?'lakes':undefined); G.addLayer({id:'pickline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'line-color':'#fff','line-width':1.2}}); }
   if(!G.getLayer('pickterr') && G.getSource('terr')) G.addLayer({id:'pickterr', type:'fill', source:'terr', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':1}}, G.getLayer('lakes')?'lakes':undefined);
   const ls=PICK?[...PICK]:[]; if(OLMAP&&PICK===OLIV){ const b=bornKey(ALLU.find(x=>x.id===ME)); if(b&&!ls.includes(b)) ls.push(b); } // onboarding lived step: birth country stays lit
   if(!G.getLayer('pickterrdot') && G.getSource('tsmall')) G.addLayer({id:'pickterrdot', type:'circle', source:'tsmall', maxzoom:6, filter:['in',['get','code'],['literal',[]]], paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,4,4,5.5],'circle-color':user(ME).color,'circle-stroke-color':'#fff','circle-stroke-width':1.2}}); // small islands stay visible when picked
@@ -1642,8 +1643,9 @@ const onbFoot=(next,o={})=>`<div class="onbft">${o.noBack?'':'<button type="butt
 const OLIV=new Set(), OLVD={}; let OLMAP=false, OLINIT=false;
 const OLC='#f0b43c';
 function olInit(){ if(OLINIT) return; OLINIT=true; livedList().forEach(t=>{ const c=livedKey(t); if(!c||OLIV.has(c)) return; OLIV.add(c); OLVD[c]={id:t.id, y:t.year||'', yrs:Math.floor((t.lived||0)/12), mos:(t.lived||0)%12, now:!!t.current}; }); }
-function olGold(){ if(!G||!G.getLayer||!G.getLayer('pickfill')) return; G.setPaintProperty('cfill','fill-color','#dfe2e7'); const uc=user(ME).color; G.setPaintProperty('pickfill','fill-color',uc); G.setPaintProperty('pickfill','fill-opacity',1); G.setPaintProperty('pickline','line-width',0); if(G.getLayer('pickterr')){ G.setPaintProperty('pickterr','fill-color',uc); } if(G.getLayer('pickterrdot')) G.setPaintProperty('pickterrdot','circle-color',uc); } // picks fill in the user's theme color, no outline, like the main map
-function olMapOn(){ OLMAP=true; document.body.classList.add('onbmap','picking'); setTimeout(()=>{ if(!G||!G.resize) return; G.resize(); if(!olMapOn.fit){ olMapOn.fit=1; G.fitBounds([[-165,-48],[175,72]],{padding:8,animate:false}); } },120); }
+function olGold(){ if(!G||!G.getLayer||!G.getLayer('pickfill')) return; applyBase(); const h=user(ME).color, uc=mix(h,.4); // the main map's mid depth (.6 over white), what a first country gets there
+  G.setPaintProperty('pickfill','fill-color',uc); G.setPaintProperty('pickfill','fill-opacity',1); G.setPaintProperty('pickline','line-width',0); if(G.getLayer('pickterr')) G.setPaintProperty('pickterr','fill-color',uc); if(G.getLayer('pickterrdot')) G.setPaintProperty('pickterrdot','circle-color',h); } // picks use the user's theme color, no outline, lakes and borders on top like the main map
+function olMapOn(){ OLMAP=true; document.body.classList.add('onbmap','picking'); if(G&&G.once&&!(G.getLayer&&G.getLayer('terrbase'))) G.once('idle',()=>{ if(OLMAP){ pickLayer(); olGold(); } }); setTimeout(()=>{ if(!G||!G.resize) return; G.resize(); if(!olMapOn.fit){ olMapOn.fit=1; G.fitBounds([[-165,-48],[175,72]],{padding:8,animate:false}); } },120); }
 function olMapOff(){ if(!OLMAP) return; OLMAP=false; document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')){ G.setPaintProperty('pickfill','fill-color',user(ME).color); G.setPaintProperty('pickfill','fill-opacity',.85); G.setPaintProperty('pickline','line-color','#fff'); G.setPaintProperty('pickline','line-width',1.2); applyBase(); } endPick(); }
 function olCtr(c){ const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[])[0]:FEATURES.find(x=>codeOf(x)===c); if(!f) return null; let a=[180,90,-180,-90]; const walk=p=>typeof p[0]==='number'?(a=[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])]):p.forEach(walk);
   const g=f.geometry; if(g.type==='MultiPolygon'){ let best=null,bs=-1; g.coordinates.forEach(pl=>{ if(pl[0].length>bs){bs=pl[0].length;best=pl;} }); walk(best); } else walk(g.coordinates); return [(a[0]+a[2])/2,(a[1]+a[3])/2]; }
@@ -1716,6 +1718,7 @@ function showStart(step){
   if(!step && first0 && !localStorage.getItem(ONBS) && !localStorage.getItem('atlas.onb')) return location.replace('#/start/color');
   if(step==='details' && needBorn()) step='';
   if(step==='details') step='';
+  olMapOff(); // leaving the lived step midway: its picks never carry over
   if(!PICK) PICK=new Set(); document.body.classList.add('picking'); pickLayer();
   const first=!S.trips.some(t=>t.user===ME&&!t.bornSpan);
   const ob=first&&localStorage.getItem(ONBS)&&!localStorage.getItem('atlas.onb'); openSheet(`<div class="pkstep">${ob?'Step 4 of 4':''}</div><h2>${first?'Add your past countries':'Add countries fast'}</h2>
