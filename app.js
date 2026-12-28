@@ -1567,8 +1567,11 @@ const pkCirc=k=>{ if(!pkTerr(k)) return circFlag(k); const a=terrIso(k), cdn=`ht
 // every onboarding choice: countries + territories, [key, name, other spellings]
 const pkChoices=()=>FEATURES.filter(f=>!OWNF[codeOf(f)]).map(f=>[codeOf(f),f.properties.NAME,'']).concat(Object.values(terrPicks()).map(e=>[e.k,e.n,e.raw.map(r=>r.split('~')[1]).join(' ')])).filter(x=>x[1]).sort((a,b)=>a[1].localeCompare(b[1]));
 const pkNorm=x=>anorm(String(x||'').replace(/\./g,''));
+const terrDot=f=>{ if(f._dot) return f._dot; const g=f.geometry, ps=g.type==='Polygon'?[g.coordinates]:g.coordinates, big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a, ps[0])[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); return f._dot=[X/big.length,Y/big.length]; }; // same spot as the map dot
 // Onboarding tap: the territory's own shape first, then the closest dot. A country's fill still wins unless the tap is right on the dot.
-function olHit(pt){ const p=G.queryRenderedFeatures(pt,{layers:['terrhit']})[0]; if(p) return terrPickKey(p.properties.code,p.properties.tname);
+function olHit(pt){ const far=f=>{ const q=G.project(terrDot(f)); return Math.hypot(q.x-pt.x,q.y-pt.y); };
+  const ps=G.queryRenderedFeatures(pt,{layers:['terrhit']}).map(p=>TERRF.find(f=>f.properties.code===p.properties.code&&f.properties.tname===p.properties.tname)).filter(Boolean);
+  if(ps.length){ const p=ps.concat(TERRF.filter(f=>far(f)<=3)).map(f=>[f,far(f)]).sort((a,b)=>a[1]-b[1])[0][0]; return terrPickKey(p.properties.code,p.properties.tname); } // two territories on one island (Saint Martin / Sint Maarten): the closer one
   const L=['tsmallhit','smallhit'].filter(x=>G.getLayer(x)); if(!L.length) return ''; const inC=G.queryRenderedFeatures(pt,{layers:['cfill']}).length>0;
   const d=G.queryRenderedFeatures(pt,{layers:L}).map(f=>{ const q=G.project(f.geometry.coordinates); return {f,d:Math.hypot(q.x-pt.x,q.y-pt.y)}; }).sort((a,b)=>a.d-b.d)[0]; if(!d) return '';
   if(d.f.layer.id==='smallhit') return inC?'':d.f.properties.code; return !inC||d.d<=5?terrPickKey(d.f.properties.code,d.f.properties.tname):''; }
