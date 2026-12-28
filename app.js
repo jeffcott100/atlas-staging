@@ -794,7 +794,7 @@ function route(){
   if(h[0]==='groups') return showGroups();
   if(h[0]==='wishlist') return showWishlist();
   if((h[0]==='add'||h[0]==='edit') && RO()) setPlayer(null, true);
-  if(h[0]!=='start' && PICK) endPick();
+  if(h[0]!=='start'){ olMapOff(); if(PICK) endPick(); } // leaving onboarding always restores the normal map
   if(h[0]==='start') return showStart(h[1]);
   if(h[0]==='add'){ EDIT=null; return h[1] && BYCODE[normCode(h[1])] ? countryEdit(normCode(h[1])) : showAdd(); }
   if(h[0]==='edit'){ const t=S.trips.find(x=>x.id===h[1]); if(!t){ location.replace('#/'); return; } EDIT=null; return countryEdit(t.country); }
@@ -1574,8 +1574,8 @@ const needBorn = () => false;
 function bornNag(){ const pb=$('#pkBorn'); toast('Pick your birth country first'); if(pb){ pb.classList.add('bad'); pb.focus(); } }
 // First-run onboarding: 1) pick your color (themes the rest of onboarding + app) 2) pick an avatar (built-in set, no upload) 3) countries 4) details. Saved to the profile.
 const ONBS='atlas.onbStyle', ONBC='atlas.onbColor';
-// Only onboarding steps 1-2 (color, avatar) lock map clicks. Bare #/start is Add countries fast, where a map tap must pick.
-function onbMapLock(){ return /^#\/?start\/(color|avatar)\/?$/.test(location.hash||''); }
+// Only onboarding steps 1-2 (color, avatar) and the per-country lived cards lock map clicks. Bare #/start is Add countries fast, where a map tap must pick.
+function onbMapLock(){ return /^#\/?start\/(color|avatar|lv(\/\d*)?)\/?$/.test(location.hash||''); }
 ['click','dblclick'].forEach(t=>window.addEventListener(t,e=>{ if(onbMapLock() && e.target.closest && e.target.closest('#globe')){ e.stopPropagation(); e.preventDefault(); } },true));
 function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
   const theme=c=>document.documentElement.style.setProperty('--jeff', LT(c));
@@ -1647,7 +1647,8 @@ function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); 
   $('#onbSkip').onclick=()=>{ olMapOff(); finishOnb(); };
   $('#onbNext').onclick=()=>{ if(!OLIV.size){ olMapOff(); return finishOnb(); } location.hash='#/start/lv/0'; };
   olDraw(); }
-function showLivedCard(i){ olInit(); olMapOff(); const l=[...OLIV]; if(!l.length){ location.replace('#/start/lived'); return; }
+function showLivedCard(i){ olInit(); const l=[...OLIV]; if(!l.length){ location.replace('#/start/lived'); return; }
+  PICK=OLIV; olMapOn(); pickLayer(); olGold(); // same map as the picking step: others grey, birth country + picks lit, chrome hidden (clicks locked by onbMapLock)
   i=Math.max(0,Math.min(l.length-1,+i||0)); const c=l[i], d=OLVD[c]=OLVD[c]||{y:'',yrs:'',mos:'',now:false}, ny=new Date().getFullYear(), ch=l.find(k=>k!==c&&OLVD[k]&&OLVD[k].now);
   const num=(n,v,cls,u)=>`<select class="bornsel ${cls}" aria-label="${u}"><option value="">${u}</option>${Array.from({length:n},(_,k)=>`<option value="${k}"${v!==''&&+v===k?' selected':''}>${k} ${u==='Years'?(k===1?'year':'years'):(k===1?'month':'months')}</option>`).join('')}</select>`;
   openSheet(`<div class="pkstep">Step 4 of 4 · Where you lived</div>
@@ -1656,7 +1657,7 @@ function showLivedCard(i){ olInit(); olMapOff(); const l=[...OLIV]; if(!l.length
     <div class="fr2"><label>📅 <b>Year of first visit or stay</b></label><select class="bornsel oly" aria-label="Year of first visit or stay"><option value="">Pick a year</option>${Array.from({length:ny-1919},(_,k)=>ny-k).map(y=>`<option value="${y}"${y===+d.y?' selected':''}>${y}</option>`).join('')}</select></div>
     <div class="fr2"><label>⏳ <b>Total time there</b></label><div class="sub">Include all time living and visiting.</div><div class="obr">${num(81,d.yrs,'oyrs','Years')}${num(12,d.mos,'omos','Months')}</div></div>
     <label class="onbsw onbcur"><input type="checkbox" class="ocur"${d.now?' checked':''}><span>🏠 <b>Still living here</b>${ch?`<small>replaces ${esc(cname(ch))}</small>`:''}</span></label></div>
-   ${onbFoot(i<l.length-1?'Next':'Finish')}`,'full onbdeck');
+   ${onbFoot(i<l.length-1?'Next':'Finish')}`,'half pick onbmapsheet onbcards');
   const q=s=>body.querySelector('.onbcard '+s);
   const yS=q('.oyrs'), mS=q('.omos'), mFix=()=>{ const lo=(+yS.value||0)>=1?0:2, v=mS.value; mS.innerHTML=`<option value="">Months</option>`+Array.from({length:12-lo},(_,k)=>k+lo).map(k=>`<option value="${k}">${k} ${k===1?'month':'months'}</option>`).join(''); mS.value=(v!==''&&+v>=lo)?v:''; }; mFix(); yS.onchange=mFix; // total time min 2 months: 0 yrs -> 2-11 mo, 1+ yrs -> 0-11
   const keep=()=>{ d.y=q('.oly').value; d.yrs=q('.oyrs').value; d.mos=q('.omos').value; d.now=q('.ocur').checked; if(d.now) l.forEach(k=>{ if(k!==c&&OLVD[k]) OLVD[k].now=false; }); };

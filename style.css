@@ -1750,3 +1750,11 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 /* Ranks: flag circles under a name overlap in a stack again (the generic "margin:0 auto" above spread them out in the flex row) */
 .lbfl .fimg{margin:0!important;flex:none}
 .lbfl .fimg+.fimg{margin-left:-5px!important}
+/* Dec 28 r5: per-country lived cards use the same panel as the lived picking step; card scrolls if short, footer stays put */
+.onbcards .onbcard{flex:0 1 auto;min-height:0;overflow-y:auto}
+.onbcards .onbcard>*{flex:none}
+@media (max-width:899px){
+ .onbcards .onbprog{margin:2px 0 6px}
+ .onbcards .onbcard{gap:7px;padding:8px 12px;margin:0}
+ .onbcards .onbcard .fr2{gap:3px}.onbcards .onbcard .adbtn{min-height:36px;padding-top:5px;padding-bottom:5px}
+}
