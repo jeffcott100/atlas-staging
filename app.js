@@ -323,8 +323,8 @@ function viewBar(){ let v=document.getElementById('viewBar'); if(!v){ v=document
   v.innerHTML=`<span class="vdot"></span><span>Viewing <b>${esc(dn(u))}</b>'s map</span><button id="vbBack">← Back to my map</button>`; $('#vbBack').onclick=()=>{ PEPOCH++; setPlayer(null); if(!/^#\/?(unesco|parks)?$/.test(location.hash)) location.hash='#/'; }; }
 let PEPOCH = 0; // r120: bumped by "Back to my map" so older history entries can't bring a friend's view back
 let SCR=[0,100]; // live score range (score v3 sits ~4-35), refreshed from features
-function scoreRange(){ try{ const v=[]; FEATURES.forEach(f=>{ const c=codeOf(f); if(SUM.status[c]){ const b=board(c); b.forEach(x=>{ if(x.score>0) v.push(x.score); }); } }); if(v.length){ const lo=Math.min(...v), hi=Math.max(...v); SCR = hi-lo<1 ? [lo-1,hi+1] : [lo,hi]; } }catch(e){} return SCR; }
-const ramp = key => { const [lo,hi]=scoreRange(), m=lo+(hi-lo)*.5; return ['interpolate',['linear'],['get',key],lo,.22,m,.6,hi,1]; }; // rescaled to actual range: lowest score pale, highest full depth
+function scoreRange(){ try{ const v=[]; FEATURES.forEach(f=>{ const c=codeOf(f); if(SUM.status[c]){ const b=board(c); b.forEach(x=>{ if(x.score>0) v.push(x.score); }); } }); if(v.length){ const lo=Math.min(...v), hi=Math.max(...v); SCR = [Math.min(lo,1),Math.max(hi,30)]; } }catch(e){} return SCR; }
+const ramp = key => { const [lo,hi]=scoreRange(), m=lo+(hi-lo)*.5; return ['interpolate',['linear'],['get',key],lo,.22,m,.6,hi,1]; }; // fixed scale (Dec 28, Jeff): 1% or less is pale, 30%+ is full depth, stretched only when scores go past that, so a map of all-low scores stays pale and deepens as each country grows
 function fillPaint(){
   const st = BASE==='street', hv = ['boolean',['feature-state','hover'],false];
   if(H2H && !OPEN){ const e=Object.entries(H2H.col), op=['match',['get','code'],...e.flatMap(([c,v])=>[c,v[1][0]==='b'?1:.45]),1]; return e.length?['case',hv,.8,op]:1; }
