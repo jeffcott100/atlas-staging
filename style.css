@@ -121,7 +121,7 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 #celebrate .kick{font-weight:800;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--soft)}
 #celebrate .num{font-family:'Fredoka';font-size:20px;font-weight:600;margin-top:4px}
 #celebrate h1{font-family:'Fredoka';font-size:38px;font-weight:700;line-height:1.05;margin:4px 0 10px}
-#celebrate .cwrap{position:relative;width:min(300px,80vw);margin:6px auto}
+#celebrate .cwrap{position:relative;width:min(300px,80vw);margin:6px auto 18px}
 #celebrate .cwrap .banner.big{margin:0 auto}
 #celebrate .bigflag{position:absolute;right:-10px;bottom:-10px;z-index:3;width:64px;height:auto;border-radius:8px;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.2);animation:pop .7s .15s cubic-bezier(.3,1.6,.5,1) both}
 #celebrate .msg{font-size:14px;color:var(--soft);max-width:300px;margin:10px auto 0;font-weight:700}
