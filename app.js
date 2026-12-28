@@ -2224,7 +2224,9 @@ window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
     if(gl) B.style.setProperty('--mapb', Math.round(innerHeight-gl.getBoundingClientRect().bottom)+'px');
     B.style.setProperty('--ly1', y0+'px'); B.style.setProperty('--ly2', (lv ? y0+ls.offsetHeight+8 : y0)+'px'); requestAnimationFrame(gmPillLay); }
   function gmPillLay(){ const p=document.getElementById('gmPill'); if(!p) return; const lg=document.getElementById('legend'), gs=getComputedStyle(g), show=p.dataset.on==='1' && gs.display!=='none' && gs.visibility!=='hidden' && lg && lg.getClientRects().length>0 && getComputedStyle(lg).visibility!=='hidden';
-    p.hidden=!show; if(!show) return; const r=g.getBoundingClientRect(); p.style.left=Math.round(r.right+8)+'px'; p.style.top=Math.round(r.top+(r.height-p.offsetHeight)/2)+'px'; }
+    p.hidden=!show||(innerWidth<600&&B.classList.contains('gearopen')); if(p.hidden) return; const r=g.getBoundingClientRect(), ly=document.getElementById('layers'), lr=ly&&ly.getClientRects().length?ly.getBoundingClientRect():null;
+    if(lr && lr.left<r.right+8+p.offsetWidth && lr.bottom>r.top && lr.top<r.bottom){ p.style.left=Math.round(r.left)+'px'; p.style.top=Math.round(r.bottom+8)+'px'; } // no room beside the gear (phone layers row): stack under it
+    else { p.style.left=Math.round(r.right+8)+'px'; p.style.top=Math.round(r.top+(r.height-p.offsetHeight)/2)+'px'; } }
   window.gmPillLay=gmPillLay; new MutationObserver(()=>gmPillLay()).observe(B,{attributes:true,attributeFilter:['class']}); addEventListener('hashchange',()=>setTimeout(gmPillLay,450));
   window.mapLay=lay; addEventListener('resize',lay); let wasMob=innerWidth<600; addEventListener('resize',()=>{ const m=innerWidth<600; if(m!==wasMob){ wasMob=m; try{ renderHdr(); }catch(e){} } }); addEventListener('hashchange',()=>{ lay(); setTimeout(lay,60); setTimeout(lay,400); });
   const t=document.getElementById('top'); if(t && window.ResizeObserver) new ResizeObserver(lay).observe(t); lay(); setTimeout(lay,800); setTimeout(lay,2500);
