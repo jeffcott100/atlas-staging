@@ -1722,11 +1722,15 @@ body.onbmap #sheet.onbmapsheet{top:auto;bottom:0;height:calc(310px + env(safe-ar
 .onbcur small{display:block;font-weight:600;color:var(--soft);font-size:11.5px}
 .onbnote{font-size:12px}
 @media (min-width:900px){
- body.onbmap #globe{top:26px;left:404px;right:14px;bottom:14px}
- body.onbmap #sheet.onbmapsheet{top:26px;bottom:14px;left:14px;right:auto;width:378px;height:auto;border-radius:22px}
+ /* 12-28 Jeff: lived picker lives in the usual right-hand panel; map stays full and tappable on the left */
+ body.onbmap #globe{top:0;left:0;right:0;bottom:0;border-radius:0}
+ body.onbmap #sheet.onbmapsheet{top:90px;bottom:16px;left:auto;right:16px;width:460px;height:auto;padding:20px 24px 16px;border-radius:24px}
  .onbres2:not(:empty){max-height:300px}
  #sheet.onbdeck{max-width:520px;margin:0 auto}
 }
 .onbmapsheet #sheetBody,.onbdeck #sheetBody{flex:1;min-height:0;display:flex;flex-direction:column}
 .onbmapsheet .grab,.onbmapsheet .close,.onbdeck .close{display:none}
 .onbcard .obr{display:flex;gap:8px}.onbcard .obr select{flex:1}.onbdeck .obf{gap:10px}
+/* 12-28: onboarding map step shows only the map + panel: no gear, Friends pill, All/Me chips, legend or bottom nav on top of it */
+body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #baseToggle,body.onbmap #legend,body.onbmap #nav,body.onbmap #hint,body.onbmap #rateBadge,body.onbmap #pcard,body.onbmap #hflags,body.onbmap #siteKey{display:none!important}
+.onbft .btn:disabled{opacity:.45;cursor:not-allowed}

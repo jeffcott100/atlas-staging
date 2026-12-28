@@ -1566,23 +1566,26 @@ function pkSearch(q){ const box=$('#pkRes'); if(!box) return; q=q.trim().toLower
 const needBorn = () => false;
 function bornNag(){ const pb=$('#pkBorn'); toast('Pick your birth country first'); if(pb){ pb.classList.add('bad'); pb.focus(); } }
 // First-run onboarding: 1) pick your color (themes the rest of onboarding + app) 2) pick an avatar (built-in set, no upload) 3) countries 4) details. Saved to the profile.
-const ONBS='atlas.onbStyle';
+const ONBS='atlas.onbStyle', ONBC='atlas.onbColor';
 function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
   const theme=c=>document.documentElement.style.setProperty('--jeff', LT(c));
   if(step==='color'){
     openSheet(`<div class="pkstep">Step 1 of 4</div><h2>Welcome to Atlas!<br>Pick your theme</h2><div class="sub">Change it anytime in Profile.</div>
-     <div class="swatches onbsw2">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}></button>`; }).join('')}</div>
-     ${onbFoot('Next',{noBack:1})}`,'full onb1 onbdeck');
-    body.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; theme(b.dataset.c); save(); try{ refresh(); }catch(e){} body.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); });
-    $('#onbSkip').onclick=$('#onbNext').onclick=()=>{ location.hash='#/start/avatar'; }; return; }
+     <div class="swatches onbsw2">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${localStorage.getItem(ONBC)&&u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}></button>`; }).join('')}</div>
+     ${onbFoot('Next',{noBack:1,noSkip:1})}`,'full onb1 onbdeck');
+    const gate=()=>{ $('#onbNext').disabled=!localStorage.getItem(ONBC); }; gate();
+    body.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; localStorage.setItem(ONBC,'1'); theme(b.dataset.c); save(); try{ refresh(); }catch(e){} body.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); gate(); });
+    $('#onbNext').onclick=()=>{ if(!localStorage.getItem(ONBC)) return; location.hash='#/start/avatar'; }; return; }
+  if(!localStorage.getItem(ONBC)){ location.replace('#/start/color'); return; }
   const cur=localStorage.getItem('atlas.avatar')||'';
   openSheet(`<div class="pkstep">Step 2 of 4</div><h2>Pick your avatar</h2><div class="sub">How friends see you on Atlas.</div>
    <div class="pfav"><div class="av" style="background:${avBg(u)}">${avIn(u,0)}</div></div>
    <div class="avpick">${[...AVATARS,...AVICONS].map(k=>`<button class="avo${cur===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:#eef0f3" alt="${k}"></button>`).join('')}</div>
-   ${onbFoot('Next')}`,'full onbdeck');
-  body.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ localStorage.setItem('atlas.avatar',b.dataset.a); if(typeof preAv==='function') preAv(); body.querySelectorAll('.avo').forEach(x=>x.classList.toggle('on',x===b)); const pa=body.querySelector('.pfav'); if(pa) pa.innerHTML=`<div class="av" style="background:${avBg(user(ME))}">${avIn(user(ME),0)}</div>`; });
+   ${onbFoot('Next',{noSkip:1})}`,'full onbdeck');
+  const gate=()=>{ $('#onbNext').disabled=!(localStorage.getItem(ONBC)&&localStorage.getItem('atlas.avatar')); }; gate();
+  body.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ localStorage.setItem('atlas.avatar',b.dataset.a); gate(); if(typeof preAv==='function') preAv(); body.querySelectorAll('.avo').forEach(x=>x.classList.toggle('on',x===b)); const pa=body.querySelector('.pfav'); if(pa) pa.innerHTML=`<div class="av" style="background:${avBg(user(ME))}">${avIn(user(ME),0)}</div>`; });
   $('#onbBack').onclick=()=>{ location.hash='#/start/color'; };
-  $('#onbSkip').onclick=$('#onbNext').onclick=()=>{ localStorage.setItem(ONBS,'1'); save(); refresh(); location.hash='#/start/born'; };
+  $('#onbNext').onclick=()=>{ if($('#onbNext').disabled) return; localStorage.setItem(ONBS,'1'); save(); refresh(); location.hash='#/start/born'; };
 }
 const cddHtml=(cls,v,id)=>`<div class="cdd ${cls}"${id?` id="${id}"`:''} data-v="${v}"><button type="button" class="cddb" aria-haspopup="listbox" aria-label="Country"></button><div class="cddp hidden"><input type="search" placeholder="Search a country…" autocomplete="off"><div class="cddl" role="listbox"></div></div></div>`;
 function cddBind(dd){ const db=dd.querySelector('.cddb'), dp=dd.querySelector('.cddp'), dq=dp.querySelector('input'), dl=dp.querySelector('.cddl');
