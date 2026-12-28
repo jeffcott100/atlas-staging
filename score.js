@@ -1,4 +1,4 @@
-// ===== Atlas country score (v3.5: living capped low, living x explored share (v4 proposal), per-country calibration). Ported from Jeff's approved model. =====
+// ===== Atlas country score (v7: living bonus scaled by coverage, not country size; born flat +1; per-country calibration). Ported from Jeff's approved model. =====
 // B = share of a country's total importance you have captured (cities by rank + sites by tier).
 // score = 104*B^0.8 + time (presence+days <=20, repeat trips <=5) + living (<=30, grows with years), lightly scaled by B + icon bonus; cap 100.
 window.SCORE3 = (function(){
@@ -46,7 +46,7 @@ window.SCORE3 = (function(){
   // v6 (Dec 27): cw steepened to 2/k^1.1; CAL re-solved for all 34 of Jeff's countries (15 new anchors, rest held at their v5.1 score).
   // v5.1: CAL re-solved under v5 so Jeff's anchors hold (FRA=15 per Jeff, Paris week lower, GBR 23, MEX 14, JPN 15, IDN 17); un-anchored countries keep their live v3.6 score. Was: v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
   const CAL = {BEL:0.978,CHE:2.651,DNK:1.126,SWE:1.792,NOR:0.665,QAT:0.742,MYS:7.601,JPN:3.592,IND:1.641,ARE:0.861,ARG:0.334,URY:0.656,SGP:0.698,IDN:1.524,SLV:0.524,NGA:0.981,RWA:0.31,KEN:0.506,GTM:0.757,BRB:0.607,MNE:0.623,HRV:0.88,BIH:1,SVN:0.714,ITA:1.812,PRT:3.737,DEU:1.829,USA:0.882,CAN:1.445,FRA:0.736,NLD:1.028,GBR:0.72,MEX:0.64,BRA:0.733};
-  const P = window.SCORE3P = Object.assign({b0:0.16, h:1.6, ltau:2.8, home:20, q:3.5, dcap:4, born:1, cm:1, sm:1, gen1:1}, window.SCORE3P||{});
+  const P = window.SCORE3P = Object.assign({b0:0.16, h:1.6, ltau:2.8, la:0.1, lk:2, home:20, q:3.5, dcap:4, born:1, cm:1, sm:1, gen1:1}, window.SCORE3P||{});
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
     const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = P.gen1 && !ICONS[code] && ctx.p.site && ctx.p.site[0];
@@ -89,7 +89,11 @@ window.SCORE3 = (function(){
     // L = (1-e^(-years/ltau)) * min(1, home/mass)^q, so a micro-state fills up while one city in a huge country barely moves.
     // Total coverage C = 1-(1-H)(1-L). Time adds at most dcap; birth country adds a flat +1.
     const X = Math.pow(B/P.b0, P.h), H = X/(1+X);
-    const L = (1-Math.exp(-yrs/P.ltau))*Math.pow(Math.min(1, P.home/mass), P.q), C = 1-(1-H)*(1-L);
+    // v7 (Dec 28, Jeff): living bonus scales by COVERAGE, not country size. E = share of the country you have covered
+    // (max of breadth B and the population share of cities you have been to, same population buckets as the cities line).
+    // Lived only counts from 2 months (continuous home base). L = la*(1-e^(-years/ltau))*E^lk, la=0.1, lk=2 refit to Jeff anchors (USA~60, GBR 23, MEX 14, FRA 15). Born stays a flat +1.
+    const lvYrs = ctx.livedMo>=2 ? yrs : 0;
+    const L = P.la*(1-Math.exp(-lvYrs/P.ltau))*Math.pow(E, P.lk), C = 1-(1-H)*(1-L);
     const covB = 100*H, lived = 100*C - covB, born = ctx.home ? P.born : 0;
     const dDays2 = P.dcap*(1-Math.exp(-days/30));
     const raw = P.cm*cityGot + P.sm*siteGot;  // split covB by raw share (CAL scales both sides, so parts sum to covB)
