@@ -1708,7 +1708,7 @@ function showBorn(){ olMapOff(); const me=ALLU.find(x=>x.id===ME)||{}, ny=new Da
   onbLabels(true);
 }
 function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); pickLayer(); olGold();
-  openSheet(`<div class="pkstep">Step 4 of 4</div><div class="onbmh"><div><h2>Where have you lived?</h2><div class="onbdef">Lived = your home base for 2+ months in a row.</div><div class="sub">Tap every country on the map, or search. Include where you live now.</div></div><div class="onbcnt" id="oCnt"><b>0</b><small>lived</small></div></div>
+  openSheet(`<div class="pkstep">Step 4 of 4</div><div class="onbmh"><div><h2>Where have you lived?</h2><div class="onbdef">Lived = your home base for 2+ months in a row.</div><div class="sub">Tap every country on the map, or search. <b class="onbinc">Include where you live now.</b></div></div><div class="onbcnt" id="oCnt"><b>0</b><small>lived</small></div></div>
    <div class="pksearch onbs">${ico('globe',18,2.2)}<input id="pkQ" type="search" placeholder="Search a country…" autocomplete="off"></div><div id="pkRes" class="onbres2"></div>
    <div id="pkSel" class="onbsel"></div>${onbFoot('Next')}`,'half pick onbmapsheet');
   $('#pkQ').oninput=e=>pkSearch(e.target.value);
