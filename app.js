@@ -2159,29 +2159,99 @@ function manualForm(pre, prefill){
   };
 }
 const fmtRange=(a,b)=>{ const o={day:'numeric',month:'short',year:'numeric'}, x=a.toLocaleDateString('en-GB',o), y=b.toLocaleDateString('en-GB',o); return x===y?x:x+' – '+y; };
+// ---------- importers: where, when and which trips (shared by photos and Google Timeline; nothing here saves) ----------
+// Where: detailed borders + territories; a point in no country takes the nearest coast or border within GEOKM, else it stays unmatched.
+const GEOKM = 15; let GEOI = null;
+function geoIndex(){ const out=[], own={}; Object.values(terrPicks()).forEach(e=>{ if(e.own) own[e.own]=e; });
+  const put=(c,k,g)=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).forEach(p=>{ const r=p[0]; if(!r||r.length<4) return; let x0=999,x1=-999,y0=99,y1=-99; r.forEach(([x,y])=>{ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }); out.push({c,k,r,x0,x1,y0,y1,area:Math.abs(ringArea(r)),bands:null}); });
+  TERRF.forEach(f=>{ const {code,tname}=f.properties; put(code, terrPickKey(code,tname)||pkKey(code,tname), f.geometry); });
+  put('VAT','VAT',{type:'Polygon',coordinates:[[...Array(17)].map((_,i)=>[12.4534+.0048*Math.cos(i*Math.PI/8),41.9029+.0036*Math.sin(i*Math.PI/8)])]}); // the border file has only a sliver of the Vatican: a 400 m circle covers St Peter's and the museums
+  FEATURES.forEach(f=>{ const o=codeOf(f), e=own[o], c=e?e.code:normCode(o); put(c, e?e.k:c, f.geometry); });
+  return out; }
+// waits for the detailed borders (loaded once, on the first import); offline or slow, the basic borders still work
+async function geoLoad(){ if(DETAIL&&!DETAIL.done) await Promise.race([DETAIL(), new Promise(r=>setTimeout(r,20000))]); const det=!!(DETAIL&&DETAIL.done); if(!GEOI||GEOI.det!==det) { const rings=geoIndex(), bins={}; rings.forEach(g=>{ for(let y=Math.floor(g.y0/2);y<=Math.floor(g.y1/2);y++) for(let x=Math.floor(g.x0/2);x<=Math.floor(g.x1/2);x++) (bins[y+'|'+x]=bins[y+'|'+x]||[]).push(g); }); GEOI={det,rings,bins}; } }
+const GEOB = 0.25; // edges are bucketed by latitude, so a lookup only touches the few near the point
+function geoEdges(g, lat){ if(!g.bands){ g.bands=[]; for(let i=1;i<g.r.length;i++){ const a=g.r[i-1][1], b=g.r[i][1]; for(let j=Math.floor((Math.min(a,b)-g.y0)/GEOB), z=Math.floor((Math.max(a,b)-g.y0)/GEOB);j<=z;j++) (g.bands[j]=g.bands[j]||[]).push(i); } } return g.bands[Math.floor((lat-g.y0)/GEOB)]||[]; }
+function geoFind(lat, lng){ const xs=[lng]; if(lng>175) xs.push(lng-360); if(lng<-175) xs.push(lng+360); let best=null;
+  for(const x of xs) for(const g of GEOI.bins[Math.floor(lat/2)+'|'+Math.floor(x/2)]||[]){ if(lat<g.y0||lat>g.y1||x<g.x0||x>g.x1||(best&&best.area<=g.area)) continue; let q=false;
+    for(const i of geoEdges(g,lat)){ const [xi,yi]=g.r[i],[xj,yj]=g.r[i-1]; if(((yi>lat)!==(yj>lat)) && x<(xj-xi)*(lat-yi)/(yj-yi)+xi) q=!q; } if(q) best=g; } // smallest shape wins: Vatican inside Italy, Lesotho inside South Africa
+  if(best) return best;
+  const ky=111.2, kx=ky*Math.max(.01,Math.cos(lat*Math.PI/180)), dy=GEOKM/ky, dx=GEOKM/kx; let bd=GEOKM;
+  for(const g of GEOI.rings) for(const x of xs){ if(lat<g.y0-dy||lat>g.y1+dy||x<g.x0-dx||x>g.x1+dx) continue;
+    for(let y=lat-dy;y<lat+dy+GEOB;y+=GEOB) for(const i of geoEdges(g,Math.min(y,lat+dy))){ const ax=(g.r[i-1][0]-x)*kx, ay=(g.r[i-1][1]-lat)*ky, ex=(g.r[i][0]-x)*kx-ax, ey=(g.r[i][1]-lat)*ky-ay, t=Math.max(0,Math.min(1,-(ax*ex+ay*ey)/(ex*ex+ey*ey||1))), d=Math.hypot(ax+t*ex,ay+t*ey); if(d<bd){ bd=d; best=g; } } }
+  return best; }
+// {c: parent country, k: pick key, 'USA' or 'USA~Puerto Rico'} or null; one lookup per ~100 m
+const geoCache = () => { const m=new Map(); return (lat,lng) => { const k=lat.toFixed(3)+','+lng.toFixed(3); if(!m.has(k)){ const g=geoFind(lat,lng); m.set(k,g?{c:g.c,k:g.k}:null); } return m.get(k); }; };
+// When: days are counted on the calendar of the place itself (whole days since 1970), never on the phone's clock or in UTC.
+const DAY = 864e5, HR = 36e5;
+const dayIso = n => new Date(n*DAY).toISOString().slice(0,10);
+const dayDate = n => { const d=new Date(n*DAY); return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),12); }; // local noon: shows the same date in every time zone
+const isoDayN = s => { const m=/^(\d{4})(?:-(\d\d))?(?:-(\d\d))?/.exec(String(s||'')); return m ? Math.floor(Date.UTC(+m[1],(+m[2]||1)-1,+m[3]||1)/DAY) : null; };
+const lngOff = lng => Math.round(lng/15)*HR; // no offset in the file: the sun's time at that spot, within an hour or two of the real clock
+const offMs = s => { const m=/([+-])(\d\d):?(\d\d)$/.exec(String(s||'').trim()); return m ? (m[1]==='-'?-1:1)*(+m[2]*60+ +m[3])*6e4 : null; };
+// camera date 'YYYY:MM:DD HH:MM:SS' -> {t: real moment, day}; blank, impossible, camera-default or future dates -> null
+function exifWhen(s, off, lng){ const m=/^(\d{4})[:\-\/](\d\d)[:\-\/](\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/.exec(String(s||'')); if(!m) return null; const [y,mo,d,h,mi,se]=m.slice(1).map(x=>+x||0), w=Date.UTC(y,mo-1,d,h,mi,se), D=new Date(w);
+  if(y<1900||D.getUTCMonth()!==mo-1||D.getUTCDate()!==d||h>23||mi>59||w===0||(y===1904&&mo===1&&d===1)) return null;
+  const o=offMs(off), t=w-(o==null?lngOff(lng):o); return t>Date.now()+DAY ? null : {t, day:Math.floor(w/DAY)}; }
+// Which trips. ev: [{t,e: first and last moment, a,b: first and last local day, c, k}]
+// Stay rule: a country is a short stop when it was seen for under 8 hours in total AND other countries were seen before and after it within 36 hours.
+// Short stops are listed unticked. One trip per country: going back and forth over a border within 3 days stays one trip.
+const STAY_H = 8, STOP_H = 36, GAP_D = 3;
+function impTrips(ev){ ev.sort((a,b)=>a.t-b.t); const runs=[], trips=[], open={}, on=new Map();
+  ev.forEach(p=>{ const l=runs[runs.length-1]; if(l && l.k===p.k && p.t-l.e<=GAP_D*DAY){ l.e=Math.max(l.e,p.e); l.a=Math.min(l.a,p.a); l.b=Math.max(l.b,p.b); l.pts.push(p); } else runs.push({c:p.c,k:p.k,t:p.t,e:p.e,a:p.a,b:p.b,pts:[p]}); });
+  runs.forEach((r,i)=>{ const p=runs[i-1], n=runs[i+1], h=(r.e-r.t)/HR, stop=h<STAY_H && !!p && !!n && p.k!==r.k && n.k!==r.k && n.t-Math.min(p.e,r.t)<STOP_H*HR;
+    for(let d=r.a;d<=r.b;d++){ if(!on.has(d)) on.set(d,new Set()); on.get(d).add(r.k); }
+    const o=open[r.k]; if(o && r.t-o.e<=GAP_D*DAY){ o.e=Math.max(o.e,r.e); o.a=Math.min(o.a,r.a); o.b=Math.max(o.b,r.b); o.h+=h; o.stop=o.stop&&stop; o.pts=o.pts.concat(r.pts); } else trips.push(open[r.k]={...r,h,stop}); });
+  const now=Math.floor(Date.now()/DAY), lived=S.trips.filter(t=>t.user===ME&&+t.lived>0).map(t=>{ const yo=!/^\d{4}-\d\d-\d\d/.test(t.start||'')||/-01-01$/.test(t.start), s=isoDayN(t.start)??isoDayN(t.year), len=Math.round(+t.lived*30.44); let from=s, to=t.current?Infinity:s+len+(yo?365:0), any=false;
+    if(s==null||(!t.current&&!t.year&&s+len>now+62)){ any=true; from=-Infinity; to=Infinity; } else if(t.current&&!t.year) from=Math.min(s,now-len); return {k:livedKey(t),cur:!!t.current,from,to,any}; }); // only a year saved: the move could be any day of it. No year saved: any time there may be home
+  return trips.map(t=>{ let days=0; for(let d=t.a;d<=t.b;d++){ const s=on.get(d); if(!s||s.has(t.k)) days++; } // days spent only in other countries are not counted
+    const mid=Math.round((t.a+t.b)/2), hit=lived.filter(l=>l.k===t.k && Math.min(t.b,l.to)-Math.max(t.a,l.from)+1>=(t.b-t.a+1)/2); let home=hit.some(l=>l.cur)?'now':hit.length?'lived':'';
+    if(!home && !lived.some(l=>!l.any&&mid>=l.from&&mid<=l.to)){ let own=0,all=0,f=null,z=null; for(let d=mid-182;d<=mid+182;d++){ const s=on.get(d); if(!s) continue; all++; if(s.has(t.k)){ own++; if(f==null) f=d; z=d; } } if(own>=30 && z-f>=60 && own/all>.5) home='guess'; } // no home saved for then: the country most of that year was spent in
+    const weeks=Math.max(0.1,days/7), dup=tripDup(t.k,t.a,t.b), short=t.stop&&t.h<STAY_H, long=weeks>26;
+    const why=dup===1?'already in your atlas':dup?'may already be in your atlas':home==='now'||home==='lived'?'you lived here':home?'looks like home':long?'long stay, likely home':short?'short stop, under 8 hours':'';
+    return {c:t.c, k:t.k, terr:pkTerr(t.k), start:dayDate(t.a), end:dayDate(t.b), from:dayIso(t.a), to:dayIso(t.b), days, weeks, places:[], n:t.pts.length, dup:!!dup, home, long, short, why, tick:!why, pts:t.pts}; }); }
+// Already logged? 1 = yes (dates overlap within 3 days, or logged by year or month only in the same one), 2 = maybe (one entry holding several trips since that year), 0 = no
+function tripDup(k, a, b){ const c=pkCode(k), n=pkTerr(k); let r=0;
+  S.trips.forEach(x=>{ if(x.user!==ME||+x.lived>0||normCode(x.country)!==c) return; const pl=x.places||[]; if(n ? x.terr!==n&&!pl.includes(n) : !!x.terr) return;
+    const st=String(x.start||''), y=+st.slice(0,4)||+x.year, y0=+dayIso(a).slice(0,4), y1=+dayIso(b).slice(0,4); if(!y) return; const yo=!/^\d{4}-\d\d/.test(st)||/-01-01$/.test(st);
+    const s=isoDayN(st), z=s==null?null:/^\d{4}-\d\d$/.test(st)?s+30:s+Math.max(0,Math.ceil((+x.weeks||0)*7)-1);
+    if(yo ? y>=y0&&y<=y1 : s-3<=b&&z+3>=a) r=1; else if(+x.n>1&&y1>=y&&!r) r=2; });
+  return r; }
+const impFirst = trips => { const f={}; trips.forEach(t=>{ if(!f[t.k]||t.start<f[t.k]) f[t.k]=t.start; }); return f; };
+// one ticked trip as a saved record; a territory is stored like the manual form does: parent country + terr
+const impRec = (t, id, names) => ({id, user:ME, country:t.c, start:t.from, weeks:+t.weeks.toFixed(1), places:t.terr?[t.terr]:names||[], ...(t.terr?{terr:t.terr}:{})});
+const impDone = (n, home) => { save(); refresh(); toast(`${n} trip${n!==1?'s':''} added`+(home?'. Time in your current home is not a trip':'')); location.hash = '#/profile'; };
+// Reads photos and returns the trips in them, same shape as tlRead: {trips, first, outside, total, noGps, noDate, air}
+async function photoRead(files){ files=[...files]; await geoLoad(); const at=geoCache(), ev=[]; let noGps=0, outside=0, noDate=0, air=0;
+  for(const f of files){ let d=null; try{ d = await exifr.parse(f, {gps:true, reviveValues:false, pick:['DateTimeOriginal','CreateDate','OffsetTimeOriginal','OffsetTimeDigitized','GPSSpeed','GPSSpeedRef','latitude','longitude','GPSLatitude','GPSLongitude','GPSLatitudeRef','GPSLongitudeRef']}); }catch(err){}
+    const la=d&&d.latitude, ln=d&&d.longitude; if(!Number.isFinite(la)||!Number.isFinite(ln)||(la===0&&ln===0)||Math.abs(la)>90||Math.abs(ln)>180){ noGps++; continue; }
+    if((+d.GPSSpeed||0)*({M:1.609,N:1.852}[String(d.GPSSpeedRef||'').trim()[0]]||1)>250){ air++; continue; } // out of a plane window
+    const g=at(la,ln); if(!g){ outside++; continue; }
+    const w=exifWhen(d.DateTimeOriginal,d.OffsetTimeOriginal,ln)||exifWhen(d.CreateDate,d.OffsetTimeDigitized||d.OffsetTimeOriginal,ln); if(!w){ noDate++; continue; }
+    ev.push({t:w.t,e:w.t,a:w.day,b:w.day,c:g.c,k:g.k}); }
+  const trips=impTrips(ev); trips.forEach(t=>{ delete t.pts; });
+  return {trips, first:impFirst(trips), outside, total:files.length, noGps, noDate, air}; }
+const photoSkips = r => [r.noGps?r.noGps+' with no GPS':'', r.outside?r.outside+' outside any country':'', r.noDate?r.noDate+' with no date':'', r.air?r.air+' taken in flight':''].filter(Boolean).join(', ');
+function photoNone(r){ const all=`${r.total} photo(s)`; // nothing to list: say which of the reasons it was
+  return r.noGps===r.total ? `No location data found in ${all}. Many apps strip GPS when sharing; try originals from your camera roll, or add the trip manually.`
+    : r.outside===r.total ? `Your ${all} have a location, but it is outside any country, for example out at sea. You can add the trip manually.`
+    : r.noDate===r.total ? `Your ${all} have a location but no date taken, so we can't tell when the trip was. You can add it manually.`
+    : r.air===r.total ? `Your ${all} were taken in flight, so there is no trip to add.`
+    : `No trips found in ${all}: ${photoSkips(r)}. You can add the trip manually.`; }
 function scanForm(){
   const box = $('#addBody');
   box.innerHTML = `<label class="scanbox" for="fFiles"><div style="font-size:30px">📷</div><b>Choose photos from a trip</b><div class="sub" style="margin-top:4px">🔒 Photos stay on your phone. Only GPS + date are read, right here; nothing is uploaded.</div></label>
    <input type="file" id="fFiles" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden"><div id="scanOut"></div>`;
   $('#fFiles').onchange = async e => {
-    const files = [...e.target.files], out = $('#scanOut'); out.innerHTML = `<div class="sub" style="margin-top:12px">Reading ${files.length} photos…</div>`;
-    const pts = []; let noGps = 0, outside = 0;
-    for(const f of files){
-      try{ const d = await exifr.parse(f, {gps:true, pick:['DateTimeOriginal','CreateDate','latitude','longitude','GPSLatitude','GPSLongitude','GPSLatitudeRef','GPSLongitudeRef']});
-        if(d && d.latitude!=null){ const c = countryAt(d.latitude,d.longitude); const dt = d.DateTimeOriginal||d.CreateDate||new Date(f.lastModified); if(c) pts.push({c, t:new Date(dt)}); else outside++; } else noGps++;
-      }catch(err){ noGps++; }
-    }
-    // group into trips: same country; more than 3 days between photos = new trip
-    pts.sort((a,b)=>a.t-b.t); const trips=[];
-    pts.forEach(p=>{ const last=trips[trips.length-1]; if(last && last.c===p.c && (p.t-last.end)<=3*864e5){ last.end=p.t; last.n++; } else trips.push({c:p.c,start:p.t,end:p.t,n:1}); });
-    if(!trips.length){ out.innerHTML = `<div class="card" style="margin-top:12px">No location data found in ${files.length} photo(s). Many apps strip GPS when sharing; try originals from your camera roll, or add the trip manually.</div>`; return; }
-    out.innerHTML = `<h3>Found ${trips.length} trip${trips.length>1?'s':''}</h3>` + trips.map((t,i)=>{ const wk=Math.max(0.1,((t.end-t.start)/864e5+1)/7); return `<div class="card"><div class="row"><input type="checkbox" checked data-i="${i}" style="width:20px;height:20px">${flagImg(t.c,30)}<div><b>${esc(cname(t.c))}</b><div class="sub">${fmtRange(t.start,t.end)} · ${t.n} photo${t.n>1?'s':''}</div></div></div></div>`; }).join('')
-      + ((noGps||outside)?`<div class="sub">Skipped ${noGps+outside} photo${noGps+outside>1?'s':''}: ${[noGps?noGps+' with no GPS':'',outside?outside+' outside any country':''].filter(Boolean).join(', ')}.</div>`:'') + `<button class="btn" id="scanSave">Add selected trips</button><div class="sub" style="margin-top:8px">Tip: open a trip afterwards to tick the places you saw.</div>`;
-    $('#scanSave').onclick = () => {
-      let n=0; out.querySelectorAll('input[type=checkbox]:checked').forEach(cb=>{ const t=trips[+cb.dataset.i];
-        if(livesIn(normCode(t.c))) return; S.trips.push({id:'p'+Date.now()+cb.dataset.i,user:ME,country:normCode(t.c),start:t.start.toISOString().slice(0,10),weeks:+Math.max(0.1,((t.end-t.start)/864e5+1)/7).toFixed(1),places:[]}); n++; });
-      save(); refresh(); toast(`${n} trip${n!==1?'s':''} added`); location.hash = '#/profile';
-    };
+    const files = [...e.target.files], out = $('#scanOut'); if(!files.length) return; out.innerHTML = `<div class="sub" style="margin-top:12px">Reading ${files.length} photos…</div>`;
+    let r; try{ r = await photoRead(files); }catch(err){ out.innerHTML = `<div class="card" style="margin-top:12px">Those photos could not be read. Try again with fewer photos, or add the trip manually.</div>`; return; }
+    const trips = r.trips, sk = r.noGps+r.outside+r.noDate+r.air;
+    if(!trips.length){ out.innerHTML = `<div class="card" style="margin-top:12px">${esc(photoNone(r))}</div>`; return; }
+    out.innerHTML = `<h3>Found ${trips.length} trip${trips.length>1?'s':''}</h3>` + trips.map((t,i)=>`<div class="card"><div class="row"><input type="checkbox" ${t.tick?'checked':''} data-i="${i}" style="width:20px;height:20px">${pkFlag(t.k,30)}<div><b>${esc(pkName(t.k))}</b><div class="sub">${fmtRange(t.start,t.end)} · ${t.n} photo${t.n>1?'s':''}${t.why?' · '+t.why:''}</div></div></div></div>`).join('')
+      + (sk?`<div class="sub">Skipped ${sk} photo${sk>1?'s':''}: ${photoSkips(r)}.</div>`:'') + `<button class="btn" id="scanSave">Add selected trips</button><div class="sub" style="margin-top:8px">Tip: open a trip afterwards to tick the places you saw.</div>`;
+    $('#scanSave').onclick = () => { const cb=[...out.querySelectorAll('input[type=checkbox]:checked')]; if(!cb.length){ toast('Tick a trip first'); return; }
+      let n=0, home=0; cb.forEach(x=>{ const t=trips[+x.dataset.i]; if(t.home==='now'){ home++; return; } S.trips.push(impRec(t,'p'+Date.now()+x.dataset.i)); n++; });
+      impDone(n, home); };
   };
 }
 
@@ -2190,52 +2260,51 @@ function scanForm(){
 // old Takeout Semantic History (timelineObjects/placeVisit) and Takeout Records.json (locations[]).
 function tlLL(v){ if(!v) return null; if(typeof v==='object'){ if(v.latitudeE7!=null) return [v.latitudeE7/1e7, v.longitudeE7/1e7]; if(v.latLng) return tlLL(v.latLng); return null; }
   const m = String(v).replace(/^geo:/,'').match(/(-?\d+(?:\.\d+)?)°?\s*,\s*(-?\d+(?:\.\d+)?)/); return m ? [+m[1], +m[2]] : null; }
-function tlPoints(j){
-  const out = [], add = (ll, t, visit) => { const d = new Date(t); if(ll && isFinite(ll[0]) && isFinite(ll[1]) && Math.abs(ll[0])<=90 && Math.abs(ll[1])<=180 && !isNaN(d)) out.push({lat:ll[0], lng:ll[1], t:d, visit:!!visit}); };
-  if(j && j.semanticSegments || Array.isArray(j)) (Array.isArray(j)?j:j.semanticSegments).forEach(s=>{
-    if(s.visit && s.visit.topCandidate) add(tlLL(s.visit.topCandidate.placeLocation), s.startTime, 1);
-    if(s.activity){ add(tlLL(s.activity.start), s.startTime); add(tlLL(s.activity.end), s.endTime||s.startTime); }
-    (s.timelinePath||[]).forEach(p=>add(tlLL(p.point), p.time || (s.startTime && new Date(+new Date(s.startTime)+(+p.durationMinutesOffsetFromStartTime||0)*6e4))));
-  });
-  if(j && j.timelineObjects) j.timelineObjects.forEach(o=>{ const v=o.placeVisit, a=o.activitySegment, ts=d=>d&&(d.startTimestamp||(d.startTimestampMs&&+d.startTimestampMs)), te=d=>d&&(d.endTimestamp||(d.endTimestampMs&&+d.endTimestampMs));
-    if(v) add(tlLL(v.location), ts(v.duration), 1);
-    if(a){ add(tlLL(a.startLocation), ts(a.duration)); add(tlLL(a.endLocation), te(a.duration)||ts(a.duration)); } });
-  if(j && j.locations) j.locations.forEach(l=>add(tlLL(l), l.timestamp || (l.timestampMs && +l.timestampMs)));
-  return out;
-}
-const tlKm = (a,b,c,d) => { const r=Math.PI/180, x=(d-b)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return Math.sqrt(x*x+y*y)*6371; };
+// file time -> {t, off}. Offset: the export's own minutes field, else the one written in the time, else null (the caller uses the place)
+function tlWhen(v, min){ if(v==null||v==='') return null; const s=String(v).trim(), num=/^\d+$/.test(s), zone=/(Z|[+-]\d\d:?\d\d)$/i.test(s), t=num?+s:Date.parse(zone?s:s+'Z'); if(!(t>=946684800000 && t<=Date.now()+DAY)) return null;
+  return {t, off: min!=null&&min!==''&&Number.isFinite(+min) ? +min*6e4 : num||/Z$/i.test(s) ? null : offMs(s)}; }
+// -> [{lat,lng,t,e,a,b,path?}]: visits keep their end time; path points during a flight, or moving at plane speed, are left out
+function tlPoints(j){ const out=[], fl=[], L=x=>Array.isArray(x)?x.filter(o=>o&&typeof o==='object'):[];
+  const add=(ll,w,z,path)=>{ if(!ll||!w||!isFinite(ll[0])||!isFinite(ll[1])||Math.abs(ll[0])>90||Math.abs(ll[1])>180||(!ll[0]&&!ll[1])) return; const d=x=>Math.floor((x.t+(x.off==null?lngOff(ll[1]):x.off))/DAY); if(!z||z.t<w.t) z=w; const a=d(w); out.push({lat:ll[0],lng:ll[1],t:w.t,e:z.t,a,b:Math.max(a,d(z)),path:!!path}); };
+  const act=(p,q,w,z,type)=>{ add(tlLL(p),w); add(tlLL(q),z||w); if(w&&z&&/fly/i.test(String(type||''))) fl.push([w.t,z.t]); };
+  L(Array.isArray(j)?j:j&&j.semanticSegments).forEach(s=>{ const w=tlWhen(s.startTime,s.startTimeTimezoneUtcOffsetMinutes), z=tlWhen(s.endTime,s.endTimeTimezoneUtcOffsetMinutes), a=s.activity;
+    if(s.visit && s.visit.topCandidate) add(tlLL(s.visit.topCandidate.placeLocation), w, z);
+    if(a) act(a.start, a.end, w, z, a.topCandidate&&a.topCandidate.type);
+    L(s.timelinePath).forEach(p=>add(tlLL(p.point), p.time ? tlWhen(p.time,s.startTimeTimezoneUtcOffsetMinutes) : w&&{t:w.t+(+p.durationMinutesOffsetFromStartTime||0)*6e4,off:w.off}, null, 1)); });
+  L(j&&j.timelineObjects).forEach(o=>{ const v=o.placeVisit, a=o.activitySegment, ts=d=>d&&tlWhen(d.startTimestamp||d.startTimestampMs), te=d=>d&&tlWhen(d.endTimestamp||d.endTimestampMs);
+    if(v) add(tlLL(v.location), ts(v.duration), te(v.duration));
+    if(a) act(a.startLocation, a.endLocation, ts(a.duration), te(a.duration), a.activityType); });
+  L(j&&j.locations).forEach(l=>add(tlLL(l), tlWhen(l.timestamp||l.timestampMs), null, 1));
+  out.sort((a,b)=>a.t-b.t); fl.sort((a,b)=>a[0]-b[0]); let i=0, till=-1; const fast=(p,q)=>{ if(!p||!q) return false; const km=tlKm(p.lat,p.lng,q.lat,q.lng); return km>50 && km>250*Math.max(0,q.t-p.e)/HR; };
+  return out.filter((p,n)=>{ while(i<fl.length&&fl[i][0]<=p.t) till=Math.max(till,fl[i++][1]); return !(p.path && (p.t<=till || (fast(out[n-1],p)&&fast(p,out[n+1])))); }); }
+const tlKm = (a,b,c,d) => { const r=Math.PI/180, x=((d-b+540)%360-180)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return Math.sqrt(x*x+y*y)*6371; };
 async function tlTrips(raw){
-  // 1 point per ~1 km cell per day is plenty; country lookup cached per cell
-  const seen = new Set(), cc = new Map(), pts = []; let outside = 0;
-  raw.forEach(p=>{ const cell = Math.round(p.lat*100)+','+Math.round(p.lng*100), k = cell+'|'+p.t.toISOString().slice(0,10); if(seen.has(k)) return; seen.add(k);
-    if(!cc.has(cell)) cc.set(cell, countryAt(p.lat,p.lng)); const c = cc.get(cell); if(c) pts.push({...p, c:normCode(c)}); else outside++; });
-  pts.sort((a,b)=>a.t-b.t); const trips = [];
-  pts.forEach(p=>{ const l=trips[trips.length-1]; if(l && l.c===p.c && (p.t-l.end)<=3*864e5){ l.end=p.t; l.pts.push(p); } else trips.push({c:p.c, start:p.t, end:p.t, pts:[p]}); });
-  await Promise.all([...new Set(trips.map(t=>t.c))].map(c=>loadCities(c)));
+  await geoLoad(); const at=geoCache(), ev=[]; let outside=0;
+  raw.forEach(p=>{ const g=at(p.lat,p.lng); if(g) ev.push({...p,c:g.c,k:g.k}); else outside++; });
+  const trips=impTrips(ev);
+  await Promise.all([...new Set(trips.map(t=>t.c))].map(c=>Promise.resolve(loadCities(c)).catch(()=>{})));
   whcOf('FRA'); const geo = window.PLACE_GEO||{};
-  trips.forEach(t=>{ const found = new Map(), near = (lat,lng,km) => t.pts.some(p=>tlKm(p.lat,p.lng,lat,lng)<=km), put = (n,k) => { if(!found.has(n)) found.set(n,k); };
+  trips.forEach(t=>{ // 1 point per ~1 km cell per day is plenty for the places
+    const seen = new Set(), pts = t.pts.filter(p=>{ const k=Math.round(p.lat*100)+','+Math.round(p.lng*100)+'|'+p.a; return seen.has(k)?false:!!seen.add(k); }); t.n = pts.length; delete t.pts; if(t.terr) return; // a territory is saved by its own name
+    const found = new Map(), near = (lat,lng,km) => pts.some(p=>tlKm(p.lat,p.lng,lat,lng)<=km), put = (n,k) => { if(!found.has(n)) found.set(n,k); };
     // one city per point: the most populous city within 6 km (10 km for 1M+ cities), so suburbs and districts don't flood the list
-    t.pts.forEach(p=>{ let best=null; (CITYDATA[t.c]||[]).forEach(r=>{ if(tlKm(p.lat,p.lng,r[1],r[2]) <= (r[3]>1e6?10:6) && (!best || r[3]>best[3])) best=r; }); if(best) put(best[0],''); });
+    pts.forEach(p=>{ let best=null; (CITYDATA[t.c]||[]).forEach(r=>{ if(tlKm(p.lat,p.lng,r[1],r[2]) <= (r[3]>1e6?10:6) && (!best || r[3]>best[3])) best=r; }); if(best) put(best[0],''); });
     whcOf(t.c).forEach(n=>{ const r=WHCN[n]; if(r && near(r[2],r[3],5)) put(n, natSitesOf(t.c).includes(n) && !(window.NAT_PARKS||{})[t.c] && t.c!=='USA' ? 'nat' : ''); });
     Object.keys(geo).forEach(k=>{ const [c,n]=k.split('|'); if(c===t.c && !found.has(n) && near(geo[k][0],geo[k][1],3)) put(n,''); });
     if(t.c==='USA') (window.US_NP_GEO||[]).forEach(r=>{ if(near(r[2],r[3],25)) found.set(r[0],'np'); });
-    t.places = [...found].map(([n,k])=>({n,k})); t.n = t.pts.length; delete t.pts;
-    t.weeks = Math.max(0.1, ((t.end-t.start)/864e5+1)/7);
-    t.dup = S.trips.some(x=>x.user===ME && x.country===t.c && Math.abs(new Date(x.start)-t.start) <= Math.max(3, (x.weeks||0)*7)*864e5);
-    t.long = t.weeks > 26; });
-  const first = {}; trips.forEach(t=>{ if(!first[t.c]||t.start<first[t.c]) first[t.c]=t.start; });
-  return {trips, first, outside, total: raw.length};
+    t.places = [...found].map(([n,k])=>({n,k})); });
+  return {trips, first:impFirst(trips), outside, total: raw.length};
 }
 const TL_PRIV = '🔒 Your Timeline file is read on this device only. Nothing is uploaded or kept, just the trips you tick.';
 const TL_HOW = `<details class="tlhow"><summary>How to export your Timeline</summary><ol><li><b>Android:</b> Settings › Location › Location services › Timeline › Export Timeline data</li><li><b>iPhone:</b> Google Maps › your picture › Your Timeline › ⋯ › Location &amp; privacy settings › Export Timeline data</li><li>Older Google Takeout exports (Semantic Location History or Records.json) work too.</li></ol></details>`;
 const tlBoxHTML = id => `<label class="scanbox" for="${id}"><div style="font-size:30px">🗺️</div><b>Choose Timeline.json</b><div class="sub" style="margin-top:4px">${TL_PRIV}</div></label>
    <input type="file" id="${id}" accept=".json,application/json" class="hidden">${TL_HOW}<div id="tlOut"></div>`;
 async function tlRead(file){ let j; try{ j = JSON.parse(await file.text()); }catch(e){ return {err:'That file is not valid JSON. Pick the Timeline.json you exported.'}; }
-  const raw = tlPoints(j); j = null; if(!raw.length) return {err:'No locations found in that file. Make sure it is a Google Timeline export.'};
-  return tlTrips(raw); }
+  const bad = {err:'We could not read that file. Export your Timeline again and pick the new file.'};
+  try{ const raw = tlPoints(j); j = null; if(!raw.length) return {err:'No locations found in that file. Make sure it is a Google Timeline export.'}; return await tlTrips(raw); }catch(e){ return bad; } }
 function tlReviewHTML(r){
-  const fy = c => r.first[c].getFullYear(), cs = new Set(r.trips.map(t=>t.c));
-  return `<h3>Found ${pl(r.trips.length,'trip')} in ${pl(cs.size,'country','countries')}</h3><div class="sub" style="margin-bottom:8px">Tick what to add. Nothing is added until you confirm.</div>` + r.trips.map((t,i)=>`<div class="card tlr"><div class="row"><input type="checkbox" class="tlt" ${t.dup||t.long?'':'checked'} data-i="${i}" style="width:20px;height:20px">${flagImg(t.c,30)}<div><b>${esc(cname(t.c))}</b><div class="sub">${fmtRange(t.start,t.end)}${t.start.getTime()===r.first[t.c].getTime()?` · first visit ${fy(t.c)}`:''}${t.dup?' · already in your atlas':t.long?' · long stay, likely home':''}</div></div></div>
+  const fy = k => r.first[k].getFullYear(), cs = new Set(r.trips.map(t=>t.c));
+  return `<h3>Found ${pl(r.trips.length,'trip')} in ${pl(cs.size,'country','countries')}</h3><div class="sub" style="margin-bottom:8px">Tick what to add. Nothing is added until you confirm.</div>` + r.trips.map((t,i)=>`<div class="card tlr"><div class="row"><input type="checkbox" class="tlt" ${t.tick?'checked':''} data-i="${i}" style="width:20px;height:20px">${pkFlag(t.k,30)}<div><b>${esc(pkName(t.k))}</b><div class="sub">${fmtRange(t.start,t.end)}${t.start.getTime()===r.first[t.k].getTime()?` · first visit ${fy(t.k)}`:''}${t.why?' · '+t.why:''}</div></div></div>
     ${t.places.length?`<div class="pchips tlp">${t.places.map((p,j)=>{ const T=TYPES[p.k==='np'||p.k==='nat'||typeOf(t.c,p.n)==='Parks & nature'?'Parks & nature':typeOf(t.c,p.n)==='UNESCO'||WHCN[p.n]?'UNESCO':'City']; return `<button type="button" class="pcard on" data-j="${j}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(p.n))}</button>`; }).join('')}</div>`:''}</div>`).join('')
     + (r.outside?`<div class="sub">Skipped ${pl(r.outside,'point')} outside any country.</div>`:'');
 }
@@ -2247,10 +2316,10 @@ function timelineForm(){
   $('#fTl').onchange = async e => { const f = e.target.files[0], out = $('#tlOut'); e.target.value=''; if(!f) return; out.innerHTML = `<div class="sub" style="margin-top:12px">Reading your Timeline…</div>`;
     const r = await tlRead(f); if(r.err||!r.trips.length){ out.innerHTML = `<div class="card" style="margin-top:12px">${esc(r.err||'No trips found inside any country.')}</div>`; return; }
     out.innerHTML = tlReviewHTML(r) + `<button class="btn" id="tlSave">Add selected trips</button>`; tlBind(out);
-    $('#tlSave').onclick = () => { const sel = tlPicked(out, r); let n=0;
-      sel.forEach((t,i)=>{ if(livesIn(t.c)){ t.places.filter(p=>!p.k).forEach(p=>tapPlace(t.c,p.n)); return; } S.trips.push({id:'p'+Date.now()+'g'+i,user:ME,country:t.c,start:t.start.toISOString().slice(0,10),weeks:+t.weeks.toFixed(1),places:t.places.filter(p=>!p.k).map(p=>p.n)});
+    $('#tlSave').onclick = () => { const sel = tlPicked(out, r); let n=0, home=0; if(!sel.length){ toast('Tick a trip first'); return; }
+      sel.forEach((t,i)=>{ if(t.home==='now'){ t.places.filter(p=>!p.k).forEach(p=>tapPlace(t.c,p.n)); home++; return; } S.trips.push(impRec(t,'p'+Date.now()+'g'+i,t.places.filter(p=>!p.k).map(p=>p.n)));
         t.places.filter(p=>p.k).forEach(p=>{ S.extra=S.extra||{}; const k=t.c+'|'+p.k, s=new Set(S.extra[k]||[]); s.add(p.n); S.extra[k]=[...s]; }); n++; });
-      save(); refresh(); toast(`${n} trip${n!==1?'s':''} added`); location.hash = '#/profile'; };
+      impDone(n, home); };
   };
 }
 
@@ -2486,7 +2555,7 @@ fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
     M.geometry={type:'MultiPolygon',coordinates:n}; W.geometry={type:'MultiPolygon',coordinates:polys(W.geometry).concat(sp)}; } }
   FEATURES.sort((a,b)=>(codeOf(a)==='SAH')-(codeOf(b)==='SAH'));
   // Detailed borders (Natural Earth 10m): loaded once, only when zoomed in, so fills follow the basemap coastline. Same territory/Morocco cuts as above.
-  DETAIL = () => { if(DETAIL.busy) return; DETAIL.busy=true; fetch('assets/countries10m.json?v=2').then(r=>r.json()).then(D=>{
+  DETAIL = () => { if(DETAIL.busy) return DETAIL.p; DETAIL.busy=true; return DETAIL.p = fetch('assets/countries10m.json?v=2').then(r=>r.json()).then(D=>{
     const Y=27.656, clip=(r,up)=>{ const o=[]; const inn=q=>up?q[1]>=Y:q[1]<=Y; for(let i=0;i<r.length;i++){ const a=r[i], b=r[(i+1)%r.length]; if(inn(a)) o.push(a); if(inn(a)!==inn(b)){ const t=(Y-a[1])/(b[1]-a[1]); o.push([a[0]+t*(b[0]-a[0]),Y]); } } if(o.length) o.push(o[0]); return o; };
     const inBox=(p,[,,,x0,x1,y0,y1])=>p[0].every(([x,y])=>x>=x0&&x<=x1&&y>=y0&&y<=y1);
     FEATURES.forEach(f=>{ const c=codeOf(f); let ps=D[c]; if(!ps||!ps.length) return; const sp=TSPLIT.filter(t=>t[0]===c); if(sp.length) ps=ps.filter(p=>!sp.some(t=>inBox(p,t)));
@@ -2494,6 +2563,7 @@ fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
       if(c==='SAH'&&D.MAR) ps=ps.concat(D.MAR.map(p=>[clip(p[0],false)]).filter(p=>p[0].length>3));
       f.geometry={type:'MultiPolygon', coordinates:ps}; });
     TERRF.forEach(t=>{ let ps=null; if(t._src) ps=D[t._src]; else { const sp=TSPLIT.find(x=>x[0]===t.properties.code&&x[1]===t.properties.tname); if(sp&&D[sp[0]]) ps=D[sp[0]].filter(p=>inBox(p,sp)); } if(ps&&ps.length) t.geometry={type:'MultiPolygon', coordinates:ps}; });
+    DETAIL.done=true;
     if(G&&G.getSource){ if(G.getSource('countries')) G.getSource('countries').setData(countryFC()); if(G.getSource('terr')) G.getSource('terr').setData({type:'FeatureCollection', features:TERRF}); }
   }).catch(()=>{ DETAIL.busy=false; }); };
   let moved=false; S.trips.forEach(t=>{ const n=normCode(t.country); if(n!==t.country){ t.country=n; moved=true; } }); if(moved) save();
