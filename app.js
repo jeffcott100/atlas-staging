@@ -174,6 +174,7 @@ const ICO = {
   chev:'<path d="M9 6l6 6-6 6"/>',
   pen:'<path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 013 3L8 18.5z"/><path d="M14 6.5l3 3"/>',
   gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9"/><circle cx="12" cy="12" r="6.6"/>',
+  trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   tree:'<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
   mtn:'<path d="M3 19l6-10 4 6 2-3 6 7z"/><path d="M7.5 11.5l1.5 1 1.5-1"/>',
@@ -835,6 +836,8 @@ function route(){
   if(h[0]==='recap') return showRecap(h[1]);
   if(h[0]==='torate') return showToRate();
   if(h[0]==='settings') return showSettings();
+  if(h[0]==='privacy') return showPrivacy();
+  if(h[0]==='deleteaccount') return showDeleteAccount();
   if(h[0]==='editprofile') return showEditProfile();
   if(h[0]==='lived') return showLived();
   if(h[0]==='profile') return showProfile(h[1]||ME);
@@ -2395,13 +2398,39 @@ function showSettings(){
    <h3 class="lbl">Account</h3><label for="setUser">Username</label><input id="setUser" value="${esc(un)}" autocomplete="username">
    <label for="setEmail">Email</label><input id="setEmail" type="email" value="${esc(em)}" autocomplete="email">
    <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password"><button type="button" class="linkbtn" id="setForgot" style="background:none;border:0;padding:4px 0;color:var(--jeff,inherit);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer">Forgot password?</button>
-   <button class="btn" id="setSave">Save changes</button><button class="btn ghost" id="setOut">Sign out</button>`,'full');
+   <button class="btn" id="setSave">Save changes</button><button class="btn ghost" id="setOut">Sign out</button>
+   ${window.ATLAS_REAL?`<h3 class="lbl">Feedback</h3><div id="fbBox"></div>`:''}
+   <h3 class="lbl">Privacy and data</h3><div class="mlist"><a class="mitem" href="#/privacy"><span class="mic">${ico('lock',18,2.2)}</span><span class="mtx2"><b>Privacy</b><small>What’s stored and who can see it</small></span>${ico('chev',16,2.4)}</a>${window.ATLAS_REAL?`<a class="mitem" href="#/deleteaccount"><span class="mic">${ico('trash',18,2.2)}</span><span class="mtx2"><b>Delete account</b><small>Remove your account and all your data</small></span>${ico('chev',16,2.4)}</a>`:''}</div>`,'full');
+  if(window.ATLAS_REAL) feedbackForm();
   $('#setSave').onclick=()=>{ localStorage.setItem('pp_user',$('#setUser').value.trim()); localStorage.setItem('pp_email',$('#setEmail').value.trim()); $('#setPw').value=''; toast('Account updated'); };
   $('#setForgot').onclick=()=>{ const e=$('#setEmail').value.trim(); window.ATLAS_RESET(e==='traveler@example.com'?'':e); };
   $('#setRate').onchange=e=>{ localStorage.setItem(RMK,e.target.value); toast(e.target.value==='daily'?'You will be asked once a day':'You will be asked after each place'); rateBadge(); };
   document.querySelectorAll('.ntog input').forEach(c=>c.onchange=()=>{ localStorage.setItem('pp_notif_'+c.dataset.n, c.checked?'1':'0'); toast(c.checked?'Notifications on':'Notifications off'); });
   $('#setOut').onclick=()=>toast('Sign out is not available in the prototype');
 }
+// Feedback: the database takes the message for the signed-in person only, with its own length and rate limits. A failed send keeps the text.
+function feedbackForm(){ const MAX=1000, b=$('#fbBox'); b.innerHTML=`<form class="fbf" novalidate><label for="fbMsg">What’s working, and what isn’t?</label><textarea id="fbMsg" rows="4" maxlength="${MAX}" placeholder="Tell us in a few words"></textarea>
+   <div class="fbrow"><span class="fberr" id="fbErr" role="alert"></span><span class="fbn" id="fbN">0/${MAX}</span></div><button class="btn" id="fbSend" type="submit" disabled>Send feedback</button></form>`;
+  const t=$('#fbMsg'), go=$('#fbSend'), er=$('#fbErr'); let busy=false;
+  t.oninput=()=>{ er.textContent=''; $('#fbN').textContent=t.value.length+'/'+MAX; go.disabled=busy||!t.value.trim(); };
+  b.querySelector('form').onsubmit=async e=>{ e.preventDefault(); const m=t.value.trim(); if(busy||!m) return; busy=true; go.disabled=true; go.textContent='Sending…'; er.textContent='';
+    const bad=await window.ATLAS_FEEDBACK(m); if(!b.isConnected) return; busy=false;
+    if(bad){ go.disabled=false; go.textContent='Send feedback'; er.textContent=bad; return; }
+    b.innerHTML=`<div class="card fbok" role="status" tabindex="-1"><b>Thanks, we got it!</b><div class="sub">It helps make Atlas better.</div><button type="button" class="linkbtn" id="fbMore">Send another</button></div>`; b.firstChild.focus({preventScroll:true}); $('#fbMore').onclick=()=>{ feedbackForm(); $('#fbMsg').focus(); }; }; }
+// Privacy: the same text as privacy.html, which also works signed out
+async function showPrivacy(){ openSheet('<div class="sub">Loading…</div>','full'); let d=null; try{ const r=await fetch('privacy.html',{cache:'no-cache'}); if(r.ok) d=new DOMParser().parseFromString(await r.text(),'text/html'); }catch(e){}
+  if(location.hash!=='#/privacy') return; const m=d&&d.getElementById('pv'); openSheet(m?'<style>'+d.getElementById('pvcss').textContent+'</style><div class="pv">'+m.innerHTML+'</div>':'<h2>Privacy</h2><div class="sub">Could not load this page. Check your connection, then try again.</div>','full'); }
+function showDeleteAccount(){ if(!window.ATLAS_REAL){ location.replace('#/settings'); return; }
+  openSheet(`<h2>Delete account</h2><p class="dela">This permanently deletes <b>${esc(window.ATLAS_EMAIL()||'your account')}</b> and everything saved in it. It can’t be undone.</p>
+   <div class="card delc"><b>What gets deleted</b><ul><li>Your sign in and profile</li><li>Your trips, places, wish list, and ratings</li><li>Your place in any group, and the map your group sees</li><li>Any feedback you’ve sent</li></ul></div>
+   <p class="dela">Your friends keep their own maps, and your group stays open for them.</p>
+   <form id="delF" novalidate><label for="delT">Type DELETE to confirm</label><input id="delT" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12"><div class="fberr" id="delE" role="alert"></div>
+   <button class="btn delb" id="delGo" type="submit" disabled>Delete my account</button><button class="btn ghost" id="delNo" type="button">Keep my account</button></form>`,'full');
+  const t=$('#delT'), go=$('#delGo'), no=$('#delNo'), er=$('#delE'), ok=()=>t.value.trim().toUpperCase()==='DELETE'; let busy=false;
+  t.oninput=()=>{ er.textContent=''; go.disabled=busy||!ok(); }; no.onclick=()=>goBack();
+  $('#delF').onsubmit=async e=>{ e.preventDefault(); if(busy||!ok()) return; busy=true; go.disabled=no.disabled=t.disabled=true; go.textContent='Deleting…';
+    const bad=await window.ATLAS_DELETE(); if(!bad) return; // done: the page is reloading, signed out
+    busy=false; go.disabled=no.disabled=t.disabled=false; go.textContent='Delete my account'; er.textContent=bad; }; }
 function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); }
 function closeMenu(){ $('#menu').classList.add('hidden'); $('#menuBg').classList.add('hidden'); }
 function drawMenu(){

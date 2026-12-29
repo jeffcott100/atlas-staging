@@ -1811,3 +1811,16 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 
 .fr2n .oout{width:84px;flex:none;text-align:center;margin:0}
 @media (max-width:899px){.onbcards .fr2n .oout{height:34px;padding:4px 8px}}
+
+/* Dec 29: feedback and delete account */
+.fbf textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;resize:vertical;background:#fff;border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.45}
+.fbf textarea:focus,#delT:focus{outline:none;border-color:var(--jeff)}
+.fbrow{display:flex;justify-content:space-between;gap:12px;margin-top:6px}
+.fbn{flex:none;margin-left:auto;font-size:12px;font-weight:700;color:var(--soft);font-variant-numeric:tabular-nums}
+.fberr{font-size:13px;line-height:1.4;font-weight:700;color:#b3261e;text-wrap:balance}
+.fbf .btn{margin-top:10px}.fbf .btn:disabled,#delF .btn:disabled{opacity:.45;cursor:not-allowed}
+.fbok{outline:none}.fbok .linkbtn{background:none;border:0;padding:8px 0 0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);text-decoration:underline;cursor:pointer}
+.dela{font-size:14.5px;line-height:1.5;margin:8px 0 14px;overflow-wrap:anywhere;text-wrap:pretty}
+.delc ul{margin:8px 0 0;padding-left:20px}.delc li{font-size:14px;line-height:1.45;margin-bottom:4px;text-wrap:pretty}
+#delF .fberr{min-height:18px;margin-top:8px}#delF .btn{margin-top:10px}
+#delF .delb{background:#b3261e;box-shadow:0 4px 12px rgba(179,38,30,.25)}
