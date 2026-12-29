@@ -1734,8 +1734,10 @@ body.onbmap #sheet.onbmapsheet{top:auto;bottom:var(--nav);height:316px;max-heigh
 .onbmapsheet #sheetBody,.onbdeck #sheetBody{flex:1;min-height:0;display:flex;flex-direction:column}
 .onbmapsheet .grab,.onbmapsheet .close,.onbdeck .close{display:none}
 .onbcard .obr{display:flex;gap:8px}.onbcard .obr select{flex:1}.onbdeck .obf{gap:10px}
-/* 12-28: onboarding map step shows only the map + panel: no gear, Friends pill, All/Me chips or legend on top of it. The bottom bar always stays, the panel sits above it */
-body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #baseToggle,body.onbmap #legend,body.onbmap #hint,body.onbmap #rateBadge,body.onbmap #pcard,body.onbmap #hflags,body.onbmap #siteKey{display:none!important}
+/* 12-29 Jeff: gear, Friends pill and All/Me chips stay put through every onboarding step on desktop (display only, a tap would leave the flow). Phones have no room above the short map, so they stay hidden there */
+@media (max-width:899px){ body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #legend{display:none!important} }
+body.onbing #mapGear,body.onbing #gmPill,body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #legend{pointer-events:none}
+body.onbmap #baseToggle,body.onbmap #hint,body.onbmap #rateBadge,body.onbmap #pcard,body.onbmap #hflags,body.onbmap #siteKey{display:none!important}
 .onbft .btn:disabled{opacity:.45;cursor:not-allowed}
 /* Dec 28: onboarding intro line + born step on the map */
 .onbborn .obf{margin-top:8px}
