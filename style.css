@@ -1785,7 +1785,7 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 
 /* Dec 29: visited cards = the lived cards + the trip panel's places section; only the card scrolls, never a list inside it */
 #ovBody .pchips{max-height:none;overflow:visible}#ovBody .fcard.fpl{margin:0}
-#ovBody .cres .cr{position:static;width:auto;height:auto;box-shadow:none} /* .fcard .cr is the crown badge: it stacked every city result in one corner */
+:is(#addBody,#ceBody,#ovBody) .cres .cr{position:static;width:auto;height:auto;box-shadow:none} /* .fcard .cr is the crown badge: it stacked every city result in one corner */
 /* one-row field: label left, short answer right */
 .fr2n{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
 .fr2n .adw{flex:0 0 130px;min-width:0}
