@@ -1824,3 +1824,14 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .delc ul{margin:8px 0 0;padding-left:20px}.delc li{font-size:14px;line-height:1.45;margin-bottom:4px;text-wrap:pretty}
 #delF .fberr{min-height:18px;margin-top:8px}#delF .btn{margin-top:10px}
 #delF .delb{background:#b3261e;box-shadow:0 4px 12px rgba(179,38,30,.25)}
+
+/* Dec 29: circle flags in every list, card, menu, and dropdown (map labels and the big page-top flag stay rectangles) */
+.cfl{display:inline-flex;flex:none;width:var(--fs,22px);height:var(--fs,22px);border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12);background:#fff;vertical-align:middle;line-height:0;align-self:center}
+.cfl.cfl .fimg.fimg{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:0!important;box-shadow:none!important;display:block!important;margin:0!important;border:0;transform:none}
+.sxfl .cfl{width:14px;height:14px}
+.bstf{width:18px!important;height:18px!important;border-radius:50%!important;object-fit:cover}
+/* Places I've lived: "I live here now" sits on the years + months row */
+.lvl .lvym .lvcur{margin:0 0 0 auto;white-space:nowrap}
+@media (max-width:560px){.lvl .lvym{gap:4px;font-size:12px}.lvl .lvym input[type=number]{flex:0 0 46px;width:46px;padding-left:4px;padding-right:4px;text-align:center}.lvl .lvym .lvcur{gap:5px;font-size:12px}.lvl .lvym .lvcur input{flex:0 0 18px;width:18px}}
+.lvl .lvym .lvcur input{flex:0 0 18px;width:18px}
+.fr2n label{text-wrap:balance}
