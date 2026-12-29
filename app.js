@@ -2386,7 +2386,7 @@ function showSettings(){
    <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password"><button type="button" class="linkbtn" id="setForgot" style="background:none;border:0;padding:4px 0;color:var(--jeff,inherit);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer">Forgot password?</button>
    <button class="btn" id="setSave">Save changes</button><button class="btn ghost" id="setOut">Sign out</button>`,'full');
   $('#setSave').onclick=()=>{ localStorage.setItem('pp_user',$('#setUser').value.trim()); localStorage.setItem('pp_email',$('#setEmail').value.trim()); $('#setPw').value=''; toast('Account updated'); };
-  $('#setForgot').onclick=()=>{ const e=$('#setEmail').value.trim(); toast(e?'Password reset link sent to '+e:'Add your email first, then tap Forgot password'); };
+  $('#setForgot').onclick=()=>{ const e=$('#setEmail').value.trim(); window.ATLAS_RESET(e==='traveler@example.com'?'':e); };
   $('#setRate').onchange=e=>{ localStorage.setItem(RMK,e.target.value); toast(e.target.value==='daily'?'You will be asked once a day':'You will be asked after each place'); rateBadge(); };
   document.querySelectorAll('.ntog input').forEach(c=>c.onchange=()=>{ localStorage.setItem('pp_notif_'+c.dataset.n, c.checked?'1':'0'); toast(c.checked?'Notifications on':'Notifications off'); });
   $('#setOut').onclick=()=>toast('Sign out is not available in the prototype');
