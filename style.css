@@ -1849,3 +1849,14 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
 #legend.tourhi{background:none;box-shadow:none!important;border-radius:0}
 .tourring{position:fixed;z-index:9001;pointer-events:none;border-radius:999px;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--jeff,#f0705f)}
 #tour.tappop{background:rgba(45,42,50,.28)}#tour.tappop .dnlist{max-height:34vh}
+
+/* Dec 29: step 5 import options (the importer's own box, small) and its review */
+.ovimp{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ovimp .scanbox{margin:0;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;box-sizing:border-box;padding:8px 10px;border-radius:14px;font-size:14px;line-height:1.25}
+.ovimp .scanbox.busy,.ovimp .scanbox.bad,.ovimp .scanbox:has(.impmsg){grid-column:1/-1;display:block;padding:10px 14px}
+.ovimp .scanbox.bad>div:first-child{display:none}.ovimp .scanbox .impmsg{margin-top:4px}
+.ovimp:has(.busy) .scanbox:not(.busy){display:none}
+.ovpriv{flex:none;margin-top:6px;font-size:12px;text-wrap:balance}.onbvis .tlhow{flex:none;margin:4px 2px 0;font-size:12.5px}
+.onbmapsheet:has(.onbres2:not(:empty)) :is(.ovimp,.ovpriv,.tlhow){display:none}
+.onbrev .ovrv{flex:1 1 auto;display:block;overflow-y:auto;min-height:0;padding-bottom:8px}.onbrev .ovrv h3{margin-top:6px}
+@media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbvis{max-height:78dvh;overflow-y:auto} body.onbmap #sheet.onbmapsheet.onbrev{max-height:82dvh} }
