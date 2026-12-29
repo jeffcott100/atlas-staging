@@ -37,11 +37,11 @@ function cropSt(src){ const m=String(src||'').match(/assets\/(.+)$/), c=m&&(wind
 function items(code,places,extras,out=[],seen=new Set()){
   const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+cof(code,n))) return; seen.add(code+'|'+cof(code,n)); out.push({c:code,n,grp,kind,art:artOf(code,n,grp),sym:H.sym?H.sym(grp,code,n):''}); };
   (places||[]).forEach(n=>{ const t=typeOf(code,n), w=whcIco(n);
-    if(H.isTerr&&H.isTerr(code,n)) add(n,'Territory','🏝️ Territory');
-    else if(t==='City') add(n,'City','🏙️ City');
-    else if(t==='UNESCO') add(n,w&&w[1]==='n'?'Nature':'UNESCO',w&&w[1]==='n'?'🌲 Nature · UNESCO':'🏛️ UNESCO');
-    else add(n,'Nature','🌲 Nature'); });
-  (extras||[]).forEach(([n,k])=>add(n,'Nature',k==='np'?'🌲 National park':whcIco(n)?'🌲 Nature · UNESCO':'🌲 Nature'));
+    if(H.isTerr&&H.isTerr(code,n)) add(n,'Territory','Territory');
+    else if(t==='City') add(n,'City','City');
+    else if(t==='UNESCO') add(n,w&&w[1]==='n'?'Nature':'UNESCO',w&&w[1]==='n'?'Nature · UNESCO':'UNESCO');
+    else add(n,'Nature','Nature'); });
+  (extras||[]).forEach(([n,k])=>add(n,'Nature',k==='np'?'National park':whcIco(n)?'Nature · UNESCO':'Nature'));
   return out; }
 function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,extras:o.extras}], P=[], seen=new Set(); G.forEach(g=>items(g.code,g.places,g.extras,P,seen)); if(!P.length) return;
   { const GO={City:1,UNESCO:2,Nature:3,Territory:4}; P.sort((a,b)=>(GO[a.grp]||9)-(GO[b.grp]||9)||String(ptxt(a.n)).localeCompare(String(ptxt(b.n)))); } // cards grouped city, UNESCO, park, territory; A to Z within
@@ -74,8 +74,8 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const close=()=>{ root.remove(); document.removeEventListener('keydown',key); if(o.onClose) setTimeout(o.onClose,50); };
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
-  function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=(H.terrFlag&&H.terrFlag(p.c,p.n))||flagSrc(p.c), cn=cname(p.c);
-    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><span class="artw"><img class="art" src="${E(p.art||p.sym)}" alt=""${cropSt(p.art)}></span></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
+  function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=flagSrc(p.c), cn=cname(p.c);
+    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${H.pill?H.pill(p.grp,p.kind):E(p.kind)}</span><span class="artw"><img class="art" src="${E(p.art||p.sym)}" alt=""${cropSt(p.art)}></span></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
     return c; }
   function render(){ deck.innerHTML=''; $('.prog').textContent=Math.min(i+1,N)+'/'+N; $('.bar i').style.width=(i/N*100)+'%';
     if(i>=N) return finish(); if(i+1<N){ const u=mk(i+1); u.classList.add('under'); deck.append(u); } const c=mk(i); deck.append(c); drag(c); }

@@ -163,6 +163,7 @@ const SYM = {
   'UNESCO':'<path d="M3 9l9-5 9 5H3zM5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
   'National park':'<path d="M12 2l5 7h-3l4 6h-4l3 4H7l3-4H6l4-6H7z" fill="currentColor"/><path d="M12 19v3" stroke="currentColor" stroke-width="2"/>',
   'Natural wonder':'<path d="M2 20l7-12 4 6 3-4 6 10z" fill="currentColor"/><path d="M7.5 10.5L9 8l1.6 2.4" fill="none" stroke="#fff" stroke-width="1.3"/>',
+  'Territory':'<path d="M3 20.5h18M11 20.5c0-5 .6-8.5 2.6-11.5M13.6 9C11.8 5.8 8.4 5.6 6 8M13.6 9c-.8-3.4 1.4-5.6 4.4-5.6M13.6 9c2.6-1 5.6.2 6.4 3.4M13.6 9c-2.6.2-4.4 2-4.6 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   'Other':'<circle cx="12" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 22s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" fill="none" stroke="currentColor" stroke-width="2"/>' };
 const ICO = {
   star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -2053,7 +2054,13 @@ function rateArt(code, n){ if(isTerrPlace(code,n)) return terrArt(n);
   const pb=(window.PLACE_BADGES||{})[n]; if(pb) return badgeSrc(pb); if(ci) return 'assets/citybadges/'+ci;
   if(code==='USA'&&isNatPark(code,n)) return badgeSrc(npIcon(n));
   return rateSym(t); }
-const rateH = () => ({typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, art:rateArt, sym:g=>g==='City'?rateSym('City'):g==='UNESCO'?rateSym('UNESCO'):g==='Nature'?rateSym('Parks & nature'):'', isTerr:isTerrPlace, terrFlag:terrFlagSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)});
+// Ratings only: a territory is pictured by its own flag. Everywhere else it keeps its illustration.
+// Regions with their own flag but no country code, then the ones that officially fly the parent's
+const RATEFLAG = {'Canary Islands':'ic','Ceuta':'es-ce','Melilla':'es-ml','Azores':'pt-20','Madeira':'pt-30','Sint Eustatius':'bq-se','Saba':'bq-sa','Akrotiri and Dhekelia':'gb','Clipperton Island':'fr','Jan Mayen':'no','Ashmore and Cartier Islands':'au','Coral Sea Islands':'au','Ross Dependency':'nz'};
+const ratePic = (code,n) => terrFlagSrc(code,n) || (isTerrPlace(code,n)&&RATEFLAG[n]?`assets/flags-circle/${RATEFLAG[n]}.svg`:'') || rateArt(code,n);
+// Card tag: same icon and color as the map legend
+const ratePill = (grp,label) => { const t=grp==='City'||grp==='UNESCO'?grp:'Parks & nature', T=grp==='Territory'?TERRT:TYPES[t]; return `<span class="tsym" style="background:${T.c}">${symSvg(grp==='Territory'?'Territory':t,12)}</span>${esc(label)}`; };
+const rateH = () => ({pill:ratePill, typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, art:ratePic, sym:g=>g==='City'?rateSym('City'):g==='UNESCO'?rateSym('UNESCO'):g==='Nature'?rateSym('Parks & nature'):'', isTerr:isTerrPlace, terrFlag:terrFlagSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)});
 // One deck with every place waiting to be rated, across all countries.
 function openRateQueue(){ clearTimeout(RATET); const due=rateDue(); if(!due.length) return rateBadge();
   const b=document.getElementById('rateBadge'); if(b) b.remove();
@@ -2078,9 +2085,9 @@ function showToRate(){ const R=window.AtlasRate, RH=rateH(), CC={}, cat=x=>CC[x.
   const f=l=>RTCAT==='all'?l:l.filter(x=>cat(x)===RTCAT), l=f(todoAll), d=f(doneAll);
   const byC=(arr,row,sk)=>[...new Set(arr.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>{ const op=!!RTCO[sk+c]; return `<button type="button" class="trh trhc${op?' open':''}" data-co="${sk+c}" aria-expanded="${op}">${flagImg(c,18)} <span>${esc(cname(c))}</span><em>${arr.filter(x=>x.c===c).length}</em><span class="bsecchev">›</span></button>${op?arr.filter(x=>x.c===c).sort((a,b)=>ptxt(a.n).localeCompare(ptxt(b.n))).map(row).join(''):''}`; }).join('');
   const sec=(k,t,n,inner)=>`<button type="button" class="bsec bsect rtsec${RTOPEN[k]?' open':''}" data-s="${k}" aria-expanded="${!!RTOPEN[k]}"><span>${t} <em>${n}</em></span><span class="bsecchev">›</span></button>${RTOPEN[k]?`<div class="rtbody">${inner}</div>`:''}`;
-  const todoRow=x=>`<button type="button" class="trrow" data-c="${x.c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`;
+  const todoRow=x=>`<button type="button" class="trrow" data-c="${x.c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(ratePic(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`;
   const V=['love','rec','neutral','no'], id=x=>x.c+'|'+x.n;
-  const doneRow=x=>{ const ed=RTEDIT===id(x); return `<div class="rtdone${ed?' ed':''}"><button type="button" class="trrow rtr" data-id="${esc(id(x))}" aria-expanded="${ed}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i class="rtv rtv-${x.v} rtpillv">${R.ICO[x.v]||''} ${R.LBL[x.v]||''}</i></button>${ed?`<div class="rtpick">${V.map(v=>`<button type="button" class="${v===x.v?'on':''}" data-id="${esc(id(x))}" data-v="${v}">${R.ICO[v]}<small>${R.LBL[v]}</small></button>`).join('')}</div>`:''}</div>`; };
+  const doneRow=x=>{ const ed=RTEDIT===id(x); return `<div class="rtdone${ed?' ed':''}"><button type="button" class="trrow rtr" data-id="${esc(id(x))}" aria-expanded="${ed}"><img src="${esc(ratePic(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i class="rtv rtv-${x.v} rtpillv">${R.ICO[x.v]||''} ${R.LBL[x.v]||''}</i></button>${ed?`<div class="rtpick">${V.map(v=>`<button type="button" class="${v===x.v?'on':''}" data-id="${esc(id(x))}" data-v="${v}">${R.ICO[v]}<small>${R.LBL[v]}</small></button>`).join('')}</div>`:''}</div>`; };
   const sc=body&&body.scrollTop;
   openSheet(`<h2>Rate</h2><div class="sub">${todoAll.length?`${pl(todoAll.length,'place')} to rate.`:'Nothing left to rate.'} Tap a past rating to change it.</div>
    <div class="seg rtcat">${cats.map(([k,t])=>`<button type="button" data-k="${k}" class="${RTCAT===k?'on':''}">${t}</button>`).join('')}</div>

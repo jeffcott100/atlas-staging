@@ -11,7 +11,7 @@ const RKEY='atlasRecovery', RESET=(()=>{ const q=new URLSearchParams(location.se
 const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co','sb_publishable_Wr83wupk9MrKXt2MuCIUPg_wg3GkTXy');
 window.ATLAS_SB=SB;
 const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !/^atlas\.(rl|rateAsked)$/.test(k);
-const APPS=['app.js?v=20261229061133','assets/social.js?v=20261229061133','assets/dropdown.js?v=20261229061133'];
+const APPS=['app.js?v=20261229062314','assets/social.js?v=20261229062314','assets/dropdown.js?v=20261229062314'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
 const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=localStorage.getItem(k); } return o; };
