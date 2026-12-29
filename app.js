@@ -806,7 +806,8 @@ window.MK={get INFO(){return INFO},firstVisit:uid=>firstVisit(uid),sgroups:(c)=>
 function route(){
   onbLabels(false); const olV=olStep()&&route.ol&&G?olView():null; if(route.ol&&!olStep()) olLeave(); if(route.ol===false&&olStep()&&G&&olWide()&&PROJ!=='globe') olLeave.v={c:G.getCenter(), z:G.getZoom()}; route.ol=olStep();
   const h = location.hash.replace(/^#\/?/,'').split('/');
-  const onbing=!localStorage.getItem('atlas.onb') && !S.trips.some(t=>t.user===ME && !t.bornSpan && !t.outL) && !localStorage.getItem('atlas.tourSeen');
+  const hasTrip=S.trips.some(t=>t.user===ME && !t.bornSpan && !t.outL), onbing=!localStorage.getItem('atlas.onb') && !hasTrip && !localStorage.getItem('atlas.tourSeen');
+  if(hasTrip && h[0]!=='start' && !localStorage.getItem('atlas.onb')) localStorage.setItem('atlas.onb','1'); // has a map already: deleting every country later must not restart onboarding
   document.body.classList.toggle('onbing', onbing && h[0]==='start');
   if(onbing && h[0]!=='start'){ location.replace('#/start'); return; }
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (['unesco','parks'].includes(h[0])?'home':(h[0]||'home')) )); // UNESCO / Parks are map layers: keep Map highlighted
@@ -2158,7 +2159,7 @@ let EDIT = null;
 function showAdd(pre){
   const html = `<h2>Add a trip</h2><div class="sub">Log it by hand, or let your photos or Google Timeline fill it in.</div>
    <div class="seg"><button data-m="manual" class="${addMode==='manual'?'on':''}">Manual</button><button data-m="scan" class="${addMode==='scan'?'on':''}">Scan photos</button><button data-m="tl" class="${addMode==='tl'?'on':''}">Google Timeline</button></div>
-   <button class="qstart" onclick="location.hash='#/start'">${ico('globe',18,2.4)}<span><b>Quick add countries</b><small>Pick every country you've been to in a minute</small></span><em>›</em></button>
+   ${addMode==='manual'?`<button class="qstart" onclick="location.hash='#/start'">${ico('globe',18,2.4)}<span><b>Quick add countries</b><small>Pick every country you've been to in a minute</small></span><em>›</em></button>`:''}
    <div id="addBody"></div>`;
   openSheet(html,'full');
   body.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ addMode=b.dataset.m; showAdd(pre); });
