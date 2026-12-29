@@ -1787,3 +1787,7 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .pkrx{font-style:normal;font-size:12px;color:#8a8090;background:#fbf6ee;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .cddx{display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:#fbf6ee;color:#8a8090;font-size:12px;padding:0;cursor:pointer;align-items:center;justify-content:center}
 .cdd.has>.cddx{display:flex}.cdd.has>.cddb{padding-right:42px}
+/* Birth row: wide Country, narrow Year, then the x at the far right (only once a country is picked) */
+.onbborn .obf{align-items:center}.onbborn .obf .cdd{flex:1 1 0}.onbborn .obf>.adw,.onbborn .obf>.bornsel{flex:0 0 100px;width:100px}
+.onbborn .obf .cdd.has>.cddb{padding-right:12px}
+.onbborn .obf>.cddx{position:static;transform:none;flex:0 0 34px;width:34px;height:34px}.onbborn .obf:has(.cdd.has)>.cddx{display:flex}

@@ -1105,21 +1105,26 @@ function togglePlace(root, code, el){ if(false) return; {
 }
 const mapFilter = { off:new Set(), visited:true, all:false };
 let CMAP_DRAW = null;
+// Add / edit form (Visited, Lived or Both): counters and map pins follow the ticks live, before Save. The draft is read from the form's chips and ends with the form.
+let FORMD = null;
+function formDraft(code){ if(!FORMD || FORMD.code!==code || !FORMD.el.isConnected) return null; const on=(q,a)=>new Set([...FORMD.el.querySelectorAll('.pcard.on'+q)].map(x=>x.dataset[a])); return {sel:on(':not(.xch)','p'), np:on('.xch[data-k="np"]','x'), nat:on('.xch[data-k="nat"]','x')}; }
+function formSync(root){ syncGroupCounts(root); if(FORMD && FORMD.el===root && CMAP_DRAW) CMAP_DRAW(); }
+function formMap(root, code){ FORMD={code, el:root}; syncGroupCounts(root); drawCountryMap(code, board(code)); loadCities(code).then(()=>{ if(FORMD && FORMD.el===root && FORMD.code===code && root.isConnected) formSync(root); }); }
 function drawCountryMap(code, b){
   if(!G) return; G.stopSpin && G.stopSpin();
   const p = placesOf(code);
   const draw = () => {
-    clearGlobeMarkers(); if(!location.hash.startsWith('#/country/'+code)) return;
-    const sel = myPlaces(code, VU()), al = Object.values(aliasOf(code)), npSel = VU()===ME ? extraOf(code,'np') : new Set(); // person filter: dots show the selected person's places
+    const F = formDraft(code); clearGlobeMarkers(); if(!F && !location.hash.startsWith('#/country/'+code)) return;
+    const sel = F ? F.sel : myPlaces(code, VU()), al = Object.values(aliasOf(code)), npSel = F ? F.np : VU()===ME ? extraOf(code,'np') : new Set(); // person filter: dots show the selected person's places
     const names = [...new Set([].concat(p.city, unescoList(code), p.nature.filter(x=>!al.includes(x)), [...sel].filter(x=>!al.includes(x))))];
     const nps = code==='USA' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], g:[r[2],r[3]], me:npSel.has(r[0])||sel.has(r[0])})) : [];
-    const natSel = VU()===ME ? extraOf(code,'nat') : new Set(), tick = n => npSel.has(n)||natSel.has(n); // ticked parks / natural sites count as visited dots too
+    const natSel = F ? F.nat : VU()===ME ? extraOf(code,'nat') : new Set(), tick = n => npSel.has(n)||natSel.has(n); // ticked parks / natural sites count as visited dots too
     const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)||tick(n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'Parks & nature'})));
     if(code!=='USA') [...npSel,...natSel].forEach(n=>{ if(!items.some(x=>x.n===n)) items.push({n, g:geoOf(code,n), t:typeOf(code,n)==='UNESCO'?'UNESCO':'Parks & nature', me:true}); });
-    if(mapFilter.all){ const seen=new Set(items.map(x=>x.n)), add=(n,t)=>{ if(seen.has(n)||al.includes(n)) return; seen.add(n); items.push({n, g:geoOf(code,n), t, me:hasPlace(code,sel,n)||npSel.has(n)}); }; // Show all: every addable city + national park, unfilled in its category style
+    if(mapFilter.all && !F){ const seen=new Set(items.map(x=>x.n)), add=(n,t)=>{ if(seen.has(n)||al.includes(n)) return; seen.add(n); items.push({n, g:geoOf(code,n), t, me:hasPlace(code,sel,n)||npSel.has(n)}); }; // Show all: every addable city + national park, unfilled in its category style
       topCities(code).forEach(c=>add(c[0],'City')); (((window.NAT_PARKS||{})[code]||{}).list||[]).forEach(n=>add(n,'Parks & nature')); }
     const tsel = (TERRLIST[code]||[]).filter(n=>hasPlace(code,sel,n)), tn=[];
-    tsel.forEach(n=>{ const fs=terrFeat(code,n); fs.forEach(f=>tn.push(f.properties.tname)); if(mapFilter.off.has('Terr')) return;
+    tsel.forEach(n=>{ const fs=terrFeat(code,n); fs.forEach(f=>tn.push(f.properties.tname)); if(!F && mapFilter.off.has('Terr')) return;
       let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n);
       if(!g) return; const el=document.createElement('div'); el.className='pmk v'; el.style.setProperty('--c',TERRT.c);
       const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(`<div class="rcard spop"><span class="sbadge" style="background:${TERRT.c}">🏝️</span><div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div>`);
@@ -1128,7 +1133,7 @@ function drawCountryMap(code, b){
     terrPaint([]); // territories added as places show as a dot only, never a shaded polygon
     items.filter(x=>!tsel.includes(x.n)).sort((a,c)=>a.me-c.me).forEach(({n,g,t,me})=>{
       if(!g) return; const T = TYPES[t]; if(!T) return;
-      if(mapFilter.off.has(t) || (!me && !mapFilter.all)) return;
+      if(F ? !me : mapFilter.off.has(t) || (!me && !mapFilter.all)) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
       const html=dotTip(code,n,t,T.c);
@@ -1143,7 +1148,7 @@ function drawCountryMap(code, b){
   CMAP_DRAW = draw; draw();
   const pad = innerWidth<600 ? {top:40, bottom:Math.round(innerHeight*.44), left:16, right:16} : innerWidth<900 ? {top:70, bottom:Math.round(innerHeight*.55), left:20, right:20} : {top:90, bottom:60, left:40, right:480};
   if(BYCODE[code]){ G.fitBounds(mainBounds(BYCODE[code].geometry), {padding:pad, duration:1200, maxZoom:innerWidth<600?9:7}); }
-  const chips = $('#fchips');
+  const chips = $('#fchips'); if(!chips) return; // add / edit form: no filter chips
   const sync = () => chips.querySelectorAll('.fchip').forEach(ch=>{ const t=ch.dataset.t; ch.classList.toggle('off', t==='visited' ? !mapFilter.visited : t==='all' ? !mapFilter.all : mapFilter.off.has(t)); });
   chips.querySelectorAll('.fchip').forEach(ch=>ch.onclick=()=>{ const t=ch.dataset.t; if(t==='visited') mapFilter.visited=!mapFilter.visited; else if(t==='all') mapFilter.all=!mapFilter.all; else mapFilter.off.has(t)?mapFilter.off.delete(t):mapFilter.off.add(t); sync(); draw(); });
   sync();
@@ -1694,6 +1699,7 @@ function showBorn(){ olMapOff(); const me=ALLU.find(x=>x.id===ME)||{}, ny=new Da
    <div class="obf">${cddHtml('',esc(bornKey(me)),'bnC')}<select class="bornsel" id="bnY" aria-label="Birth year"><option value="">Year</option>${Array.from({length:ny-1919},(_,i)=>ny-i).map(y=>`<option value="${y}"${y===+me.bornYear?' selected':''}>${y}</option>`).join('')}</select></div>
    ${onbFoot('Next')}`,'half pick onbmapsheet onbborn');
   const dd=$('#bnC'); cddBind(dd, c=>{ BNSET.clear(); if(c) BNSET.add(c); else { setBorn(ALLU.find(x=>x.id===ME),''); save(); } pickLayer(); }); // removed = gone from the profile too, even on Skip or reload
+  body.querySelector('.obf').append(dd.querySelector('.cddx')); // Country, Year, then the x at the far right
   const keep=()=>{ const m=ALLU.find(x=>x.id===ME); setBorn(m,dd.dataset.v); const y=+$('#bnY').value; if(y) m.bornYear=y; else delete m.bornYear; save(); };
   $('#onbBack').onclick=()=>{ keep(); location.hash='#/start/avatar'; };
   $('#onbSkip').onclick=()=>{ location.hash='#/start/lived'; };
@@ -1718,7 +1724,7 @@ function showLivedCard(i){ olInit(); const l=[...OLIV]; if(!l.length){ location.
   openSheet(`<div class="pkstep">Step 4 of 4 · Where you lived</div>
    <div class="onbprog"><span><b>${i+1} of ${l.length}</b></span><div class="pbar2"><i style="width:${(i+1)/l.length*100}%"></i></div></div>
    <div class="card onbcard" data-c="${esc(c)}"><div class="row">${pkDot(c)}<b class="onbcn">${esc(pkName(c))}</b></div>
-    <div class="fr2"><label>📅 <b>Year of first visit or stay</b></label><select class="bornsel oly" aria-label="Year of first visit or stay"><option value="">Pick a year</option>${Array.from({length:ny-1919},(_,k)=>ny-k).map(y=>`<option value="${y}"${y===+d.y?' selected':''}>${y}</option>`).join('')}</select></div>
+    <div class="fr2"><label>📅 <b>Year of first visit or stay</b></label><select class="bornsel oly" aria-label="Year of first visit or stay"><option value="">Year</option>${Array.from({length:ny-1919},(_,k)=>ny-k).map(y=>`<option value="${y}"${y===+d.y?' selected':''}>${y}</option>`).join('')}</select></div>
     <div class="fr2"><label>⏳ <b>Total time there</b></label><div class="sub">Include all time living and visiting.</div><div class="obr">${num(81,d.yrs,'oyrs','Years')}${num(12,d.mos,'omos','Months')}</div></div>
     <label class="onbsw onbcur"><input type="checkbox" class="ocur"${d.now?' checked':''}><span>🏠 <b>Still living here</b>${ch?`<small>replaces ${esc(pkName(ch))}</small>`:''}</span></label></div>
    ${onbFoot(i<l.length-1?'Next':'Finish')}`,'half pick onbmapsheet onbcards');
@@ -1876,15 +1882,15 @@ function countryEdit(code){
   const chip = (it,T) => { const [n,x]=it; return `<button type="button" class="pcard${x?' xch':''}${on(it)?' on':''}" ${x?`data-x="${esc(n)}" data-k="${x}"`:`data-p="${esc(n)}"`} style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span><span class="pnm">${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' '+(window.ATLAS_RI?ATLAS_RI('star',15):''):''}</span></button>`; };
   const grp = ([k,lbl]) => { const l=G[k], T=k==='Terr'?TERRT:TYPES[k==='Nature'?'Parks & nature':k]; if(!l.length && k!=='City') return '';
     return `<div class="onbg" data-k="${k}"><div class="onbgh"><h3 class="lbl">${lbl} <em class="cnt">${l.length}</em></h3>${l.length?'<button type="button" class="chip oall">Select all</button>':''}</div>${k==='City'?`<div class="pksearch onbcq">${ico('globe',16,2.2)}<input type="search" class="cq" placeholder="Search cities" autocomplete="off"></div><div class="cres"></div>`:k==='UNESCO'&&l.length>6?grpSearchHTML(k,code):''}<div class="pchips">${l.map(it=>chip(it,T)).join('')}</div></div>`; };
-  openSheet(`<h2>${mine.length?'Edit trips &amp; lived time':'Add a country'}</h2><div class="sub">Rough is fine. A country can have both.</div>
+  openSheet(`<h2>${mine.length?'Edit trips &amp; lived time':'Add a country'}</h2><div class="sub">Add how long you've lived in or visited each country. If you've done both, mark both. Approximate times are fine.</div>
    <div class="tledit-wrap" data-c="${code}"><div class="row tlehd">${flagImg(code,26)}<b>${esc(cname(code))}</b></div>
      ${tlHTML(T0)}</div>
    <div id="ceBody"><div class="fcard fpl"><label>Places visited</label><div id="fPlaces">${placeCards(code, sel)}</div></div></div>
    <button class="btn" id="ceSave">Save</button><button class="btn ghost" id="ceBack">‹ Back to ${esc(cname(code))}</button>`, 'full');
   teBind(body);
   // Places: the exact + Add trip component (placeCards + same bindings), not a restyled copy.
-  { const fp=$('#fPlaces'), tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); };
-    fp.querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch)); bindCitySearch(fp, code, (r,cc,el)=>tg(el)); bindTopSearch(fp); }
+  { const fp=$('#fPlaces'), tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); formSync(fp); };
+    fp.querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch)); bindCitySearch(fp, code, (r,cc,el)=>tg(el)); bindTopSearch(fp); formMap(fp, code); }
   $('#ceBack').onclick = () => location.hash = '#/country/'+code;
   $('#ceSave').onclick = () => {
     const P = teRead(body.querySelector('.tle')); if(P.err){ toast(P.err); return; }
@@ -2014,7 +2020,7 @@ function manualForm(pre, prefill){
     if(!c){ $('#fPlaces').innerHTML = '<div class="sub" style="width:100%">Choose a country to pick places.</div>'; return; }
     const p = placesOf(c);
     $('#fPlaces').innerHTML = placeCards(c, new Set(prefill&&prefill.places||[]));
-    const tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); };
+    const tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); formSync($('#fPlaces')); };
     $('#fPlaces').querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch));
     bindCitySearch($('#fPlaces'), c, (r,cc,el)=>tg(el)); bindTopSearch($('#fPlaces'));
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
@@ -2022,6 +2028,7 @@ function manualForm(pre, prefill){
   // Picking a country asks Visited / Lived / Both; a country already on your map opens with what you saved (edit existing).
   const tlDraw = () => { const c=normCode($('#fCountry').value||''); $('#fTL').innerHTML = c ? tlHTML(tlState(c)) : ''; teBind($('#fTL'));
     if(c) $('#fPlaces').querySelectorAll('.pcard:not(.xch)').forEach(ch=>{ if(hasPlace(c,myPlaces(c),ch.dataset.p)) ch.classList.add('on'); });
+    if(c) formMap($('#fPlaces'), c);
     $('#fSave').textContent = c && hasRec(ME,c) ? 'Save changes' : 'Save'; };
   $('#fCountry').onchange = () => { draw(); tlDraw(); }; draw(); tlDraw();
   $('#fSave').onclick = () => {
