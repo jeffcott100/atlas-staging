@@ -1662,11 +1662,11 @@ function bornLivedTrip(){ const me=ALLU.find(x=>x.id===ME), g=k=>{ const e=$('#'
   const now=new Date(), Y=ty==='now'||!ty?now.getFullYear():+ty, M=ty==='now'||!ty?now.getMonth()+1:tm, mo=Math.max(1,(Y-fy)*12+(M-fm)+1);
   if(S.trips.some(t=>t.user===ME&&t.country===me.born&&t.bornSpan)) return null;
   return {id:'p'+Date.now().toString(36)+'b', user:ME, country:me.born, start:fy+'-'+String(fm).padStart(2,'0')+'-01', year:fy, places:[], weeks:0, lived:mo, bornSpan:1}; }
-function pkSearch(q){ const box=$('#pkRes'); if(!box) return; q=q.trim().toLowerCase(); if(!q){ box.innerHTML=''; return; }
+function pkSearch(q){ const box=$('#pkRes'); if(!box) return; const sel=OLMAP?$('#pkSel'):null; if(sel) sel._pos=olPos(sel)||sel._pos; q=q.trim().toLowerCase(); if(!q){ box.innerHTML=''; olGlide(sel); return; }
   const nq=pkNorm(q), VT=OLMAP&&PICK===OVIS?ovTaken():null, OM=OLMAP?new Set():onMapKeys(), om=c=>!PICK.has(c)&&OM.has(c), all=pkChoices().filter(([c])=>!OLMAP || VT || PICK.has(c) || pkTerr(c) || !hasRec(ME,c)), first=all.filter(([c,n])=>n.toLowerCase().startsWith(q)||(nq&&pkTerr(c)&&pkNorm(n).startsWith(nq))),
     hit=first.concat(nq?all.filter(x=>pkTerr(x[0])&&!first.includes(x)&&(' '+pkNorm(x[1])+' '+pkNorm(x[2])).includes(' '+nq)):[]).slice(0,8);
   box.innerHTML = hit.length ? hit.map(([c,n])=>`<button class="pkres${PICK.has(c)?' on':om(c)||(VT&&VT.has(c))?' onmap':''}" data-c="${esc(c)}">${pkDot(c)}<span class="pkrn">${esc(n)}</span><em>${PICK.has(c)?'✓ Added':VT&&VT.has(c)?(VT.get(c)==='lived'?'Lived':'On your map'):om(c)?'On your map ›':'+ Add'}</em>${PICK.has(c)?`<i class="pkrx" title="Remove ${esc(n)}">✕</i>`:''}</button>`).join('') : '<div class="sub">No match</div>';
-  box.querySelectorAll('.pkres').forEach(b=>b.onclick=()=>{ if(om(b.dataset.c)) return openOnMap(b.dataset.c); if(VT&&VT.has(b.dataset.c)){ toast(ovWhy(b.dataset.c)); return; } pickToggle(b.dataset.c); const q=$('#pkQ'); q.value=''; box.innerHTML=''; q.focus(); }); }
+  box.querySelectorAll('.pkres').forEach(b=>b.onclick=()=>{ if(om(b.dataset.c)) return openOnMap(b.dataset.c); if(VT&&VT.has(b.dataset.c)){ toast(ovWhy(b.dataset.c)); return; } pickToggle(b.dataset.c); const q=$('#pkQ'); q.value=''; box.innerHTML=''; olGlide(sel); q.focus(); }); }
 const needBorn = () => false;
 function bornNag(){ const pb=$('#pkBorn'); toast('Pick your birth country first'); if(pb){ pb.classList.add('bad'); pb.focus(); } }
 // First-run onboarding: 1) pick your color (themes the rest of onboarding + app) 2) pick an avatar (built-in set, no upload) 3) countries 4) details. Saved to the profile.
@@ -1743,9 +1743,20 @@ function olCtr(c){ const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[])[0]:FEATURE
 function olPop(c){ const n=$('#oCnt'); if(n){ n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
   if(!G||!G.project) return; const ll=olCtr(c); if(!ll) return; const p=G.project(ll), r=$('#globe').getBoundingClientRect(); if(p.x<0||p.y<0||p.x>r.width||p.y>r.height) return;
   const d=document.createElement('div'); d.className='onbpop'; d.style.left=(r.left+p.x)+'px'; d.style.top=(r.top+p.y)+'px'; d.innerHTML=pkDot(c); document.body.appendChild(d); setTimeout(()=>d.remove(),900); }
-function olDraw(){ const el=$('#pkSel'); if(!el) return; const l=[...(PICK===OVIS?OVIS:OLIV)].sort((a,b)=>pkName(a).localeCompare(pkName(b))); // A to Z
-  el.innerHTML=l.length?l.map(c=>`<button type="button" class="onbchip" data-c="${esc(c)}" title="Remove ${esc(pkName(c))}">${pkDot(c)}<span>${esc(pkName(c))}</span><i>✕</i></button>`).join(''):'<div class="sub">Nothing yet. Tap the map or search.</div>';
-  el.querySelectorAll('.onbchip').forEach(b=>b.onclick=()=>pickToggle(b.dataset.c));
+// Dec 29 (Jeff): pills are always A to Z and never jump. Existing pills keep their node (the flag never reloads), a new one fades in at its spot and the ones after it glide over.
+// Spots are measured inside the pill box, mid-glide positions included, so rapid picks carry on from where each pill is on screen.
+function olPos(el){ if(!el||!el.getClientRects().length) return null; const b=el.getBoundingClientRect(), m=new Map(); el.querySelectorAll('.onbchip').forEach(c=>{ const r=c.getBoundingClientRect(); m.set(c.dataset.c,[r.left-b.left+el.scrollLeft, r.top-b.top+el.scrollTop]); }); return m; }
+function olGlide(el){ if(!el||!el._from||!el.getClientRects().length) return; const from=el._from; el._from=null; const still=matchMedia('(prefers-reduced-motion: reduce)').matches, cs=[...el.querySelectorAll('.onbchip')];
+  cs.forEach(c=>{ if(c._gl){ c._gl.cancel(); c._gl=null; } }); if(still||!el.animate) return; const to=olPos(el);
+  cs.forEach(c=>{ const a=from.get(c.dataset.c), b=to.get(c.dataset.c); if(!a){ c.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'}); return; }
+    const x=a[0]-b[0], y=a[1]-b[1]; if(Math.abs(x)>.5||Math.abs(y)>.5) c._gl=c.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:200,easing:'ease-out'}); }); }
+function olDraw(){ const el=$('#pkSel'); if(!el) return; const l=[...(PICK===OVIS?OVIS:OLIV)].sort((a,b)=>pkName(a).localeCompare(pkName(b))), has=new Set(l); // A to Z
+  el._from=el._from||olPos(el)||el._pos||new Map(); // the box is hidden while search results show: glide from where the pills were last seen
+  const old=new Map(); [...el.children].forEach(c=>{ if(c.dataset.c&&has.has(c.dataset.c)) old.set(c.dataset.c,c); else c.remove(); });
+  let at=el.firstElementChild; l.forEach(c=>{ const o=old.get(c); if(o){ if(o===at) at=at.nextElementSibling; else el.insertBefore(o,at); return; }
+    const b=document.createElement('button'); b.type='button'; b.className='onbchip'; b.dataset.c=c; b.title='Remove '+pkName(c); b.innerHTML=`${pkDot(c)}<span>${esc(pkName(c))}</span><i>✕</i>`; b.onclick=()=>pickToggle(c); el.insertBefore(b,at); });
+  if(!l.length) el.innerHTML='<div class="sub">Nothing yet. Tap the map or search.</div>';
+  olGlide(el);
   const n=$('#oCnt'); if(n) n.querySelector('b').textContent=l.length; const nx=$('#onbNext'); if(nx) nx.textContent=l.length?`Next (${l.length})`:'Next'; }
 let BNSET=null;
 function setBorn(u,k){ u.born=pkCode(k)||undefined; if(pkTerr(k)) u.bornTerr=pkTerr(k); else delete u.bornTerr; }
@@ -1773,22 +1784,26 @@ function showLivedMap(){ olInit(); if(!PICK||PICK!==OLIV) PICK=OLIV; olMapOn(); 
   $('#onbSkip').onclick=()=>{ OLIV.clear(); livedList().forEach(t=>OLIV.add(livedKey(t))); location.hash='#/start/visited'; }; // skipped: only what is already saved counts as lived
   $('#onbNext').onclick=()=>{ if(!OLIV.size) return olSave(); location.hash='#/start/lv/0'; };
   olDraw(); onbLabels(true); }
+// Dec 29 (Jeff): the lived and visited cards wear the add/edit country panel's own classes (tlHTML), so they always look like it.
+const obStep=(cls,v,min,max,lab,id)=>`<div class="frow ftimes tlstep"><button type="button" class="ftb" data-d="-1" aria-label="One fewer trip">−</button><span class="tlmid"><input type="number" class="tlvn ${cls}"${id?` id="${id}"`:''} min="${min}" max="${max}" step="1" value="${v}" inputmode="numeric" aria-label="${lab}"><span class="ftl">${+v===1?'trip':'trips'}</span></span><button type="button" class="ftb" data-d="1" aria-label="One more trip">+</button></div>`;
+function obBind(card, keep){ const n=card.querySelector('.tlvn'), lo=+n.min, hi=+n.max, lab=()=>{ n.parentElement.querySelector('.ftl').textContent=+n.value===1?'trip':'trips'; };
+  card.querySelectorAll('.ftb').forEach(b=>b.onclick=()=>{ n.value=Math.min(hi,Math.max(lo,Math.round(+n.value||0)+(+b.dataset.d))); lab(); keep(); });
+  card.addEventListener('input',()=>{ lab(); keep(); }); card.addEventListener('change',()=>{ lab(); keep(); }); }
 function showLivedCard(i){ olInit(); const l=[...OLIV]; if(!l.length){ location.replace('#/start/lived'); return; }
   PICK=OLIV; olMapOn(); pickLayer(); olGold(); // same map as the picking step: others grey, birth country + picks lit, chrome hidden (clicks locked by onbMapLock)
   i=Math.max(0,Math.min(l.length-1,+i||0)); const c=l[i], d=OLVD[c]=OLVD[c]||{y:'',yrs:'',mos:'',now:false}, ny=new Date().getFullYear(), ch=l.find(k=>k!==c&&OLVD[k]&&OLVD[k].now);
-  const num=(n,v,cls,u)=>`<select class="bornsel ${cls}" aria-label="${u}"><option value="">${u}</option>${Array.from({length:n},(_,k)=>`<option value="${k}"${v!==''&&+v===k?' selected':''}>${k} ${u==='Years'?(k===1?'year':'years'):(k===1?'month':'months')}</option>`).join('')}</select>`;
   openSheet(`<div class="pkstep">Step 4 of 5 · Where you lived</div>
    <div class="onbprog"><span><b>${i+1} of ${l.length}</b></span><div class="pbar2"><i style="width:${(i+1)/l.length*100}%"></i></div></div>
-   <div class="card onbcard" data-c="${esc(c)}"><div class="row">${pkDot(c)}<b class="onbcn">${esc(pkName(c))}</b></div>
-    <div class="fr2"><label>📅 <b>Year of first visit or stay</b></label><select class="bornsel oly" aria-label="Year of first visit or stay"><option value="">Year</option>${Array.from({length:ny-1919},(_,k)=>ny-k).map(y=>`<option value="${y}"${y===+d.y?' selected':''}>${y}</option>`).join('')}</select></div>
-    <div class="fr2"><label>⏳ <b>Total time there</b></label><div class="sub">Include all time living and visiting.</div><div class="obr">${num(81,d.yrs,'oyrs','Years')}${num(12,d.mos,'omos','Months')}</div></div>
-    <div class="fr2 fr2n"><label for="oOut">✈️ <b># of trips taken, excluding time lived there</b></label><input type="number" class="pkn oout" id="oOut" min="0" max="200" step="1" inputmode="numeric" placeholder="0" value="${d.out===undefined?'':d.out}"></div>
-    <label class="onbsw onbcur"><input type="checkbox" class="ocur"${d.now?' checked':''}><span>🏠 <b>Still living here</b>${ch?`<small>replaces ${esc(pkName(ch))}</small>`:''}</span></label></div>
+   <div class="onbcard tledit-wrap" data-c="${esc(c)}"><div class="row tlehd">${pkDot(c)}<b>${esc(pkName(c))}</b></div>
+    <div class="tle" data-m="l"><div class="fcard tlsec tllv"><div class="tlh">🏠 <b>Lived</b></div>
+     <label class="tll1">Year you moved there</label>${tlYr('oly',d.y,'Select a year')}
+     <label class="fcheck tlcurl"><input type="checkbox" class="ocur"${d.now?' checked':''}><span class="box">✓</span><span><b>Current home</b><small>You still live here${ch?` · replaces ${esc(pkName(ch))}`:''}</small></span></label>
+     <label class="tll1">Total time lived</label><div class="obnote">Include all time living and visiting.</div><div class="frow lvym"><input type="number" class="pkn oyrs" min="0" max="99" step="1" value="${d.yrs}" placeholder="0" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn omos" min="0" max="11" step="1" value="${d.mos}" placeholder="0" inputmode="numeric" aria-label="Months lived"><span>months</span></div>
+     <label class="tll1" for="oOut"># of trips taken, excluding time lived there</label>${obStep('oout',+d.out||0,0,200,'# of trips taken, excluding time lived there','oOut')}</div></div></div>
    ${onbFoot(i<l.length-1?'Next':'Finish')}`,'half pick onbmapsheet onbcards');
   const q=s=>body.querySelector('.onbcard '+s);
-  const yS=q('.oyrs'), mS=q('.omos'), mFix=()=>{ const lo=(+yS.value||0)>=1?0:2, v=mS.value; mS.innerHTML=`<option value="">Months</option>`+Array.from({length:12-lo},(_,k)=>k+lo).map(k=>`<option value="${k}">${k} ${k===1?'month':'months'}</option>`).join(''); mS.value=(v!==''&&+v>=lo)?v:''; }; mFix(); yS.onchange=mFix; // total time min 2 months: 0 yrs -> 2-11 mo, 1+ yrs -> 0-11
-  const keep=()=>{ d.y=q('.oly').value; d.yrs=q('.oyrs').value; d.mos=q('.omos').value; d.now=q('.ocur').checked; { const v=q('.oout').value; d.out=v===''?'':Math.max(0,Math.min(200,Math.round(+v)||0)); } if(d.now) l.forEach(k=>{ if(k!==c&&OLVD[k]) OLVD[k].now=false; }); olDraft(); };
-  body.querySelector('.onbcard').addEventListener('change',keep);
+  const keep=()=>{ d.y=q('.oly').value; const nb=(c,hi)=>{ const v=q(c).value; return v===''?'':Math.max(0,Math.min(hi,Math.round(+v)||0)); }; d.yrs=nb('.oyrs',99); d.mos=nb('.omos',11); d.now=q('.ocur').checked; d.out=nb('.oout',200); if(d.now) l.forEach(k=>{ if(k!==c&&OLVD[k]) OLVD[k].now=false; }); olDraft(); };
+  obBind(body.querySelector('.onbcard'),keep);
   const nxt=()=> i<l.length-1 ? (location.hash='#/start/lv/'+(i+1)) : olSave();
   $('#onbBack').onclick=()=>{ keep(); location.hash = i>0 ? '#/start/lv/'+(i-1) : '#/start/lived'; };
   $('#onbSkip').onclick=()=>nxt();
@@ -1811,15 +1826,16 @@ function showVisitedCard(i){ if(localStorage.getItem('atlas.onb')) return locati
   const P=pkTerr(c)?null:placesOf(c), pl=P?[...new Set([...(P.iconic||[]).slice(0,3),...P.city.slice(0,6),...P.site.slice(0,3),...P.nature.slice(0,1),...d.p])]:[];
   openSheet(`<div class="pkstep">Step 5 of 5 · Where you visited</div>
    <div class="onbprog"><span><b>${i+1} of ${l.length}</b></span><div class="pbar2"><i style="width:${(i+1)/l.length*100}%"></i></div></div>
-   <div class="card onbcard" data-c="${esc(c)}"><div class="row">${pkDot(c)}<b class="onbcn">${esc(pkName(c))}</b></div>
-    <div class="fr2"><label>📅 <b>Year of first trip</b></label><select class="bornsel oly" aria-label="Year of first trip"><option value="">Year</option>${Array.from({length:ny-1919},(_,k)=>ny-k).map(y=>`<option value="${y}"${y===+d.y?' selected':''}>${y}</option>`).join('')}</select></div>
-    <div class="fr2 fr2n"><label>✈️ <b>Number of trips</b></label><select class="bornsel oly ovn" aria-label="Number of trips">${Array.from({length:100},(_,k)=>k+1).map(n=>`<option value="${n}"${n===+d.n?' selected':''}>${n} ${n===1?'trip':'trips'}</option>`).join('')}</select></div>
-    <div class="fr2"><label>⏳ <b>Total time across all trips</b></label><div class="obr"><select class="bornsel ovt" aria-label="Total time across all trips">${Array.from({length:60},(_,k)=>k+1).map(n=>`<option value="${n}"${n===+d.t?' selected':''}>${n}</option>`).join('')}</select><select class="bornsel ovu" aria-label="Unit">${TLU.map(([k,t])=>`<option value="${k}"${k===d.u?' selected':''}>${t}</option>`).join('')}</select></div></div>
-    ${pl.length?`<div class="fr2"><label>📍 <b>Places you visited</b></label><div class="ovpl">${pl.map(n=>`<button type="button" class="ovp${d.p.includes(n)?' on':''}" data-n="${esc(n)}" aria-pressed="${d.p.includes(n)}">${esc(ptxt(n))}</button>`).join('')}</div></div>`:''}</div>
+   <div class="onbcard tledit-wrap" data-c="${esc(c)}"><div class="row tlehd">${pkDot(c)}<b>${esc(pkName(c))}</b></div>
+    <div class="tle" data-m="v"><div class="fcard tlsec tlv"><div class="tlh">✈️ <b>Trips</b></div>
+     <label class="tll1">Year of first trip</label>${tlYr('oly',d.y,'Select a year')}
+     <label class="tll1">Number of trips</label>${obStep('ovn',+d.n||1,1,200,'Number of trips')}
+     <label class="tll1">Total time across all trips</label><div class="frow"><input type="number" class="pkn ovt" min="1" step="1" value="${+d.t||1}" inputmode="numeric" aria-label="Total time across all trips"><select class="pku ovu" aria-label="Unit">${TLU.map(([k,t])=>`<option value="${k}"${k===d.u?' selected':''}>${t}</option>`).join('')}</select></div>
+     ${pl.length?`<label class="tll1">Places you visited</label><div class="ovpl">${pl.map(n=>`<button type="button" class="ovp${d.p.includes(n)?' on':''}" data-n="${esc(n)}" aria-pressed="${d.p.includes(n)}">${esc(ptxt(n))}</button>`).join('')}</div>`:''}</div></div></div>
    ${onbFoot(i<l.length-1?'Next':'Finish')}`,'half pick onbmapsheet onbcards');
   const q=s=>body.querySelector('.onbcard '+s);
-  const keep=()=>{ d.y=q('.oly').value; d.n=+q('.ovn').value||1; d.t=+q('.ovt').value||1; d.u=q('.ovu').value; d.p=[...body.querySelectorAll('.onbcard .ovp.on')].map(b=>b.dataset.n); olDraft(); };
-  body.querySelector('.onbcard').addEventListener('change',keep);
+  const keep=()=>{ d.y=q('.oly').value; d.n=Math.max(1,Math.min(200,Math.round(+q('.ovn').value||1))); d.t=Math.max(1,Math.round(+q('.ovt').value||1)); d.u=q('.ovu').value; d.p=[...body.querySelectorAll('.onbcard .ovp.on')].map(b=>b.dataset.n); olDraft(); };
+  obBind(body.querySelector('.onbcard'),keep);
   body.querySelectorAll('.onbcard .ovp').forEach(b=>b.onclick=()=>{ b.setAttribute('aria-pressed',b.classList.toggle('on')); keep(); });
   const nxt=()=> i<l.length-1 ? (location.hash='#/start/vc/'+(i+1)) : ovSave();
   $('#onbBack').onclick=()=>{ keep(); location.hash = i>0 ? '#/start/vc/'+(i-1) : '#/start/visited'; };
@@ -1883,28 +1899,51 @@ function pkSaveAll(){ const ds=[...body.querySelectorAll('#pkSel .pkd')], Ps=ds.
   S.trips.push(...residenceFix(ts)); save(); localStorage.setItem('atlas.onb','1'); endPick(); refresh(); location.hash='#/'; toast(`${pkCount(ds.map(d=>d.dataset.c))} added · open one to add places`); tourAfterOnb(); detNudgeQueue([...new Set(ts.filter(t=>!t.bornSpan).map(t=>t.country))]); }
 
 // ---------- first-run tour: after onboarding closes, a click-through of the main features, then a nudge to add past countries ----------
+// Dec 29 (Jeff): 8 steps, flags last, then "Tap a country to edit your trips". Where a new user is in it survives a refresh (this tab, this account only), same way as the onboarding draft.
 const TOUR=[['#nav [data-r="home"]','🗺️','Your map','Every country you visit fills in with your color. Tap a country to see the places you\'ve visited and your country score.'],
-  ['#hflags','🏳️','Your flags','Each new country you visit adds a flag to your collection, growing from the right.'],
   ['#nav [data-r="passport"]','🏅','Your Atlas','Collect badges for every city, UNESCO site, and natural site you visit, plus find ratings on each place to see what places your friends loved.'],
   ['#nav [data-r="add"] .plus','✈️','Add a trip','Tap a plus to log a trip to any new place or country.'],
   ['#nav [data-r="leaderboard"]','🏆','Ranks','See how you stack up against friends in your travel group.'],
-  ['#nav [data-r="profile"]','👤','You','Your profile, avatar, color and invites live here.']];
-function atlasTour(i){ if(localStorage.getItem('atlas.tourOff')) return; i=i||0; tourEnd(1);
+  ['#nav [data-r="profile"]','👤','You','Your profile, avatar, color and invites live here.'],
+  ['#layers','🧭','What the map shows','Switch your map between countries, UNESCO sites, and US national parks.'],
+  ['#legend','👥','You and your friends',()=>S.users.length>1?'Choose whose travels the map shows. Tap All for the whole group, or tap one person to see only theirs.':'Choose whose travels the map shows. It\'s only you for now, and friends appear here once they join your group.'],
+  ['#hflags','🏳️','Your flags','Each new country you visit adds a flag to your collection, growing from the right.']];
+const TRK='atlas.tourAt', tourGet=()=>{ try{ const d=JSON.parse(sessionStorage.getItem(TRK)); return d&&d.w===olWho()?d.at:null; }catch(e){ return null; } }; // step number, 'add' (past trips prompt), 'tap' (edit your trips popup), or nothing
+const tourSet=at=>{ try{ if(at===null) delete sessionStorage[TRK]; else sessionStorage[TRK]=JSON.stringify({w:olWho(),at}); }catch(e){} };
+const tourOnMap=()=>/^(#\/?(unesco|parks)?\/?)?$/.test(location.hash||''), tourHome=()=>!location.hash.replace(/^#\/?/,'');
+const tourDone=()=>!!(localStorage.getItem('atlas.tourSeen')||localStorage.getItem('atlas.tourOff'));
+function tourClear(){ document.querySelectorAll('#tour,.tourring').forEach(x=>x.remove()); document.querySelectorAll('.tourhi').forEach(x=>x.classList.remove('tourhi')); document.body.classList.remove('touring'); }
+function tourRect(el){ if(!el||!el.getClientRects().length) return null; let rs=[el.getBoundingClientRect()]; if(el.id==='legend') rs=[...el.querySelectorAll('.pchip')].map(x=>x.getBoundingClientRect()).filter(r=>r.right>0&&r.left<innerWidth);
+  if(!rs.length) return null; const l=Math.max(10,Math.min(...rs.map(r=>r.left))), t=Math.min(...rs.map(r=>r.top)), r=Math.min(innerWidth-10,Math.max(...rs.map(x=>x.right))), b=Math.max(...rs.map(x=>x.bottom)); return r-l<2||b-t<2?null:{l,t,r,b}; }
+function tourPlace(){ const d=$('#tour'), i=tourGet(); if(!d||!d.dataset.step||!TOUR[i]) return; const el=document.querySelector(TOUR[i][0]), q=tourRect(el), c=d.querySelector('.tourc'), ring=$('.tourring');
+  d.style.cssText=''; c.style.maxHeight=''; if(!q) return; if(ring) ring.style.cssText=`left:${q.l}px;top:${q.t}px;width:${q.r-q.l}px;height:${q.b-q.t}px`;
+  const g=20, k=c.getBoundingClientRect(); if(k.right<q.l-g||k.left>q.r+g||k.bottom<q.t-g||k.top>q.b+g) return; // the card never sits on what it points at
+  const up=q.t-g, dn=innerHeight-q.b-g; if(up>dn){ d.style.alignItems='flex-end'; d.style.paddingBottom=(innerHeight-up)+'px'; } else { d.style.alignItems='flex-start'; d.style.paddingTop=(q.b+g)+'px'; } c.style.maxHeight=Math.max(up,dn)-10+'px'; }
+addEventListener('resize',()=>tourPlace());
+function atlasTour(i){ i=i||0; tourClear(); tourSet(i); document.body.classList.add('touring');
   const [sel,em,h,t]=TOUR[i], el=document.querySelector(sel), last=i===TOUR.length-1;
-  if(el && el.getClientRects().length) el.classList.add('tourhi');
-  const d=document.createElement('div'); d.id='tour'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">${em}</div><div class="tourn">${i+1} of ${TOUR.length}</div><h3 id="tourH">${h}</h3><p>${t}</p><div class="tourdots">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button type="button" class="btn" id="tourNext">${last?'Done':'Next'}</button><div class="tourrow"><button type="button" class="tourlk" id="tourSkip">Skip</button><button type="button" class="tourlk" id="tourOff">Don't show again</button></div></div>`;
-  document.body.appendChild(d);
-  $('#tourNext').onclick=()=>last?tourGo():atlasTour(i+1); $('#tourSkip').onclick=tourGo; $('#tourOff').onclick=()=>{ localStorage.setItem('atlas.tourOff','1'); tourGo(); }; }
-function tourEnd(keep){ if(!keep) setTimeout(detNudge,400); const d=$('#tour'); if(d) d.remove(); document.querySelectorAll('.tourhi').forEach(x=>x.classList.remove('tourhi')); if(!keep) localStorage.setItem('atlas.tourSeen','1'); }
-function tourGo(){ tourEnd(); if(S.trips.some(t=>t.user===ME&&!t.bornSpan&&!t.outL)) return; /* visited countries were just added */ const d=document.createElement('div'); d.id='tour'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">🌍</div><h3 id="tourH">Add your past trips?</h3><p>Add the countries you've already been to. It takes a minute, and details are optional.</p><button type="button" class="btn" id="tourAdd">Add past countries</button><div class="tourrow"><button type="button" class="tourlk" id="tourLater">Maybe later</button></div></div>`;
-  document.body.appendChild(d); $('#tourAdd').onclick=()=>{ tourEnd(); location.hash='#/start'; }; $('#tourLater').onclick=()=>tourEnd(); }
+  if(el && el.getClientRects().length){ el.classList.add('tourhi'); if(el.id==='legend'){ el.scrollLeft=0; const r=document.createElement('div'); r.className='tourring'; document.body.appendChild(r); } }
+  const d=document.createElement('div'); d.id='tour'; d.dataset.step=i+1; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">${em}</div><div class="tourn">${i+1} of ${TOUR.length}</div><h3 id="tourH">${h}</h3><p>${typeof t==='function'?t():t}</p><div class="tourdots">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button type="button" class="btn" id="tourNext">${last?'Done':'Next'}</button><div class="tourrow"><button type="button" class="tourlk" id="tourSkip">Skip</button><button type="button" class="tourlk" id="tourOff">Don't show again</button></div></div>`;
+  document.body.appendChild(d); tourPlace(); [120,500].forEach(ms=>setTimeout(tourPlace,ms)); // again once the header and map have settled
+  $('#tourNext').onclick=()=>{ if(last) return tourGo(); tourBase(); atlasTour(i+1); }; $('#tourSkip').onclick=tourGo; $('#tourOff').onclick=()=>{ localStorage.setItem('atlas.tourOff','1'); tourGo(); }; }
+function tourBase(){ if(PLAYER) setPlayer(null,true); if(!tourHome()) location.hash='#/'; } // a map layer or a friend's map tried out during the tour: back to your own world map
+function tourGo(){ tourClear(); localStorage.setItem('atlas.tourSeen','1'); tourBase(); tourSet(S.trips.some(t=>t.user===ME&&!t.bornSpan&&!t.outL)?'tap':'add'); setTimeout(tourSync,300); }
+function tourAdd(){ const d=document.createElement('div'); d.id='tour'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">🌍</div><h3 id="tourH">Add your past trips?</h3><p>Add the countries you've already been to. It takes a minute, and details are optional.</p><button type="button" class="btn" id="tourAdd">Add past countries</button><div class="tourrow"><button type="button" class="tourlk" id="tourLater">Maybe later</button></div></div>`;
+  document.body.appendChild(d); $('#tourAdd').onclick=()=>{ tourClear(); tourSet('tap'); location.hash='#/start'; }; $('#tourLater').onclick=()=>{ tourClear(); tourSet('tap'); tourSync(); }; }
+// Once per new user, right after the tour: every country and territory on their map, A to Z. Any way out of it (Later, a pick, another screen) is for good.
+function tourTap(){ const ks=[...onMapKeys()].sort((a,b)=>pkName(a).localeCompare(pkName(b))); sessionStorage.removeItem(DNK); if(!ks.length) return tourSet(null);
+  const d=document.createElement('div'); d.id='tour'; d.className='detnudge tappop'; d.innerHTML=`<div class="tourc" role="dialog" aria-labelledby="dnH"><div class="toure">🧳</div><h3 id="dnH">Tap a country to edit your trips</h3><p>Tap any country on your map, or pick one below, to add or change your dates, time spent, and the places you visited.</p><div class="dnlist">${ks.map(k=>`<a href="#/country/${pkCode(k)}${pkTerr(k)?'/t/'+encodeURIComponent(pkTerr(k)):''}" class="dnc">${pkDot(k)}<span>${esc(pkName(k))}</span>›</a>`).join('')}</div><button type="button" class="btn ghost" id="dnLater">Later</button></div>`;
+  document.body.appendChild(d); $('#dnLater').onclick=()=>{ tourClear(); tourSet(null); }; }
+function tourSync(){ const at=tourGet(); if(at===null||$('#tour')) return; if(typeof at==='number'){ if(tourOnMap()&&TOUR[at]) atlasTour(at); return; } if(!tourHome()) return; at==='add'?tourAdd():tourTap(); }
+addEventListener('hashchange',()=>{ const at=tourGet(); if(at===null) return; const d=$('#tour'); if(d&&(at==='tap'||at==='add')&&!tourHome()){ tourClear(); if(at==='tap') tourSet(null); } else if(d&&typeof at==='number'&&!tourOnMap()) tourClear(); // groups etc. opened mid-tour: the step comes back with the map
+  setTimeout(tourSync,500); });
 window.atlasTour=atlasTour;
-// Dec 26: after the country sweep, a pop-up on the world map asks for trip details and places in each new country.
+// Dec 26: after a later country sweep, a pop-up on the world map asks for trip details and places in each new country.
 const DNK='atlas.detNudge', detNudgeQueue=cs=>{ cs=[...new Set(cs)].filter(c=>counted(c)); if(!cs.length) return; sessionStorage.setItem(DNK, JSON.stringify(cs)); if(localStorage.getItem('atlas.tourSeen')||localStorage.getItem('atlas.tourOff')) setTimeout(detNudge,900); };
-function detNudge(){ let cs=[]; try{ cs=JSON.parse(sessionStorage.getItem(DNK))||[]; }catch(e){} if(!cs.length||$('#tour')||location.hash.replace(/^#\/?/,'')) return; sessionStorage.removeItem(DNK);
+function detNudge(){ if(tourGet()!==null) return; let cs=[]; try{ cs=JSON.parse(sessionStorage.getItem(DNK))||[]; }catch(e){} if(!cs.length||$('#tour')||location.hash.replace(/^#\/?/,'')) return; sessionStorage.removeItem(DNK);
   const d=document.createElement('div'); d.id='tour'; d.className='detnudge'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="dnH"><div class="toure">🧳</div><h3 id="dnH">Add your trip details</h3><p>Tap a country to add how long you stayed, when you went, and the cities and sites you visited.</p><div class="dnlist">${cs.map(c=>`<a href="#/country/${c}" class="dnc">${flagImg(c,20)}<span>${esc(cname(c))}</span>›</a>`).join('')}</div><button type="button" class="btn ghost" id="dnLater">Later</button></div>`;
   document.body.appendChild(d); const x=()=>d.remove(); d.querySelectorAll('.dnc').forEach(a=>a.addEventListener('click',x)); $('#dnLater').onclick=x; d.onclick=e=>{ if(e.target===d) x(); }; }
-const tourAfterOnb=()=>{ if(!localStorage.getItem('atlas.tourSeen')) setTimeout(()=>{ if(!location.hash.replace(/^#\/?/,'')) atlasTour(0); },700); };
+const tourAfterOnb=()=>{ if(!tourDone()){ tourSet(0); setTimeout(tourSync,700); } };
 const yrOpts = sel => `<option value="">Year you first went</option>${Array.from({length:new Date().getFullYear()-1939},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}"${y===+sel?' selected':''}>${y}</option>`).join('')}`;
 const yrV = v => { const y=Math.round(+v||0); return y>=1900&&y<=new Date().getFullYear()?String(y):''; }; // typed year box: anything outside 1900..this year is ignored
 const yrStart = (yr, d) => !yr ? d : String(d).slice(0,4)===String(yr) ? d : yr+'-01-01';
@@ -2577,7 +2616,7 @@ fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
   WISH = [...new Set(WISH.map(normCode))];
   refresh(); initGlobe(); allCountries().forEach(c=>loadCities(c));
   setTimeout(()=>$('#loading').classList.add('hidden'), 600);
-  addEventListener('hashchange', ()=>{ route(); dockLb(); }); if(!S.trips.some(t=>t.user===ME) && !localStorage.getItem('atlas.onb') && !location.hash.replace(/^#\/?/,'')) location.replace('#/start'); route();
+  addEventListener('hashchange', ()=>{ route(); dockLb(); }); if(!S.trips.some(t=>t.user===ME) && !localStorage.getItem('atlas.onb') && !location.hash.replace(/^#\/?/,'')) location.replace('#/start'); route(); setTimeout(tourSync,900); // refreshed mid-tour
 }).catch(e=>{ window.__bootErr=String(e&&e.stack||e); $('#loading').innerHTML = '<div>Could not load map data. Check your connection.</div>'; });
 window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
 })();

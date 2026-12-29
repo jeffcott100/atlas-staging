@@ -1703,7 +1703,7 @@ body.onbmap #sheet.onbmapsheet{top:auto;bottom:var(--nav);height:316px;max-heigh
 .onbres2:not(:empty){max-height:132px;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 4px 14px rgba(60,50,40,.12);padding:2px 4px;margin-top:6px}
 .onbmapsheet:has(.onbres2:not(:empty)) .onbsel{display:none}
 .onbsel{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;overflow:auto;margin:8px 0 4px}
-.onbchip{display:flex;align-items:center;gap:5px;border:none;background:#fff;border-radius:999px;padding:4px 9px 4px 4px;font:800 12.5px Nunito,sans-serif;box-shadow:0 2px 6px rgba(80,60,30,.1);animation:onbin .25s ease}
+.onbchip{display:flex;align-items:center;gap:5px;border:none;background:#fff;border-radius:999px;padding:4px 9px 4px 4px;font:800 12.5px Nunito,sans-serif;box-shadow:0 2px 6px rgba(80,60,30,.1)}
 .onbchip img{width:18px;height:18px;border-radius:50%}.onbchip i{font-style:normal;color:var(--soft);font-size:10px}
 @keyframes onbin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 .onbpop{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-50%);animation:onbfly .9s ease forwards}
@@ -1722,7 +1722,6 @@ body.onbmap #sheet.onbmapsheet{top:auto;bottom:var(--nav);height:316px;max-heigh
 .fr2 select{border:2px solid var(--line);border-radius:12px;padding:9px 10px;font:800 14px Nunito,sans-serif;background:#fff;width:100%}
 .onbf2{display:flex;align-items:center;gap:6px;font:700 13px Nunito,sans-serif;color:var(--soft)}.onbf2 .pkn{width:70px}.onbf2 select{width:auto;flex:1}
 .onbstp{display:flex;align-items:center;gap:8px}.onbstp button{width:38px;height:38px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:900;font-size:18px}.onbstp b{min-width:24px;text-align:center;font-size:18px}.onbstp em{font-style:normal;color:var(--soft);font-weight:700}
-.onbcur small{display:block;font-weight:600;color:var(--soft);font-size:11.5px}
 .onbnote{font-size:12px}
 @media (min-width:900px){
  /* 12-28 Jeff: lived picker lives in the usual right-hand panel; map stays full and tappable on the left */
@@ -1767,10 +1766,6 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
  .onbmapsheet .onbchip{max-width:calc(50% - 3px);min-width:0}.onbmapsheet .onbchip img,.onbmapsheet .onbchip i{flex:none}
  .onbmapsheet .onbchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .onbcards .onbprog{margin:2px 0 6px}
- .onbcards .onbcard{gap:5px;padding:8px 12px;margin:0}
- .onbcards .onbcard .fr2{gap:3px}.onbcards .onbcard .adbtn{min-height:34px;padding-top:4px;padding-bottom:4px}
- .onbcards .onbcard .fr2:has(.oly){flex-direction:row;align-items:center;gap:8px}.onbcards .onbcard .fr2:has(.oly) .adw{flex:1;min-width:0}
- .onbcards .onbcur small{display:inline;margin-left:6px}
 }
 /* Dec 28 (Jeff): onboarding country flags are true circles; picked countries carry an x that removes them */
 .onbchip .pfc{flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px}
@@ -1800,10 +1795,6 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
  .onbcards .ovpl::-webkit-scrollbar{display:none}
  .onbcards .onbcard .ovp{flex:none;max-width:none;white-space:nowrap;min-height:32px;padding:4px 10px}
 }
-/* Dec 29: trips outside of living there, one row on the lived card */
-
-.fr2n .oout{width:84px;flex:none;text-align:center;margin:0}
-@media (max-width:899px){.onbcards .fr2n .oout{height:34px;padding:4px 8px}}
 
 /* Dec 29: feedback and delete account */
 .fbf textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;resize:vertical;background:#fff;border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.45}
@@ -1838,3 +1829,21 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .pfset{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--ink);text-decoration:none;font:800 13px Nunito,sans-serif;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff}
 .acmsg{font:700 13px/1.4 Nunito,sans-serif;text-wrap:pretty;overflow-wrap:anywhere}.acmsg:not(:empty){margin:12px 0 0}.acmsg.good{color:#23733a}.acmsg.bad{color:#b3261e}.acmsg.bad div:first-child:not(:last-child){color:#23733a}
 #menu .mfg{margin-top:10px}
+
+/* Dec 29: onboarding lived and visited cards = the add/edit country panel (.tledit-wrap .tle), only the outer spacing is theirs */
+.onbcards .onbcard{gap:0;margin:0;padding:0 2px 2px}
+.onbcards .onbcard .tlehd{margin:0 2px 4px}
+.onbcards .onbcard .tle{margin-top:0}.onbcards .onbcard .fcard.tlsec{margin:6px 0 4px}
+.onbcard .obnote{font:600 12px/1.35 Nunito,sans-serif;color:var(--soft);margin:-2px 0 6px}
+@media (min-width:900px){ .onbmapsheet .onbsel{scrollbar-gutter:stable} } /* a scrollbar showing up never rewraps the pills */
+
+/* Dec 29: 8-step tour. The map's own controls keep working behind it, everything else waits. */
+#tour .tourc{overflow-y:auto}#tour p,.onbcard .tll1{text-wrap:balance}
+#tour[data-step],#tour.tappop{pointer-events:none}#tour[data-step] .tourc,#tour.tappop .tourc{pointer-events:auto}
+#tour[data-step] .tourdots i.on{width:18px}
+body.touring #nav,body.touring #nav *,body.touring #top,body.touring #top *,body.touring #globe,body.touring #globe *{pointer-events:none!important}
+body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
+#layers.tourhi{border-radius:999px}
+#legend.tourhi{background:none;box-shadow:none!important;border-radius:0}
+.tourring{position:fixed;z-index:9001;pointer-events:none;border-radius:999px;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--jeff,#f0705f)}
+#tour.tappop{background:rgba(45,42,50,.28)}#tour.tappop .dnlist{max-height:34vh}
