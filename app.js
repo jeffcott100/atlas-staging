@@ -882,6 +882,11 @@ function heroInfo(code){
   return `<div class="info"><div class="fwrow">${flagRect(code,48)}</div><div class="nrow"><h2>${esc(cname(code))}</h2>${L?b.length?(()=>{ const o=b.map(x=>user(x.uid)).filter(Boolean); return `<span class="lead cont shav">${o.slice(0,5).map(u=>`<span class="lav" data-tip="${esc(dn(u))}" style="background:${avBg(u)}">${avOf(u)?`<img src="${avSrc(avOf(u))}" alt="">`:esc(u.name[0])}</span>`).join('')}${o.length>5?`<span class="lav lmore">+${o.length-5}</span>`:''}</span>`; })():'':''}</div>${NOCOUNT.has(code)?`<div class="terrtag">${code==='ATA'?'Continent':'Disputed territory'}</div>`:''}
     <div class="prow">${mine&&mine.bornOnly?`<span class="lead lived">${ico('pin',13,2.2)} Born here</span>`:''}${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}${(()=>{ if(!mine) return ''; const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), pc=Math.ceil(100*(1+sc.filter(n=>n>mine.score).length)/sc.length); return pc<=25?`<span class="lead toppill">${ico('crown',13,2.4)} Top ${pc}% of Atlas users</span>`:''; })()}${L?`<span class="lgrp"><span class="lead most"><span class="lav" data-tip="${esc(dn(L))}" style="background:${avBg(L)}">${avOf(L)?`<img src="${avSrc(avOf(L))}" alt="">`:esc(L.name[0])}</span>${ico('crown',13,2.4)} ${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span></span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}</div></div>`;
 }
+// Stats row: units sit beside the numbers. Lived there with no trips: just the score and the total. No trip time known: that tile is left out.
+function statRow(m, scoreLbl){ const tile=(ic,v,l)=>`<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`, du=w=>{ const d=tlDur(w); return d.v+(d.l?` <i class="tu">${d.l}</i>`:''); };
+  const n=m?m.trips:0, w=m?m.weeks:0, lw=m?m.livedMo*30.44/7:0, T=[tile('star', m?f1(m.score)+'%':'–', scoreLbl)];
+  if(n||!lw) T.push(tile('plane', n, n===1?'Trip':'Trips')); if(n ? w>0 : !lw) T.push(tile('cal', du(w), 'Trip time')); T.push(tile('globe', du(w+lw), 'Total time spent'));
+  return `<div class="tiles tstat n${T.length}">${T.join('')}</div>`; }
 function showCountry(code){
   const nc = normCode(code); if(nc!==code && BYCODE[nc]){ location.replace('#/country/'+nc); return; }
   if(code==='SAH') return showTerr(code, cname(code), true);
@@ -892,7 +897,7 @@ function showCountry(code){
   let html = `<div class="chero">${banner(code)}${false?'':`<button class="wishstar${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="${WISH.includes(code)?'On wishlist':'Add to wishlist'}" aria-pressed="${WISH.includes(code)}">${ico('star',18,2.4)}</button>`}${heroInfo(code)}</div>`;
   { const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), my=mine?mine.score:0, pc=Math.ceil(100*(1+sc.filter(n=>n>my).length)/sc.length);
     }
-  html += `<div class="tiles t5">${tile('star', mine?f1(mine.score)+'%':'–',ME===ME?'Your score':esc(dn(V))+"'s score")}${(n=>tile('plane', n, n===1?'Trip':'Trips'))(mine?mine.trips:0)}${(d=>tile('cal', d.v, 'Trip time'+(d.l?' · '+d.l:'')))(tlDur(mine?mine.weeks:0))}${(d=>tile('pin', d.v, 'Lived time'+(d.l?' · '+d.l:'')))(tlDur(mine?mine.livedMo*30.44/7:0))}${(d=>tile('globe', d.v, 'Total'+(d.l?' · '+d.l:'')))(tlDur(mine?mine.weeks+mine.livedMo*30.44/7:0))}</div>`;
+  html += statRow(mine, ME===ME?'Your score':esc(dn(V))+"'s score");
   if(SPECIAL[code] && code!=="DNK") html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
   html += aboutHTML(code);
   if(counted(code)) html += `<h3 class="lbl">Where you've been</h3>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
