@@ -1700,8 +1700,8 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .onbsw input{width:18px;height:18px;accent-color:var(--jeff)}
 /* 12-28 map-first flow */
 .onbdots i{width:18px}
-body.onbmap #globe{display:block!important;top:26px;left:10px;right:10px;bottom:calc(318px + env(safe-area-inset-bottom));border-radius:20px}
-body.onbmap #sheet.onbmapsheet{top:auto;bottom:0;height:calc(310px + env(safe-area-inset-bottom));max-height:none;padding:10px 14px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;border-radius:22px 22px 0 0}
+body.onbmap #globe{display:block!important;top:26px;left:10px;right:10px;bottom:calc(var(--nav) + 324px)!important;border-radius:20px}
+body.onbmap #sheet.onbmapsheet{top:auto;bottom:var(--nav);height:316px;max-height:none;padding:10px 14px 14px;display:flex;flex-direction:column;overflow:hidden;border-radius:22px 22px 0 0}
 .onbmapsheet h2{font-size:20px}.onbmapsheet .sub{font-size:12.5px}.onbmapsheet .onbdots,.onbmapsheet .pkstep{margin-bottom:2px}
 .onbmh{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
 .onbcnt{flex:none;min-width:58px;text-align:center;background:#fff;border-radius:14px;padding:4px 8px;box-shadow:0 3px 10px rgba(80,60,30,.1)}
@@ -1735,16 +1735,16 @@ body.onbmap #sheet.onbmapsheet{top:auto;bottom:0;height:calc(310px + env(safe-ar
 .onbnote{font-size:12px}
 @media (min-width:900px){
  /* 12-28 Jeff: lived picker lives in the usual right-hand panel; map stays full and tappable on the left */
- body.onbmap #globe{top:0;left:0;right:0;bottom:0;border-radius:0}
- body.onbmap #sheet.onbmapsheet{top:90px;bottom:16px;left:auto;right:16px;width:460px;height:auto;padding:20px 24px 16px;border-radius:24px}
+ body.onbmap #globe{top:0;left:0;right:0;bottom:0!important;border-radius:0}
+ body.onbmap #sheet.onbmapsheet{top:90px;bottom:calc(var(--nav) + 16px);left:auto;right:16px;width:460px;height:auto;padding:20px 24px 16px;border-radius:24px}
  .onbres2:not(:empty){max-height:300px}
  #sheet.onbdeck{max-width:520px;margin:0 auto}
 }
 .onbmapsheet #sheetBody,.onbdeck #sheetBody{flex:1;min-height:0;display:flex;flex-direction:column}
 .onbmapsheet .grab,.onbmapsheet .close,.onbdeck .close{display:none}
 .onbcard .obr{display:flex;gap:8px}.onbcard .obr select{flex:1}.onbdeck .obf{gap:10px}
-/* 12-28: onboarding map step shows only the map + panel: no gear, Friends pill, All/Me chips, legend or bottom nav on top of it */
-body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #baseToggle,body.onbmap #legend,body.onbmap #nav,body.onbmap #hint,body.onbmap #rateBadge,body.onbmap #pcard,body.onbmap #hflags,body.onbmap #siteKey{display:none!important}
+/* 12-28: onboarding map step shows only the map + panel: no gear, Friends pill, All/Me chips or legend on top of it. The bottom bar always stays, the panel sits above it */
+body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #baseToggle,body.onbmap #legend,body.onbmap #hint,body.onbmap #rateBadge,body.onbmap #pcard,body.onbmap #hflags,body.onbmap #siteKey{display:none!important}
 .onbft .btn:disabled{opacity:.45;cursor:not-allowed}
 /* Dec 28: onboarding intro line + born step on the map */
 .onbborn .obf{margin-top:8px}
@@ -1769,7 +1769,7 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 @media (max-width:899px){
  body.onbmap #sheet.onbmapsheet .sheethead{display:none} /* empty strip on these steps; it pushed the lived footer off the bottom */
  /* lived step: panel grows to fit two full rows of picked chips above the footer; two chips always fit per row, more picks scroll */
- body.onbmap #sheet.onbmapsheet:has(.onbsel){height:auto;min-height:calc(364px + env(safe-area-inset-bottom))}
+ body.onbmap #sheet.onbmapsheet:has(.onbsel){height:auto;min-height:370px}
  .onbmapsheet .onbsel{flex:none;height:60px}
  .onbmapsheet .onbchip{max-width:calc(50% - 3px);min-width:0}.onbmapsheet .onbchip img,.onbmapsheet .onbchip i{flex:none}
  .onbmapsheet .onbchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1802,7 +1802,7 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .fr2n .adw{flex:0 0 130px;min-width:0}
 @media (max-width:899px){
  /* cards grow to show every field; on a short phone the card scrolls and the footer stays put */
- body.onbmap #sheet.onbmapsheet.onbcards{height:auto;min-height:calc(310px + env(safe-area-inset-bottom));max-height:66dvh}
+ body.onbmap #sheet.onbmapsheet.onbcards{height:auto;min-height:316px;max-height:66dvh}
  .onbcards .ovpl{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}
  .onbcards .ovpl::-webkit-scrollbar{display:none}
  .onbcards .onbcard .ovp{flex:none;max-width:none;white-space:nowrap;min-height:32px;padding:4px 10px}

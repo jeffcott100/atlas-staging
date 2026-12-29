@@ -802,6 +802,7 @@ function route(){
   document.body.classList.toggle('onbing', onbing && h[0]==='start');
   if(onbing && h[0]!=='start'){ location.replace('#/start'); return; }
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (['unesco','parks'].includes(h[0])?'home':(h[0]||'home')) )); // UNESCO / Parks are map layers: keep Map highlighted
+  if(h[0]!=='start' || /^(color|avatar)$/.test(h[1]||'')) olMapOff(); // any step or screen without the onboarding map drops its layout, incl. Back to avatar
   closeMenu();
   if(window.MKROUTE && (navState(h), document.body.classList.remove('sheetroot','lbsheet'), window.MKROUTE(h))) return; // social routes (#/place, #/friend…) need a history depth too, or Back jumps to the world map
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
