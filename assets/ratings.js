@@ -45,15 +45,16 @@ function items(code,places,extras,out=[],seen=new Set()){
   return out; }
 function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,extras:o.extras}], P=[], seen=new Set(); G.forEach(g=>items(g.code,g.places,g.extras,P,seen)); if(!P.length) return;
   { const GO={City:1,UNESCO:2,Nature:3,Territory:4}; P.sort((a,b)=>(GO[a.grp]||9)-(GO[b.grp]||9)||String(ptxt(a.n)).localeCompare(String(ptxt(b.n)))); } // cards grouped city, UNESCO, park, territory; A to Z within
-  const CS=[...new Set(P.map(p=>p.c))], code=CS[0], MC=CS.length>1;
-  const PM=o.mode==='place', N=P.length, cn=MC?CS.length+' countries':cname(code), fl=MC?'':flagSrc(code), d=new Date(String(o.start||'').length>=7?String(o.start).slice(0,10)+'T12:00':Date.now()), dt=isNaN(d)?new Date():d;
+  const CS=[...new Set(P.map(p=>p.c))], code=CS[0];
+  const PM=o.mode==='place', N=P.length, d=new Date(String(o.start||'').length>=7?String(o.start).slice(0,10)+'T12:00':Date.now()), dt=isNaN(d)?new Date():d;
   const mon=dt.toLocaleDateString('en-US',{month:'long',year:'numeric'}), short=dt.toLocaleDateString('en-US',{month:'short',year:'numeric'});
   const R0=load(), R=P.map(p=>getR(p.c,p.n)||'neutral'); let i=0;
   const me=H.me, mc=H.countries||0, mp=H.nplaces||0;
   let ak=localStorage.getItem('atlas.avatar'); if(ak&&window.avFix) ak=window.avFix(ak);
-  const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tfl" src="${fl}" alt="">`:''}<div><b>${E(cn)} · ${N} place${N===1?'':'s'}</b></div></div>`;
+  const pl=(n,one,many)=>n+' '+(n===1?one:many), rows=CS.map(c=>[c,cname(c),P.filter(p=>p.c===c).length]).sort((a,b)=>String(a[1]).localeCompare(String(b[1]))); // one row per country in this batch, A to Z
+  const head=cls=>`<div class="trips ${cls}${rows.length>1?' many':''}" role="list"${rows.length>1?' tabindex="0" aria-label="Places to rate by country"':''}>${rows.map(([c,nm,n])=>{ const f=flagSrc(c); return `<div class="trip" role="listitem">${f?`<img class="tfl" src="${f}" alt="">`:''}<div><b>${E(nm)} · ${pl(n,'place','places')}</b></div></div>`; }).join('')}</div>`;
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
-  root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&!(+ak.slice(1)>=24&&+ak.slice(1)<=29))?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${mp} places · ${mc} countries</small></div></div>${head('')}</div>
+  root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&!(+ak.slice(1)>=24&&+ak.slice(1)<=29))?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${pl(mp,'place','places')} · ${pl(mc,'country','countries')}</small></div></div>${head('')}</div>
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
     <div class="bar"><i></i></div><div class="glg" aria-label="Gestures"><span class="gt">👆👆 <b>Double tap</b> Love</span><span class="gl">👈 <b>Left</b> Not for me</span><span class="gr">👉 <b>Right</b> Liked</span><span class="gd">👇 <b>Down</b> Okay</span></div>
     <div class="deck"></div>

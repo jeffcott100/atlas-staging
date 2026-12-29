@@ -5,9 +5,12 @@
 #rateDeck .prof{width:340px;background:#fff;border-radius:24px;padding:18px;box-shadow:0 4px 18px rgba(80,60,30,.08);flex:none}
 #rateDeck .prof .me{display:flex;gap:12px;align-items:center}#rateDeck .prof .av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;overflow:hidden;color:#fff;font:800 20px Nunito}#rateDeck .prof .av img{width:100%;height:100%;object-fit:cover}
 #rateDeck .prof h2{font:600 22px Fredoka;margin:0;letter-spacing:0}#rateDeck .prof small{font:700 13px Nunito;color:var(--soft)}
-#rateDeck .trip{margin-top:14px;border:2px solid var(--line);border-radius:18px;padding:12px 14px;font:700 13px Nunito;color:var(--soft);display:flex;align-items:center;gap:12px}
+#rateDeck .trips{display:flex;flex-direction:column;gap:8px;margin-top:14px}#rateDeck .trip{flex:none;border:2px solid var(--line);border-radius:18px;padding:12px 14px;font:700 13px Nunito;color:var(--soft);display:flex;align-items:center;gap:12px}
 #rateDeck .trip .tfl{width:36px;height:36px;border-radius:50%;flex:none}#rateDeck .trip b{font:600 17px Fredoka;color:var(--ink);display:block}
-#rateDeck .ptrip{display:none;margin:0 0 14px;border:2px solid var(--line);background:#fff;text-align:left}
+#rateDeck .ptrip{display:none;margin:0 0 14px;text-align:left;max-width:100%}#rateDeck .ptrip .trip{background:#fff}
+/* many countries: the profile card and the phone list scroll on their own */
+#rateDeck .prof{display:flex;flex-direction:column;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px)}#rateDeck .prof .me{flex:none}#rateDeck .prof .trips{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#rateDeck .ptrip.many{width:100%;max-width:340px;max-height:min(212px,34vh);overflow-y:auto;overscroll-behavior:contain}
 #rateDeck .screen{width:420px;max-width:100%;display:flex;flex-direction:column;align-items:center;height:100%;position:relative}
 #rateDeck .top{width:100%;display:flex;align-items:center;justify-content:space-between;font:800 14px Nunito}
 #rateDeck .top .x{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(80,60,30,.08);cursor:pointer;border:none}
