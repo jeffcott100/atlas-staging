@@ -1792,3 +1792,18 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .onbborn .obf{align-items:center}.onbborn .obf .cdd{flex:1 1 0}.onbborn .obf>.adw,.onbborn .obf>.bornsel{flex:0 0 100px;width:100px}
 .onbborn .obf .cdd.has>.cddb{padding-right:12px}
 .onbborn .obf>.cddx{position:static;transform:none;flex:0 0 34px;width:34px;height:34px}.onbborn .obf:has(.cdd.has)>.cddx{display:flex}
+
+/* Dec 29: visited cards = the lived cards, with place chips */
+.ovpl{display:flex;flex-wrap:wrap;gap:6px}
+.ovp{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font:800 12.5px Nunito,sans-serif;color:inherit;cursor:pointer;max-width:100%}
+.ovp.on{background:var(--jeff);border-color:var(--jeff);color:#fff}
+/* one-row field: label left, short answer right */
+.fr2n{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+.fr2n .adw{flex:0 0 130px;min-width:0}
+@media (max-width:899px){
+ /* cards grow to show every field; on a short phone the card scrolls and the footer stays put */
+ body.onbmap #sheet.onbmapsheet.onbcards{height:auto;min-height:calc(310px + env(safe-area-inset-bottom));max-height:66dvh}
+ .onbcards .ovpl{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}
+ .onbcards .ovpl::-webkit-scrollbar{display:none}
+ .onbcards .onbcard .ovp{flex:none;max-width:none;white-space:nowrap;min-height:32px;padding:4px 10px}
+}
