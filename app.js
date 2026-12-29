@@ -784,7 +784,7 @@ function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); e
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
 window.MK={get INFO(){return INFO},firstVisit:uid=>firstVisit(uid),sgroups:(c)=>siteGroupItems(c,new Set()),ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
 function route(){
-  onbLabels(false); const olV=olStep()&&route.ol&&G?olView():null; route.ol=olStep();
+  onbLabels(false); const olV=olStep()&&route.ol&&G?olView():null; if(route.ol&&!olStep()) olLeave(); if(route.ol===false&&olStep()&&G&&olWide()&&PROJ!=='globe') olLeave.v={c:G.getCenter(), z:G.getZoom()}; route.ol=olStep();
   const h = location.hash.replace(/^#\/?/,'').split('/');
   const onbing=!localStorage.getItem('atlas.onb') && !S.trips.some(t=>t.user===ME && !t.bornSpan) && !localStorage.getItem('atlas.tourSeen');
   document.body.classList.toggle('onbing', onbing && h[0]==='start');
@@ -1686,13 +1686,18 @@ function olGold(){ if(!G||!G.getLayer||!G.getLayer('pickfill')) return; applyBas
 function olMapOn(){ OLMAP=true; document.body.classList.add('onbmap','picking'); if(G&&G.once&&!(G.getLayer&&G.getLayer('terrbase'))) G.once('idle',()=>{ if(OLMAP){ pickLayer(); olGold(); } }); }
 // Dec 28 (Jeff): the map never zooms or jumps between onboarding steps. The world view of the born step is set once, on the first step opened, and every
 // step change resizes the map in the same frame with each country staying at the same spot on screen (the color/avatar map card is smaller than the born map).
-function olStep(){ return /^#\/?start\/(color|avatar|born|lived|lv)(\/|$)/.test(location.hash||''); }
+function olStep(){ const h=location.hash||''; return /^#\/?start\/(color|avatar|born|lived|lv)(\/|$)/.test(h) || (olWide() && /^#\/?start\/?$/.test(h)); } // desktop: the add countries step uses the same camera too
+function olWide(){ return innerWidth>=900; }
 function olView(){ const r=G.getContainer().getBoundingClientRect(); return {c:G.getCenter(), z:G.getZoom(), x:r.left+r.width/2, y:r.top+r.height/2}; }
-function olFit(){ const cl=document.body.classList, had=cl.contains('onbmap'); cl.add('onbmap'); const r=G.getContainer().getBoundingClientRect(); if(!had) cl.remove('onbmap'); // the born step's map box
-  const my=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360))/(2*Math.PI), a=my(-48), b=my(72), z=Math.log2(Math.min((r.width-16)/(340/360),(r.height-16)/(b-a))/512);
+function olFit(full){ const cl=document.body.classList, had=cl.contains('onbmap'); cl.add('onbmap'); const r=G.getContainer().getBoundingClientRect(); if(!had) cl.remove('onbmap'); // the born step's map box
+  const my=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360))/(2*Math.PI), a=my(-48), b=my(72);
+  // Dec 29 (Jeff): desktop fits the whole world left of the 460px panel (180° sits just before it), so Australia and New Zealand are never behind it.
+  if(olWide() && !full){ const R=innerWidth-16-460-10, ws=Math.max(R-r.left-8, r.height+1), m=Math.min((a+b)/2, (ws-r.height)/2/ws-1e-4); return {c:[0,Math.atan(Math.sinh(Math.max(0,m)*2*Math.PI))*180/Math.PI], z:Math.log2(ws/512), x:R-ws/2, y:r.top+r.height/2}; }
+  const z=Math.log2(Math.min((r.width-16)/(340/360),(r.height-16)/(b-a))/512);
   return {c:[5,Math.atan(Math.sinh((a+b)*Math.PI))*180/Math.PI], z:Math.max(G.getMinZoom(),z), x:r.left+r.width/2, y:r.top+r.height/2}; }
 function olPlace(v){ if(!G||!G.resize) return; G.resize(); if(PROJ==='globe'){ if(!v) G.fitBounds([[-165,-48],[175,72]],{padding:8,animate:false}); return; }
-  v=v||olFit(); const r=G.getContainer().getBoundingClientRect(); G.easeTo({center:v.c, zoom:v.z, offset:[v.x-r.left-r.width/2, v.y-r.top-r.height/2], animate:false}); }
+  v=v||olFit(); if(olWide()&&v.z<G.getMinZoom()) G.setMinZoom(v.z); const r=G.getContainer().getBoundingClientRect(); G.easeTo({center:v.c, zoom:v.z, offset:[v.x-r.left-r.width/2, v.y-r.top-r.height/2], animate:false}); }
+function olLeave(){ if(!G||!olWide()||PROJ==='globe') return; G.setMinZoom(0.8); const v=olLeave.v||olFit(true); olLeave.v=null; G.jumpTo({center:v.c, zoom:v.z}); } // back to the view from before add countries, or the full width world after onboarding
 function olMapOff(){ if(!OLMAP) return; OLMAP=false; document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')){ G.setPaintProperty('pickfill','fill-color',user(ME).color); G.setPaintProperty('pickfill','fill-opacity',.85); G.setPaintProperty('pickline','line-color','#fff'); G.setPaintProperty('pickline','line-width',1.2); applyBase(); } endPick(); }
 function olCtr(c){ const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[])[0]:FEATURES.find(x=>codeOf(x)===c); if(!f) return null; let a=[180,90,-180,-90]; const walk=p=>typeof p[0]==='number'?(a=[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])]):p.forEach(walk);
   const g=f.geometry; if(g.type==='MultiPolygon'){ let best=null,bs=-1; g.coordinates.forEach(pl=>{ if(pl[0].length>bs){bs=pl[0].length;best=pl;} }); walk(best); } else walk(g.coordinates); return [(a[0]+a[2])/2,(a[1]+a[3])/2]; }
