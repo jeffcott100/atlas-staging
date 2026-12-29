@@ -1807,3 +1807,7 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
  .onbcards .ovpl::-webkit-scrollbar{display:none}
  .onbcards .onbcard .ovp{flex:none;max-width:none;white-space:nowrap;min-height:32px;padding:4px 10px}
 }
+/* Dec 29: trips outside of living there, one row on the lived card */
+
+.fr2n .oout{width:84px;flex:none;text-align:center;margin:0}
+@media (max-width:899px){.onbcards .fr2n .oout{height:34px;padding:4px 8px}}

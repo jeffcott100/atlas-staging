@@ -789,7 +789,7 @@ window.MK={get INFO(){return INFO},firstVisit:uid=>firstVisit(uid),sgroups:(c)=>
 function route(){
   onbLabels(false); const olV=olStep()&&route.ol&&G?olView():null; if(route.ol&&!olStep()) olLeave(); if(route.ol===false&&olStep()&&G&&olWide()&&PROJ!=='globe') olLeave.v={c:G.getCenter(), z:G.getZoom()}; route.ol=olStep();
   const h = location.hash.replace(/^#\/?/,'').split('/');
-  const onbing=!localStorage.getItem('atlas.onb') && !S.trips.some(t=>t.user===ME && !t.bornSpan) && !localStorage.getItem('atlas.tourSeen');
+  const onbing=!localStorage.getItem('atlas.onb') && !S.trips.some(t=>t.user===ME && !t.bornSpan && !t.outL) && !localStorage.getItem('atlas.tourSeen');
   document.body.classList.toggle('onbing', onbing && h[0]==='start');
   if(onbing && h[0]!=='start'){ location.replace('#/start'); return; }
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (['unesco','parks'].includes(h[0])?'home':(h[0]||'home')) )); // UNESCO / Parks are map layers: keep Map highlighted
@@ -1682,6 +1682,7 @@ function cddBind(dd,onPick){ const db=dd.querySelector('.cddb'), dp=dd.querySele
   document.addEventListener('click',e=>{ if(!dd.contains(e.target)) dp.classList.add('hidden'); }); }
 // Dec 28 (Jeff approved mockup): 3 Born (country + optional year) · 4 Lived map (pick all at once) · 4b one card per country · one compact Back/Skip/Next row on every step.
 const onbFoot=(next,o={})=>`<div class="onbft">${o.noBack?'':'<button type="button" class="btn ghost obk" id="onbBack">‹ Back</button>'}${o.noSkip?'':'<button type="button" class="btn ghost osk" id="onbSkip">Skip for now</button>'}<button type="button" class="btn onx" id="onbNext">${next}</button></div>`;
+const olTrips=k=>S.trips.filter(t=>t.user===ME&&!(+t.lived>0)&&livedKey(t)===k), olTripN=l=>l.reduce((a,t)=>a+(+t.n||1),0); // trips logged besides living there
 const OLIV=new Set(), OLVD={}; let OLMAP=false, OLINIT=false;
 const OLC='#f0b43c';
 // Dec 29 (Jeff): order is born > lived > lived cards > visited > visited cards > done. The visited step never came up before because the last lived card ended onboarding.
@@ -1693,7 +1694,7 @@ const olDraftGet=()=>{ try{ const d=JSON.parse(sessionStorage.getItem(ODK)); ret
 function ovTaken(){ const o=new Map(), b=bornKey(ALLU.find(x=>x.id===ME)); if(b) o.set(b,'born'); livedList().map(livedKey).concat([...OLIV]).forEach(k=>o.set(k,'lived')); return o; } // not pickable as visited
 const ovWhy=k=>ovTaken().get(k)==='lived' ? `You lived in ${pkName(k)}, so it's already covered` : `${pkName(k)} is already on your map`;
 const ovList=()=>{ const t=ovTaken(); [...OVIS].forEach(k=>{ if(t.has(k)) OVIS.delete(k); }); return [...OVIS]; };
-function olInit(){ if(OLINIT) return; OLINIT=true; const D=olDraftGet(); if(D&&D.l&&!localStorage.getItem('atlas.onb')){ (D.l||[]).forEach(k=>OLIV.add(k)); Object.assign(OLVD,D.ld||{}); (D.v||[]).forEach(k=>OVIS.add(k)); Object.assign(OVVD,D.vd||{}); return; } livedList().forEach(t=>{ const c=livedKey(t); if(!c||OLIV.has(c)) return; OLIV.add(c); OLVD[c]={id:t.id, y:t.year||'', yrs:Math.floor((t.lived||0)/12), mos:(t.lived||0)%12, now:!!t.current}; }); }
+function olInit(){ if(OLINIT) return; OLINIT=true; const D=olDraftGet(); if(D&&D.l&&!localStorage.getItem('atlas.onb')){ (D.l||[]).forEach(k=>OLIV.add(k)); Object.assign(OLVD,D.ld||{}); (D.v||[]).forEach(k=>OVIS.add(k)); Object.assign(OVVD,D.vd||{}); return; } livedList().forEach(t=>{ const c=livedKey(t); if(!c||OLIV.has(c)) return; OLIV.add(c); OLVD[c]={id:t.id, y:t.year||'', yrs:Math.floor((t.lived||0)/12), mos:(t.lived||0)%12, now:!!t.current, out:olTripN(olTrips(c))||''}; }); }
 function olGold(){ if(!G||!G.getLayer||!G.getLayer('pickfill')) return; applyBase(); const h=user(ME).color, uc=mix(h,.4); // the main map's mid depth (.6 over white), what a first country gets there
   G.setPaintProperty('pickfill','fill-color',uc); G.setPaintProperty('pickfill','fill-opacity',1); G.setPaintProperty('pickline','line-width',0); if(G.getLayer('pickterr')) G.setPaintProperty('pickterr','fill-color',uc); if(G.getLayer('pickterrdot')) G.setPaintProperty('pickterrdot','circle-color',h); } // picks use the user's theme color, no outline, lakes and borders on top like the main map
 function olMapOn(){ OLMAP=true; document.body.classList.add('onbmap','picking'); if(G&&G.once&&!(G.getLayer&&G.getLayer('terrbase'))) G.once('idle',()=>{ if(OLMAP){ pickLayer(); olGold(); } }); }
@@ -1756,11 +1757,12 @@ function showLivedCard(i){ olInit(); const l=[...OLIV]; if(!l.length){ location.
    <div class="card onbcard" data-c="${esc(c)}"><div class="row">${pkDot(c)}<b class="onbcn">${esc(pkName(c))}</b></div>
     <div class="fr2"><label>📅 <b>Year of first visit or stay</b></label><select class="bornsel oly" aria-label="Year of first visit or stay"><option value="">Year</option>${Array.from({length:ny-1919},(_,k)=>ny-k).map(y=>`<option value="${y}"${y===+d.y?' selected':''}>${y}</option>`).join('')}</select></div>
     <div class="fr2"><label>⏳ <b>Total time there</b></label><div class="sub">Include all time living and visiting.</div><div class="obr">${num(81,d.yrs,'oyrs','Years')}${num(12,d.mos,'omos','Months')}</div></div>
+    <div class="fr2 fr2n"><label for="oOut">✈️ <b>Trips outside of living there</b></label><input type="number" class="pkn oout" id="oOut" min="0" max="200" step="1" inputmode="numeric" placeholder="0" value="${d.out===undefined?'':d.out}"></div>
     <label class="onbsw onbcur"><input type="checkbox" class="ocur"${d.now?' checked':''}><span>🏠 <b>Still living here</b>${ch?`<small>replaces ${esc(pkName(ch))}</small>`:''}</span></label></div>
    ${onbFoot(i<l.length-1?'Next':'Finish')}`,'half pick onbmapsheet onbcards');
   const q=s=>body.querySelector('.onbcard '+s);
   const yS=q('.oyrs'), mS=q('.omos'), mFix=()=>{ const lo=(+yS.value||0)>=1?0:2, v=mS.value; mS.innerHTML=`<option value="">Months</option>`+Array.from({length:12-lo},(_,k)=>k+lo).map(k=>`<option value="${k}">${k} ${k===1?'month':'months'}</option>`).join(''); mS.value=(v!==''&&+v>=lo)?v:''; }; mFix(); yS.onchange=mFix; // total time min 2 months: 0 yrs -> 2-11 mo, 1+ yrs -> 0-11
-  const keep=()=>{ d.y=q('.oly').value; d.yrs=q('.oyrs').value; d.mos=q('.omos').value; d.now=q('.ocur').checked; if(d.now) l.forEach(k=>{ if(k!==c&&OLVD[k]) OLVD[k].now=false; }); olDraft(); };
+  const keep=()=>{ d.y=q('.oly').value; d.yrs=q('.oyrs').value; d.mos=q('.omos').value; d.now=q('.ocur').checked; { const v=q('.oout').value; d.out=v===''?'':Math.max(0,Math.min(200,Math.round(+v)||0)); } if(d.now) l.forEach(k=>{ if(k!==c&&OLVD[k]) OLVD[k].now=false; }); olDraft(); };
   body.querySelector('.onbcard').addEventListener('change',keep);
   const nxt=()=> i<l.length-1 ? (location.hash='#/start/lv/'+(i+1)) : olSave();
   $('#onbBack').onclick=()=>{ keep(); location.hash = i>0 ? '#/start/lv/'+(i-1) : '#/start/lived'; };
@@ -1805,17 +1807,23 @@ function ovSave(){ const ts=[]; ovList().forEach(k=>{ const d=OVVD[k]||{}, P={..
     if(!P.vy) r.forEach(t=>{ if(!t.year&&!(+t.lived>0)){ delete t.year; if(!t.start) t.start=today(); } }); ts.push(...r); });
   S.trips.push(...ts); save(); refresh(); finishOnb(); detNudgeQueue([...new Set(ts.filter(t=>!(t.places||[]).length).map(t=>t.country))]); }
 // Same schema as before: lived trips {weeks:0, lived:months, year, start, current?, bornSpan:1}
-function olSave(){ const ny=new Date().getFullYear(), rows=[...OLIV].map(c=>{ const d=OLVD[c]||{}, y=+d.y||0; let mo=(+d.yrs||0)*12+(+d.mos||0); if(!mo&&d.now&&y) mo=Math.max(1,(ny-y)*12); return {id:d.id, c, y, mo, now:!!d.now}; }).filter(r=>r.mo);
+function olSave(){ const ny=new Date().getFullYear(), rows=[...OLIV].map(c=>{ const d=OLVD[c]||{}, y=+d.y||0; let mo=(+d.yrs||0)*12+(+d.mos||0); if(!mo&&d.now&&y) mo=Math.max(1,(ny-y)*12); return {id:d.id, c, y, mo, now:!!d.now, out:+d.out||0}; }).filter(r=>r.mo);
   const keepIds=new Set(rows.map(r=>r.id).filter(Boolean));
   livedList().forEach(t=>{ if(!keepIds.has(t.id)){ if((t.places||[]).length){ delete t.lived; delete t.current; delete t.city; t.weeks=1; } else S.trips=S.trips.filter(x=>x!==t); } });
   let short=0; rows.forEach((r,i)=>{ let t=r.id&&S.trips.find(x=>x.id===r.id); if(!t){ t={id:'p'+Date.now().toString(36)+'o'+i, user:ME, places:[], weeks:0, bornSpan:1}; S.trips.push(t); }
     const okY=r.y>=1900&&r.y<=ny; t.country=pkCode(r.c); if(pkTerr(r.c)) t.terr=pkTerr(r.c); else delete t.terr; t.lived=r.mo; t.start=okY?r.y+'-01-01':(t.start||new Date().toISOString().slice(0,10)); if(okY) t.year=r.y; else delete t.year; delete t.current;
     if(r.mo<LIVED_MIN) short++; else { foldTrips(t); if(r.now) setCurrent(t); } if(OLVD[r.c]) OLVD[r.c].id=t.id; });
+  // trips outside of living there: one count record per country, on top of trips already logged (never counted twice). Its time is 0 because the lived total includes visits.
+  S.trips=S.trips.filter(t=>!(t.user===ME&&t.outL&&!(t.places||[]).length&&!rows.some(r=>r.c===livedKey(t))));
+  rows.forEach((r,i)=>{ if(r.mo<LIVED_MIN) return; const l=olTrips(r.c), o=l.find(t=>t.outL), n=r.out-olTripN(l.filter(t=>t!==o));
+    if(n<=0){ if(o&&!(o.places||[]).length) S.trips=S.trips.filter(t=>t!==o); return; }
+    if(o){ o.n=n; return; } const lt=S.trips.find(t=>t.id===OLVD[r.c].id);
+    S.trips.push({id:'p'+Date.now().toString(36)+'x'+i, user:ME, country:pkCode(r.c), ...(pkTerr(r.c)?{terr:pkTerr(r.c)}:{}), places:[], weeks:0, n, start:lt.start, ...(lt.year?{year:lt.year}:{}), outL:1}); });
   lvNorm(); save(); refresh(); if(short) toast('Under 2 months saved as a trip'); location.hash='#/start/visited'; }
 // Dec 26: sign-up ends after the born step; adding countries comes after the tour ("Add past countries"), where you can add them all at once.
 function finishOnb(){ try{ delete sessionStorage[ODK]; }catch(e){} OVIS.clear(); olMapOff(); localStorage.setItem('atlas.onb','1'); if(PICK) endPick(); location.hash='#/'; tourAfterOnb(); }
 function showStart(step){
-  const first0=!S.trips.some(t=>t.user===ME&&!t.bornSpan);
+  const first0=!S.trips.some(t=>t.user===ME&&!t.bornSpan&&!t.outL);
   if(step==='color'||step==='avatar') return showOnbStyle(step);
   if(/^(born|lived|lv|visited|vc)$/.test(step||'')&&!localStorage.getItem('atlas.onb')) olAt();
   if(step==='born') return showBorn();
@@ -1863,7 +1871,7 @@ function atlasTour(i){ if(localStorage.getItem('atlas.tourOff')) return; i=i||0;
   document.body.appendChild(d);
   $('#tourNext').onclick=()=>last?tourGo():atlasTour(i+1); $('#tourSkip').onclick=tourGo; $('#tourOff').onclick=()=>{ localStorage.setItem('atlas.tourOff','1'); tourGo(); }; }
 function tourEnd(keep){ if(!keep) setTimeout(detNudge,400); const d=$('#tour'); if(d) d.remove(); document.querySelectorAll('.tourhi').forEach(x=>x.classList.remove('tourhi')); if(!keep) localStorage.setItem('atlas.tourSeen','1'); }
-function tourGo(){ tourEnd(); if(S.trips.some(t=>t.user===ME&&!t.bornSpan)) return; /* visited countries were just added */ const d=document.createElement('div'); d.id='tour'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">🌍</div><h3 id="tourH">Add your past trips?</h3><p>Add the countries you've already been to. It takes a minute, and details are optional.</p><button type="button" class="btn" id="tourAdd">Add past countries</button><div class="tourrow"><button type="button" class="tourlk" id="tourLater">Maybe later</button></div></div>`;
+function tourGo(){ tourEnd(); if(S.trips.some(t=>t.user===ME&&!t.bornSpan&&!t.outL)) return; /* visited countries were just added */ const d=document.createElement('div'); d.id='tour'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">🌍</div><h3 id="tourH">Add your past trips?</h3><p>Add the countries you've already been to. It takes a minute, and details are optional.</p><button type="button" class="btn" id="tourAdd">Add past countries</button><div class="tourrow"><button type="button" class="tourlk" id="tourLater">Maybe later</button></div></div>`;
   document.body.appendChild(d); $('#tourAdd').onclick=()=>{ tourEnd(); location.hash='#/start'; }; $('#tourLater').onclick=()=>tourEnd(); }
 window.atlasTour=atlasTour;
 // Dec 26: after the country sweep, a pop-up on the world map asks for trip details and places in each new country.
