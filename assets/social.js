@@ -14,7 +14,7 @@ function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
   m.S.trips.filter(t=>t.user===uid).forEach(t=>{ if(!seen.has(t.country)){ seen.add(t.country); out.push({c:t.country,n:null,t:'country'}); }
     (t.places||[]).forEach(n=>{ const k=t.country+'|'+n; if(seen.has(k)) return; seen.add(k); out.push({c:t.country,n,t:typeOf(t.country,n)}); }); });
   if(window.ATLAS_REAL&&uid!==M().ME){ const u=m.ALLU.find(x=>x.id===uid)||{}, d=u.ratings||{}, C=window.ATLAS_CANON, cf=(c,n)=>C?C.of(c,n):n; // real members: only ratings they gave themselves
-    Object.keys(u.extra||{}).forEach(k=>{ const c=k.slice(0,3); if(/^[A-Z]{3}\|(np|nat)$/.test(k)) u.extra[k].forEach(n=>{ if(!seen.has(c+'|'+n)){ seen.add(c+'|'+n); out.push({c,n,t:typeOf(c,n)}); } }); });
+    Object.keys(u.extra||{}).forEach(k=>{ const c=k.slice(0,3); if(/^[A-Z]{3}\|(np|nat|pl)$/.test(k)) u.extra[k].forEach(n=>{ if(!seen.has(c+'|'+n)){ seen.add(c+'|'+n); out.push({c,n,t:typeOf(c,n)}); } }); });
     const have=new Set(out.filter(x=>x.n).map(x=>x.c+'|'+cf(x.c,x.n))); Object.keys(d).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(!/^[A-Z]{3}$/.test(c)||have.has(c+'|'+cf(c,n))) return; have.add(c+'|'+cf(c,n)); out.push({c,n,t:typeOf(c,n)}); });
     const L=out.filter(x=>x.n&&(x.v=AtlasRate.get(x.c,x.n,d))&&RT[x.v]); L.forEach(x=>{ x.real=1; x.sc=RT[x.v][2]+hsh(x.c+x.n+uid); });
     ['territory','city','site','nature'].forEach(t=>{ const l=L.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); }); return L; }

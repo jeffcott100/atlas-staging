@@ -10,7 +10,8 @@ const RKEY='atlasRecovery', RESET=(()=>{ const q=new URLSearchParams(location.se
   history.replaceState(null,'',location.pathname+'?reset=1'); return {t}; })();
 const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co','sb_publishable_Wr83wupk9MrKXt2MuCIUPg_wg3GkTXy');
 window.ATLAS_SB=SB;
-const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !/^atlas\.(rl|rateAsked)$/.test(k);
+const TABKEYS=['atlas.rl','atlas.detNudge','atlasRecovery']; // belong to one tab (sessionStorage), never saved to the account
+const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !TABKEYS.includes(k) && k!=='atlas.rateAsked';
 const APPS=['app.js?v=20261229083138','assets/social.js?v=20261229083138','assets/dropdown.js?v=20261229083138'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
@@ -23,17 +24,19 @@ async function push(){ if(!uid) return; const st=snapshot(); if(!st['passport.v2
   const ids=mine.map(t=>t.id);
   if(mine.length) await SB.from('trips').upsert(mine);
   const del=SB.from('trips').delete().eq('user_id',uid); await (ids.length?del.not('id','in','('+ids.map(i=>'"'+i+'"').join(',')+')'):del);
-  const err=r1.error||r2.error; if(!r1.error) _rm.call(localStorage,'atlasDirty'); window.ATLAS_LAST_SYNC=err?('error: '+err.message):new Date().toISOString(); }
+  const err=r1.error||r2.error; if(!r1.error) _rm('atlasDirty'); window.ATLAS_LAST_SYNC=err?('error: '+err.message):new Date().toISOString(); }
 const SBURL='https://zmisajxjslnntptvtlqz.supabase.co', SBKEY='sb_publishable_Wr83wupk9MrKXt2MuCIUPg_wg3GkTXy'; let tok=null;
 SB.auth.onAuthStateChange((e,s)=>{ tok=s&&s.access_token||null; });
 // synchronous flush for pagehide / version reload: keepalive fetch survives unload
 function flush(){ if(!uid||!tok) return; const st=snapshot(); if(!st['passport.v2']) return;
   try{ fetch(SBURL+'/rest/v1/app_state?on_conflict=user_id',{method:'POST',keepalive:true,headers:{'apikey':SBKEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,state:st,updated_at:new Date().toISOString()})}).catch(()=>{}); }catch(e){} }
 window.ATLAS_FLUSH=()=>{ if(timer){ clearTimeout(timer); timer=null; flush(); } };
-const queue=()=>{ if(!uid||!ready) return; _set.call(localStorage,'atlasDirty',String(Date.now())); clearTimeout(timer); timer=setTimeout(push,1200); };
-const _set=localStorage.setItem.bind(localStorage), _rm=localStorage.removeItem.bind(localStorage);
-Storage.prototype.setItem=function(k,v){ _set.call(this,k,v); if(this===localStorage&&SYNC(k)) queue(); };
-Storage.prototype.removeItem=function(k){ _rm.call(this,k); if(this===localStorage&&SYNC(k)) queue(); };
+const queue=()=>{ if(!uid||!ready) return; _set('atlasDirty',String(Date.now())); clearTimeout(timer); timer=setTimeout(push,1200); };
+// _set/_rm always write to localStorage, without syncing. The overrides keep whichever store they were called on: sessionStorage stays in sessionStorage.
+const RAWSET=Storage.prototype.setItem, RAWRM=Storage.prototype.removeItem, _set=(k,v)=>RAWSET.call(localStorage,k,v), _rm=k=>RAWRM.call(localStorage,k);
+TABKEYS.forEach(k=>{ try{ _rm(k); }catch(e){} }); // left in localStorage by older builds
+Storage.prototype.setItem=function(k,v){ RAWSET.call(this,k,v); if(this===localStorage&&SYNC(k)) queue(); };
+Storage.prototype.removeItem=function(k){ RAWRM.call(this,k); if(this===localStorage&&SYNC(k)) queue(); };
 addEventListener('pagehide',()=>window.ATLAS_FLUSH());
 addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') window.ATLAS_FLUSH(); });
 // ---- invite groups: the code waits here through sign-up, email confirmation or sign-in, then join_group() checks it on the server ----
@@ -159,7 +162,6 @@ window.ATLAS_ACCOUNT=async({password,email:em})=>{ const out={}, ok=[], bad=[];
   out.ok=ok.join(' '); out.err=bad.join(' '); return out; };
 window.ATLAS_EMAIL=()=>acct;
 window.ATLAS_FEEDBACK=async message=>{ const e=await ask(()=>SB.from('feedback').insert({message})); if(!e) return ''; return !e.status?'Could not connect. Check your connection, then try again.':e.status===429?'That’s a lot of feedback at once, thank you! Try again in an hour or so.':e.code==='23514'?'Keep it under 1,000 characters.':trouble(e); };
-// a property, not setItem: the override above sends every setItem to localStorage
 const GKEY='atlasGone', leave=()=>{ uid=null; tok=null; ready=false; clearTimeout(timer); timer=null; wipeAll(); _rm(IKEY); try{ sessionStorage[GKEY]='1'; }catch(e){} history.replaceState(null,'',HOME); location.reload(); };
 // The server works out whose account it is from the sign in, never from anything sent here. Saving pauses first so nothing is written back.
 window.ATLAS_DELETE=async()=>{ const had=!!timer; clearTimeout(timer); timer=null; ready=false;
@@ -190,7 +192,7 @@ function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; 
       const {data,error}=await SB.from('app_state').select('state,updated_at').eq('user_id',uid).maybeSingle();
       const dirty=+localStorage.getItem('atlasDirty')||0, localNewer=dirty&&data&&localStorage.getItem('passport.v2')&&dirty>Date.parse(data.updated_at||0);
       if(!error&&!data){ const g=(await SB.auth.getUser()).error; if(g&&(g.code==='user_not_found'||g.name==='AuthSessionMissingError')){ try{ await SB.auth.signOut({scope:'local'}); }catch(x){} leave(); return; } } // deleted from another device: clear this one too
-      if(!error){ if(localNewer){ ready=true; queue(); } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>_set(k,v)); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(FROM_CONFIRM||!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)||FROM_CONFIRM) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } } }catch(e){ console.warn('cloud',e); }
+      if(!error){ if(localNewer){ ready=true; queue(); } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>{ if(!TABKEYS.includes(k)) _set(k,v); }); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(FROM_CONFIRM||!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)||FROM_CONFIRM) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } } }catch(e){ console.warn('cloud',e); }
   if(FROM_CONFIRM&&uid&&/[?&]welcome=1/.test(location.search)) history.replaceState(null,'',HOME+(/access_token/.test(location.hash)?'#/':location.hash));
   const start=()=>{ chip(email); boot(); showNotice(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
 })();

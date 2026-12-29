@@ -777,7 +777,7 @@ body.incountry #cmapKey{display:block}
 .pchips .pcard[hidden]{display:none}
 
 .tlhow{margin:10px 2px 4px;font-size:13px;color:var(--soft)}.tlhow summary{font-weight:800;cursor:pointer;color:var(--ink)}.tlhow ol{margin:6px 0 0;padding-left:18px;line-height:1.45}
-.tlr .tlp{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 30px}.tlr .tlp .pcard:not(.on){background:#fff;opacity:.7}
+.tlr .tlp{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 30px;padding:0;max-height:none;overflow:visible}.tlr .tlhome{margin:6px 0 0 30px;font-weight:700}.tlr .tlall{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 12px;font:800 12.5px Nunito,sans-serif;cursor:pointer}#tlOut:not(:empty),#scanOut:not(:empty){padding-bottom:44px}.tlr .tlp .pcard:not(.on){background:#fff;opacity:.7}
 /* batch 2026-12-19 */
 .chero .banner{max-height:none;aspect-ratio:3/2}
 .chero .fwrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
