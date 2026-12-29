@@ -707,7 +707,7 @@ button.badge.on{border-color:var(--gold)}button.badge:disabled{cursor:default}
 .pksearch input{flex:1;border:0;outline:0;padding:12px 0;font:600 16px Nunito,sans-serif;background:transparent}
 #pkRes{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 .pkres{display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:12px;background:#fbf6ee;font:700 15px Nunito,sans-serif;cursor:pointer;text-align:left}
-.pkres span{flex:1}.pkres em{font-style:normal;color:var(--jeff,#f0705f);font-weight:800}.pkres.on em{color:#2f9a5f}
+.pkres span{flex:1}.pkres em{font-style:normal;color:var(--jeff,#f0705f);font-weight:800}.pkres.on em{color:#2f9a5f}.pkres em{white-space:nowrap}.pkres.onmap em{color:var(--soft)}
 .pksel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .pkchip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:0;border-radius:999px;background:#fbf6ee;font:700 13px Nunito,sans-serif;cursor:pointer}
 .pkchip i{font-style:normal;color:#8a8090;font-size:11px}
