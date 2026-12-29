@@ -275,10 +275,13 @@ function stats(uid, code){
   const livedMo = ts.reduce((a,t)=>a+(+t.lived||0),0), cur = livedMo>0, trs = ts.filter(t=>!(+t.lived>0)), weeks = trs.reduce((a,t)=>a+(+t.weeks||0),0), tripsN = trs.reduce((a,t)=>a+(+t.n||1),0); // Dec 27: trip time and lived time are separate fields; trips before moving and after leaving both count (t.n = trip count on an aggregate record, old per-trip records count 1 each)
   let parks = 0; const sc = new Set(all), majorSet = new Set(siteList);
   const mineX = uid===ME, np = new Set(mineX ? [...extraOf(code,'np')] : []); // tick lists belong to the signed-in user only
-  if(code==='USA'){ (window.US_NP_GEO||[]).forEach(r=>{ majorSet.add(r[0]); if(all.has(r[0])) np.add(r[0]); }); Object.entries(NP_WHC).forEach(([pk,w])=>{ if(all.has(w)) np.add(pk); }); } // parks logged on trips, and parks that are also UNESCO sites, count for both
+  if(code==='USA'){ (window.US_NP_GEO||[]).forEach(r=>{ majorSet.add(r[0]); if(all.has(r[0])) np.add(r[0]); }); SITE_LINK.USA.forEach(([pk,w])=>{ if(all.has(w)) np.add(pk); }); } // parks logged on trips, and parks that are also UNESCO sites, count for both
   parks = np.size; np.forEach(x=>{ sc.add(x); majorSet.add(x); }); const parkTotal = code==='USA' ? (window.US_NP||[]).length||(window.US_NP_GEO||[]).length : (((window.NAT_PARKS||{})[code]||{}).list||[]).length;
   if(mineX) extraOf(code,'nat').forEach(x=>{ sc.add(x); majorSet.add(x); });
   const r = SCORE3.score(code, {p, siteList, all:sc, majorSet, parkSet:np, cityPop:Object.fromEntries(top100(code).map(c=>[c[0],+c[3]||0])), isCity:x=>p.city.includes(x)||!!(S.cgeo||{})[code+'|'+x]||top100(code).some(c=>c[0]===x), weeks, livedMo, home: !!(user(uid)||{}).born && normCode((user(uid)||{}).born)===normCode(code), trips: tripsN + (livedMo>0 && tripsN ? 1 : 0)}); // living there counts as one visit, each trip a repeat
+  // counts only, after the score: the same place ticked in the other list shows in both lines
+  if(code!=='USA') (SITE_LINK[code]||[]).forEach(([a,w])=>{ const NL=((window.NAT_PARKS||{})[code]||{}).list||[]; if(NL.includes(a) && !np.has(a) && hasPlace(code,all,w)) parks++; });
+  if(mineX){ const got=new Set([...seenSite,...seenNat]); siteList.forEach(x=>{ if(got.has(x)) return; const w=Object.keys(al).find(k=>al[k]===x)||x; if(whcOf(code).includes(w) && linkedOn(code,all,w)) seenSite.push(x); }); }
   return { uid, code, bornOnly: !rec, trips: tripsN, weeks, livedMo, cur, parks, parkTotal, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityTotal(code),
     siteCount:siteList.length, seen:[...all], parts:r.parts, B:r.B, tiers:r.tiers, score:r.score };
 }
@@ -1061,11 +1064,11 @@ function siteGroupItems(code, sel){
 function placeCards(code, sel){ if(!counted(code)) return '';
   const p = placesOf(code), G = siteGroupItems(code, sel);
   return `<div class="pcards">${GROUPS.map(([k,lbl],gi)=>{ const l = G[k]; if(!l.length && k!=='City') return '';
-    const on = ([n,x]) => x ? (extraOf(code,x).has(n) || (code==='USA' && x==='np' && (hasPlace(code,sel,n) || (NP_WHC[n] && hasPlace(code,sel,NP_WHC[n]))))) : hasPlace(code,sel,n), TOP = k!=='City' && l.length>10, rk = TOP ? (k==='Terr'?azSort(l):popRank(code,l)) : l, top10 = new Set(TOP ? rk.slice(0,10) : l);
+    const own = ([n,x]) => x ? (extraOf(code,x).has(n) || (code==='USA' && x==='np' && hasPlace(code,sel,n))) : hasPlace(code,sel,n), on = it => own(it) || (k!=='City' && k!=='Terr' && linkedOn(code,sel,it[0])), mir = it => on(it)&&!own(it) ? ' data-mir="1"' : '', TOP = k!=='City' && l.length>10, rk = TOP ? (k==='Terr'?azSort(l):popRank(code,l)) : l, top10 = new Set(TOP ? rk.slice(0,10) : l);
     const more = k==='City' ? topCities(code).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
     return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${k==='City'?` data-tot="${cityN(code)}"`:''}${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${cityN(code)}">${SA?'Show top 10':`Show all ${cityN(code)}`}</button></summary>`):(ALLB||TOP)&&k!=='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${full.length}">${SA?'Show top 10':`Show all ${full.length}`}</button></summary>`):h)(grpHead(lbl, k==='City'?Math.min(cityN(code),l.filter(it=>on(it)&&topCities(code).some(c=>c[0]===it[0])).length):l.filter(on).length, k==='City'?cityN(code):full.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':(SA?'':' hidden')) : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=k==='Terr'?TERRT:TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
-      ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
-      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' '+(window.ATLAS_RI?ATLAS_RI('star',15):''):''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
+      ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${mir(it)}${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
+      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${mir(it)}${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' '+(window.ATLAS_RI?ATLAS_RI('star',15):''):''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
 const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
@@ -1074,7 +1077,7 @@ function extraMenus(code){ return ''; } // official park lists moved into the si
 function bindExtra(root, code){
   root.querySelectorAll('.pcards .xch').forEach(el=>{ const k=el.dataset.k, g=el.closest('.pgrp'); el.onclick=()=>{
     S.extra = S.extra||{}; const key=code+'|'+k, set=new Set(S.extra[key]||[]), n=el.dataset.x;
-    set.has(n)?set.delete(n):set.add(n); S.extra[key]=[...set]; save(); el.classList.toggle('on', set.has(n)); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    if(el.classList.contains('on')){ linkedOff(code,n); set.delete(n); } else { set.add(n); S.extra[key]=[...set]; } save(); el.classList.toggle('on', set.has(n)); mirrorChip(root, code, el); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     syncGroupCounts(root); refresh(); liveCountry(root, code); CMAP_DRAW && CMAP_DRAW(); if(set.has(n)) rateNew(code, n, k); }; });
 }
 function syncGroupCounts(root){ root.querySelectorAll('.pcards .pgrp').forEach(g=>{ const c=g.querySelectorAll('.pcard'); g.querySelector('.gc').textContent=[...c].filter(x=>x.classList.contains('on')).length+'/'+(g.dataset.tot?Math.max(+g.dataset.tot,c.length):c.length); }); }
@@ -1098,8 +1101,8 @@ function togglePlace(root, code, el){ if(false) return; {
     const n=el.dataset.p, on=!el.classList.contains('on'); el.classList.toggle('on',on); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     const ts=S.trips.filter(t=>t.user===ME&&t.country===code).sort((x,y)=>y.start.localeCompare(x.start));
     if(on && tapPlace(code,n)){} else if(on){ if(ts.length){ ts[0].places=[...(ts[0].places||[]),n]; } else { S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); } }
-    else { const a=aliasOf(code)[n]; ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n&&x!==a)); }
-    save(); refresh(); syncGroupCounts(root); liveCountry(root, code);
+    else { const a=aliasOf(code)[n]; ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n&&x!==a)); if(!el.closest('.pgrp[data-g="City"]')) linkedOff(code,n); }
+    mirrorChip(root, code, el); save(); refresh(); syncGroupCounts(root); liveCountry(root, code);
     toast(on?`✓ ${n} added`:`${n} removed`); CMAP_DRAW && CMAP_DRAW(); if(on) rateNew(code, n);
   }
 }
@@ -1107,7 +1110,7 @@ const mapFilter = { off:new Set(), visited:true, all:false };
 let CMAP_DRAW = null;
 // Add / edit form (Visited, Lived or Both): counters and map pins follow the ticks live, before Save. The draft is read from the form's chips and ends with the form.
 let FORMD = null;
-function formDraft(code){ if(!FORMD || FORMD.code!==code || !FORMD.el.isConnected) return null; const on=(q,a)=>new Set([...FORMD.el.querySelectorAll('.pcard.on'+q)].map(x=>x.dataset[a])); return {sel:on(':not(.xch)','p'), np:on('.xch[data-k="np"]','x'), nat:on('.xch[data-k="nat"]','x')}; }
+function formDraft(code){ if(!FORMD || FORMD.code!==code || !FORMD.el.isConnected) return null; const on=(q,a)=>new Set([...FORMD.el.querySelectorAll('.pcard.on:not([data-mir])'+q)].map(x=>x.dataset[a])); return {sel:on(':not(.xch)','p'), np:on('.xch[data-k="np"]','x'), nat:on('.xch[data-k="nat"]','x')}; }
 function formSync(root){ syncGroupCounts(root); if(FORMD && FORMD.el===root && CMAP_DRAW) CMAP_DRAW(); }
 function formMap(root, code){ FORMD={code, el:root}; syncGroupCounts(root); drawCountryMap(code, board(code)); loadCities(code).then(()=>{ if(FORMD && FORMD.el===root && FORMD.code===code && root.isConnected) formSync(root); }); }
 function drawCountryMap(code, b){
@@ -1123,6 +1126,7 @@ function drawCountryMap(code, b){
     if(code!=='USA') [...npSel,...natSel].forEach(n=>{ if(!items.some(x=>x.n===n)) items.push({n, g:geoOf(code,n), t:typeOf(code,n)==='UNESCO'?'UNESCO':'Parks & nature', me:true}); });
     if(mapFilter.all && !F){ const seen=new Set(items.map(x=>x.n)), add=(n,t)=>{ if(seen.has(n)||al.includes(n)) return; seen.add(n); items.push({n, g:geoOf(code,n), t, me:hasPlace(code,sel,n)||npSel.has(n)}); }; // Show all: every addable city + national park, unfilled in its category style
       topCities(code).forEach(c=>add(c[0],'City')); (((window.NAT_PARKS||{})[code]||{}).list||[]).forEach(n=>add(n,'Parks & nature')); }
+    { const mine=new Set(items.filter(x=>x.me).map(x=>x.n)), dup=x=>!x.me&&mine.has(linkedName(code,x.n)); for(let i=items.length;i--;) if(dup(items[i])) items.splice(i,1); } // one dot for a place that is both
     const tsel = (TERRLIST[code]||[]).filter(n=>hasPlace(code,sel,n)), tn=[];
     tsel.forEach(n=>{ const fs=terrFeat(code,n); fs.forEach(f=>tn.push(f.properties.tname)); if(!F && mapFilter.off.has('Terr')) return;
       let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n);
@@ -1425,7 +1429,7 @@ function milestones(){
   const cs = myCountries(), conts = new Set(allCountries().filter(c=>stats(ME,c)).map(continentOf)), seen = [], mine = S.trips.filter(t=>t.user===ME), me = user(ME);
   mine.forEach(t=>(t.places||[]).forEach(x=>seen.push(rawType(t.country,x))));
   const has = t => seen.includes(t), n = cs.length, cities = mine.reduce((a,t)=>a+(t.places||[]).filter(x=>rawType(t.country,x)==='City').length,0);
-  const E = badgeEarned(ME), un = E.un.size, parkSet = new Set([...E.np]); mine.forEach(t=>{ if(t.country!=='USA') (t.places||[]).forEach(x=>{ if(rawType(t.country,x)==='National park') parkSet.add(t.country+':'+x); }); }); Object.keys(window.NAT_PARKS||{}).forEach(c=>extraOf(c,'np').forEach(x=>parkSet.add(c+':'+x)));
+  const E = badgeEarned(ME), un = E.un.size, parkSet = new Set([...E.np]); mine.forEach(t=>{ if(t.country!=='USA') (t.places||[]).forEach(x=>{ if(rawType(t.country,x)==='National park') parkSet.add(t.country+':'+x); }); }); Object.keys(window.NAT_PARKS||{}).forEach(c=>extraOf(c,'np').forEach(x=>parkSet.add(c+':'+x))); Object.keys(SITE_LINK).forEach(c=>{ const NL=((window.NAT_PARKS||{})[c]||{}).list||[]; if(c!=='USA') SITE_LINK[c].forEach(([a,w])=>{ if(NL.includes(a) && mine.some(t=>t.country===c&&hasPlace(c,new Set(t.places||[]),w))) parkSet.add(c+':'+a); }); });
   const parks = E.np.size, lived = new Set(mine.filter(t=>t.lived && t.country!==(me&&me.born)).map(t=>t.country)), born = me && me.born;
   const yrC = {}; mine.filter(t=>!t.lived&&t.start&&counted(t.country)).forEach(t=>{ const y=String(t.year||t.start).slice(0,4); (yrC[y]=yrC[y]||new Set()).add(t.country); }); const yrMax = Math.max(0,...Object.values(yrC).map(x=>x.size)), longT = Math.max(0,...mine.filter(t=>!t.lived).map(t=>+t.weeks||0));
   const fr = (v,g) => `${Math.min(v,g)}/${g}`, best = a => a.reduce((m,x)=>x[0]/x[1]>m[0]/m[1]?x:m,[0,1]), frb = a => { const b=best(a); return `${b[0]}/${b[1]}`; };
@@ -1910,18 +1914,18 @@ function countryEdit(code){
    <button class="btn" id="ceSave">Save</button><button class="btn ghost" id="ceBack">‹ Back to ${esc(cname(code))}</button>`, 'full');
   teBind(body);
   // Places: the exact + Add trip component (placeCards + same bindings), not a restyled copy.
-  { const fp=$('#fPlaces'), tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); formSync(fp); };
+  { const fp=$('#fPlaces'), tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); mirrorChip(fp, code, ch); formSync(fp); };
     fp.querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch)); bindCitySearch(fp, code, (r,cc,el)=>tg(el)); bindTopSearch(fp); formMap(fp, code); }
   $('#ceBack').onclick = () => location.hash = '#/country/'+code;
   $('#ceSave').onclick = () => {
     const P = teRead(body.querySelector('.tle')); if(P.err){ toast(P.err); return; }
-    const ali = aliasOf(code), shown = new Set([...body.querySelectorAll('#ceBody .pcard:not(.xch)')].map(b=>b.dataset.p)), places = [...new Set([...body.querySelectorAll('#ceBody .pcard:not(.xch).on')].map(b=>b.dataset.p).map(n=>ali[n] && sel.has(ali[n]) ? ali[n] : n), ...[...sel].filter(n=>!shown.has(n) && !Object.keys(ali).some(k=>ali[k]===n && shown.has(k))))]; // keep the name it was saved under; places not on screen are kept
+    const ali = aliasOf(code), shown = new Set([...body.querySelectorAll('#ceBody .pcard:not(.xch)')].map(b=>b.dataset.p)), places = [...new Set([...body.querySelectorAll('#ceBody .pcard:not(.xch).on:not([data-mir])')].map(b=>b.dataset.p).map(n=>ali[n] && sel.has(ali[n]) ? ali[n] : n), ...[...sel].filter(n=>!shown.has(n) && !Object.keys(ali).some(k=>ali[k]===n && shown.has(k))))]; // keep the name it was saved under; places not on screen are kept
     const firstTime = !stats(ME, code), before = board(code)[0];
     let recs;
     if(mine.length && tlSame(P, T0)){ recs = mine.map(t=>({...t})); recs.forEach((t,i)=>t.places = i===0 ? places : []); } // untouched time: records kept as they were
     else recs = tlRecs(code, P, places);
     S.trips = S.trips.filter(t=>!(t.user===ME && t.country===code)).concat(recs);
-    S.extra = S.extra||{}; ['np','nat'].forEach(k=>{ const b=[...body.querySelectorAll(`#ceBody .xch[data-k="${k}"]`)]; if(!b.length) return; S.extra[code+'|'+k] = b.filter(x=>x.classList.contains('on')).map(x=>x.dataset.x); });
+    S.extra = S.extra||{}; ['np','nat'].forEach(k=>{ const b=[...body.querySelectorAll(`#ceBody .xch[data-k="${k}"]`)]; if(!b.length) return; S.extra[code+'|'+k] = b.filter(x=>x.classList.contains('on')&&!x.dataset.mir).map(x=>x.dataset.x); });
     save(); refresh(); const after = board(code)[0];
     toast(after && after.uid===ME && (!before || before.uid!==ME) ? `👑 You are now the top explorer of ${cname(code)} in ${curG().name}!` : 'Saved');
     location.hash = (firstTime ? '#/new/' : '#/country/') + code;
@@ -2044,14 +2048,14 @@ function manualForm(pre, prefill){
     if(pkTerr(c)){ $('#fPlaces').innerHTML = `<div class="sub" style="width:100%">${esc(pkTerr(c))} is saved under ${theName(pkCode(c))}.</div>`; return; }
     const p = placesOf(c);
     $('#fPlaces').innerHTML = placeCards(c, new Set(prefill&&prefill.places||[]));
-    const tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); formSync($('#fPlaces')); };
+    const tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); mirrorChip($('#fPlaces'), c, ch); formSync($('#fPlaces')); };
     $('#fPlaces').querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch));
     bindCitySearch($('#fPlaces'), c, (r,cc,el)=>tg(el)); bindTopSearch($('#fPlaces'));
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };
   // Picking a country asks Visited / Lived / Both; a country already on your map opens instead, to add a trip or edit there.
   const tlDraw = () => { const v=$('#fCountry').value||'', c=pkTerr(v)?'':normCode(v); $('#fTL').innerHTML = v ? tlHTML(TLD()) : ''; teBind($('#fTL'));
-    if(c) $('#fPlaces').querySelectorAll('.pcard:not(.xch)').forEach(ch=>{ if(hasPlace(c,myPlaces(c),ch.dataset.p)) ch.classList.add('on'); });
+    if(c) $('#fPlaces').querySelectorAll('.pcard:not(.xch)').forEach(ch=>{ if(hasPlace(c,myPlaces(c),ch.dataset.p)){ ch.classList.add('on'); delete ch.dataset.mir; mirrorChip($('#fPlaces'), c, ch); } });
     if(c) formMap($('#fPlaces'), c); else FORMD=null;
     $('#fSave').textContent = 'Save'; };
   $('#fCountry').onchange = () => { const k=$('#fCountry').value; if(k&&onMapKeys().has(k)) return openOnMap(k); draw(); tlDraw(); }; draw(); tlDraw();
@@ -2060,9 +2064,9 @@ function manualForm(pre, prefill){
     const k=$('#fCountry').value; if(onMapKeys().has(k)) return openOnMap(k);
     const c=pkTerr(k)?pkCode(k):normCode(k), P=teRead($('#fTL .tle')); if(P.err){ toast(P.err); return; }
     if(pkTerr(k)){ const isNew=!stats(ME,c), l=terrRecs(k,P); S.trips.push(...l); EDIT=null; save(); refresh(); toast('Saved'); location.hash=(isNew?'#/new/':'#/country/')+c; rateAfterSave(c, l.flatMap(t=>t.places), l[0].start); return; }
-    const sel=[...$('#fPlaces').querySelectorAll('.pcard.on:not(.xch)')].map(x=>x.dataset.p), shown=new Set([...$('#fPlaces').querySelectorAll('.pcard:not(.xch)')].map(x=>x.dataset.p));
+    const sel=[...$('#fPlaces').querySelectorAll('.pcard.on:not(.xch):not([data-mir])')].map(x=>x.dataset.p), shown=new Set([...$('#fPlaces').querySelectorAll('.pcard:not(.xch)')].map(x=>x.dataset.p));
     const oldPl=S.trips.filter(t=>t.user===ME&&t.country===c).flatMap(t=>t.places||[]).filter(n=>!shown.has(n)); // places not on screen are kept
-    S.extra=S.extra||{}; ['np','nat'].forEach(k=>{ const b=[...$('#fPlaces').querySelectorAll(`.xch[data-k="${k}"]`)]; if(b.length) S.extra[c+'|'+k]=b.filter(x=>x.classList.contains('on')).map(x=>x.dataset.x); });
+    S.extra=S.extra||{}; ['np','nat'].forEach(k=>{ const b=[...$('#fPlaces').querySelectorAll(`.xch[data-k="${k}"]`)]; if(b.length) S.extra[c+'|'+k]=b.filter(x=>x.classList.contains('on')&&!x.dataset.mir).map(x=>x.dataset.x); });
     const before = board(c)[0], firstTime = !stats(ME, c), recs = tlRecs(c, P, [...oldPl, ...sel], ME, true);
     S.trips = S.trips.filter(t=>!(t.user===ME&&t.country===c)).concat(recs); EDIT=null; save(); refresh();
     const after = board(c)[0];
@@ -2175,7 +2179,8 @@ const bnorm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'
 function placeBadge(n,fb){ return (window.PLACE_BADGES||{})[n]||fb; }
 function npIcon(n){ if((window.PLACE_BADGES||{})[n]) return PLACE_BADGES[n]; const s=n.toLowerCase();
   return /arch/.test(s)?'arch':/yellowstone/.test(s)?'geyser':/volcan|haleakal|lassen|crater/.test(s)?'volcano':/canyon|gorge|black canyon/.test(s)?'canyon':/cave|cavern/.test(s)?'cave':/glacier|fjord|arctic|kobuk|wrangell|denali|katmai|lake clark/.test(s)?'glacier':/sands|dunes|death valley|badlands|petrified|white|great basin/.test(s)?'desert':/saguaro|joshua|big bend|pinnacles/.test(s)?'cactus':/redwood|sequoia|kings|congaree/.test(s)?'tree':/everglades/.test(s)?'swamp':/islands|isle|biscayne|tortugas|samoa|virgin|acadia|voyageurs/.test(s)?'reef':/cuyahoga|new river|hot springs|indiana|shenandoah|smoky|mammoth/.test(s)?'forest':'mountain'; }
-function badgeOwners(codes, name){ // users with a trip to one of these countries naming this place
+function badgeOwners(codes, name){ codes=codes.map(normCode); // small countries are stored as two letters in the UNESCO list
+  // users with a trip to one of these countries naming this place
   const nn = bnorm(name);
   return S.users.filter(u=>S.trips.some(t=>t.user===u.id && codes.includes(t.country) && (t.places||[]).some(p=>{ const q=bnorm(p); return q===nn || (q.length>=5 && (nn.includes(q) || q.includes(nn))); })));
 }
@@ -2188,7 +2193,38 @@ function canonMap(code){ if(CANON[code]) return CANON[code]; const m={}, link=(a
   let pairs=[]; if(code==='USA') pairs=Object.entries(NP_WHC); else { const NP=(window.NAT_PARKS||{})[code]; if(NP) NP.list.forEach(p=>whc.filter(w=>same(p,w)).forEach(w=>pairs.push([p,w]))); }
   const cnt=k=>pairs.filter(x=>x[k]===undefined).length, bw={}, bp={}; pairs.forEach(([p,w])=>{ bw[w]=(bw[w]||0)+1; bp[p]=(bp[p]||0)+1; });
   pairs.filter(([p,w])=>bw[w]===1&&bp[p]===1).forEach(([p,w])=>link(p,w)); // one-to-one only: a UNESCO site spanning several parks stays separate
+  (SITE_LINK[code]||[]).forEach(([a,w])=>link(a,w)); // one rating for both names
   return CANON[code]=m; }
+// Dec 29 (Jeff): a place that is both a UNESCO site and a national park (or nature place) counts as both. [name in the parks list, official UNESCO name], one place each.
+// A UNESCO site that spans several parks is never here: ticking it must not tick every park. Only the name that was tapped is saved; the other side is worked out, so the country score never counts it twice.
+const SITE_LINK = {ARG:[['Iguazú','Iguazu National Park'],['Los Alerces','Los Alerces National Park'],['Los Glaciares','Los Glaciares National Park']],
+  AUS:[['Kakadu','Kakadu National Park'],['Uluṟu-Kata Tjuṯa','Uluru-Kata Tjuta National Park']],
+  BRA:[['Iguaçu','Iguaçu National Park'],['Lençóis Maranhenses','Lençóis Maranhenses National Park'],['Serra da Capivara','Serra da Capivara National Park'],['Cavernas do Peruaçu','Peruaçu River Canyon'],['Pantanal Matogrossense','Pantanal Conservation Area']],
+  CAN:[['Gros Morne','Gros Morne National Park'],['Nahanni','Nahanni National Park'],['Wood Buffalo','Wood Buffalo National Park']], CHN:[['Wuyishan','Mount Wuyi']],
+  ESP:[['Teide','Teide National Park'],['Doñana','Doñana National Park'],['Garajonay','Garajonay National Park']],
+  FRA:[['La Réunion','Pitons, cirques and remparts of Reunion Island'],['Cévennes','The Causses and the Cévennes, Mediterranean agro-pastoral Cultural Landscape']],
+  GBR:[['Lake District','The English Lake District']], HRV:[['Plitvice Lakes','Plitvice Lakes National Park']], MNE:[['Durmitor','Durmitor National Park']],
+  IDN:[['Komodo','Komodo National Park'],['Lorentz','Lorentz National Park'],['Ujung Kulon','Ujung Kulon National Park']],
+  IND:[['Great Himalayan','Great Himalayan National Park Conservation Area'],['Kaziranga','Kaziranga National Park'],['Keoladeo Ghana','Keoladeo National Park'],['Khangchendzonga','Khangchendzonga National Park'],['Manas','Manas Wildlife Sanctuary'],['Sundarbans','Sundarbans National Park']],
+  ISL:[['Vatnajökull','Vatnajökull National Park - Dynamic Nature of Fire and Ice'],['Þingvellir','Þingvellir National Park']],
+  ITA:[['Cinque Terre','Portovenere, Cinque Terre, and the Islands (Palmaria, Tino and Tinetto)'],['Cilento, Vallo di Diano e Alburni','Cilento and Vallo di Diano National Park with the Archeological Sites of Paestum and Velia, and the Certosa di Padula']],
+  JPN:[['Ogasawara','Ogasawara Islands']], MEX:[['Palenque','Pre-Hispanic City and National Park of Palenque']], NZL:[['Tongariro','Tongariro National Park']],
+  PER:[['Manu','Manú National Park'],['Huascarán','Huascarán National Park'],['Río Abiseo','Río Abiseo National Park']],
+  TUR:[['Göreme','Göreme National Park and the Rock Sites of Cappadocia'],['Mount Nemrut','Nemrut Dağ'],['Boğazköy-Alacahöyük','Hattusha: the Hittite Capital'],['Ancient Troy','Archaeological Site of Troy']],
+  ZAF:[['Mapungubwe','Mapungubwe Cultural Landscape']], CHL:[['Easter Island (Rapa Nui)','Rapa Nui National Park']], AND:[['Vall del Madriu-Perafita-Claror','Madriu-Perafita-Claror Valley']], LBY:[['Akakus Mountains (Tadrart Acacus)','Rock-Art Sites of Tadrart Acacus']], MUS:[['Le Morne Brabant','Le Morne Cultural Landscape']]};
+const NP_MULTI = /Kluane|Waterton/; SITE_LINK.USA = Object.entries(NP_WHC).filter(([,w])=>!NP_MULTI.test(w));
+// the same place's name in the other list ('' = none); a natural site listed under both groups keeps one name
+const linkedName = (code, n) => { const l=(SITE_LINK[code]||[]).find(x=>x[0]===n||x[1]===n); return l ? (l[0]===n?l[1]:l[0]) : ''; };
+const extraHas = (code, n) => extraOf(code,'np').has(n) || extraOf(code,'nat').has(n);
+// ticked in the other list: true for a chip whose own name is not saved but whose twin is
+function linkedOn(code, sel, n){ const o=linkedName(code,n); return extraHas(code,n) || hasPlace(code,sel,n) || (!!o && (extraHas(code,o) || hasPlace(code,sel,o))); }
+// unticking removes the place under both names, wherever it was saved
+function linkedOff(code, n){ const o=linkedName(code,n), a=aliasOf(code), rm=new Set([n,o,a[n],a[o]].filter(Boolean));
+  ['np','nat'].forEach(k=>{ const v=(S.extra||{})[code+'|'+k]; if(v&&v.some(x=>rm.has(x))) S.extra[code+'|'+k]=v.filter(x=>!rm.has(x)); });
+  S.trips.forEach(t=>{ if(t.user===ME&&t.country===code&&(t.places||[]).some(x=>rm.has(x))) t.places=t.places.filter(x=>!rm.has(x)); }); }
+// chips: the twin follows the chip just tapped; data-mir marks a tick that comes from the twin and is not saved itself
+function mirrorChip(root, code, el){ const n=el.dataset.p||el.dataset.x, o=linkedName(code,n), on=el.classList.contains('on'); delete el.dataset.mir;
+  root.querySelectorAll('.pcard').forEach(c=>{ if(c===el||c.closest('.pgrp[data-g="City"]')) return; const m=c.dataset.p||c.dataset.x; if(m!==n&&m!==o) return; if(on&&c.classList.contains('on')) return; c.classList.toggle('on',on); if(on) c.dataset.mir='1'; else delete c.dataset.mir; }); }
 const canonOf = (code, n) => (canonMap(code)[n]) || n;
 const canonGroup = (code, n) => { const m=canonMap(code), c=canonOf(code,n); return [c, ...Object.keys(m).filter(k=>m[k]===c&&k!==c)]; };
 // Transboundary places: one real place across a border keeps ONE rating and counts as visited in every country it spans.
@@ -2203,6 +2239,8 @@ function badgeEarned(uid){ const npSel = uid===ME ? extraOf('USA','np') : new Se
   (window.US_NP_GEO||[]).forEach(r=>{ if(npSel.has(r[0]) || badgeOwners(['USA'],r[0]).some(u=>u.id===uid)) np.add(r[0]); });
   const ncSel = uid===ME ? extraOf('WHC','nc') : new Set();
   (window.WHC||[]).forEach(r=>{ if(r[1].length ? badgeOwners(r[1],r[0]).some(u=>u.id===uid) : ncSel.has(r[0])) un.add(r[0]); });
+  Object.keys(SITE_LINK).forEach(c=>{ if(c!=='USA') SITE_LINK[c].forEach(([a,w])=>{ if((uid===ME&&(extraHas(c,a)||extraHas(c,w))) || S.trips.some(t=>t.user===uid&&t.country===c&&(t.places||[]).includes(a))) un.add(w); }); }); // parks list ticks count as the UNESCO site too, in every country
+  if(uid===ME) Object.keys(S.extra||{}).forEach(k=>{ if(/^[A-Z]{3}\|nat$/.test(k)) { whcOf(k.slice(0,3)); (S.extra[k]||[]).forEach(n=>{ if(WHCN[n]) un.add(n); }); } });
   Object.entries(NP_WHC).forEach(([p,w])=>{ if(np.has(p)) un.add(w); });
   Object.entries(NP_WHC).forEach(([p,w])=>{ if(un.has(w) && !/Kluane|Waterton/.test(w)) np.add(p); });
   return {np, un}; }
@@ -2218,13 +2256,14 @@ function badgeFocus(){ if(!G || !G.fitBounds) return; const pad = innerWidth>=90
   if(f){ return G.fitBounds(mainBounds(f.geometry), {padding:pad, duration:900, maxZoom:6}); }
   G.fitBounds([[-170,-50],[180,72]], {padding:pad, duration:900}); }
 function toggleBadge(x){ if(RO()) return; const on = !x.me; setBadge(x, on); toast(on?`✓ ${x.n} added`:`${x.n} removed`); const sv=[[document.scrollingElement,document.scrollingElement.scrollTop],...[...document.querySelectorAll('#sheet,#sheet *,.sheet,.sheet *')].filter(e=>e.scrollTop>0).map(e=>[e.id||e.className,e.scrollTop])]; const rs=()=>{ document.scrollingElement.scrollTop=sv[0][1]; sv.slice(1).forEach(([k,t])=>{ const e=document.getElementById(k)||document.getElementsByClassName(k)[0]; if(e) e.scrollTop=t; }); }; showBadges(true); rs(); requestAnimationFrame(rs); setTimeout(rs,60); }
-function setBadge(x, on){ if(RO()) return;
+function setBadge(x, on){ if(RO()) return; x={...x, codes:(x.codes||[]).map(normCode)};
   if(x.cat && !x.codes.length){ S.extra=S.extra||{}; const set=extraOf('WHC','nc'); on?set.add(x.n):set.delete(x.n); S.extra['WHC|nc']=[...set]; save(); refresh(); return; }
   if(!x.cat){ S.extra=S.extra||{}; const set=extraOf('USA','np'); on?set.add(x.n):set.delete(x.n); S.extra['USA|np']=[...set]; }
   if(x.cat || !on){ const code = x.codes[0], nn=bnorm(x.n), names=[x.n, ...(x.cat?[]:[NP_WHC[x.n]||''])].filter(Boolean).map(bnorm);
     if(on && tapPlace(code,x.n)){} else if(on){ const ts=S.trips.filter(t=>t.user===ME&&t.country===code).sort((a,b)=>b.start.localeCompare(a.start)); if(ts.length) ts[0].places=[...(ts[0].places||[]),x.n]; else S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[x.n]}); }
     else S.trips.filter(t=>t.user===ME&&x.codes.includes(t.country)).forEach(t=>t.places=(t.places||[]).filter(p=>{ const q=bnorm(p); return !names.some(n=>q===n||(q.length>=5&&(n.includes(q)||q.includes(n)))); }));
     if(!on && x.cat){ const p=Object.keys(NP_WHC).find(k=>NP_WHC[k]===x.n); if(p){ const set=extraOf('USA','np'); set.delete(p); S.extra['USA|np']=[...set]; } } }
+  if(!on) x.codes.forEach(c=>linkedOff(normCode(c), x.n));
   save(); refresh(); if(on){ if(!x.cat) rateNew('USA', x.n, 'np'); else if(x.codes.length) rateNew(x.codes[0], x.n); } }
 const ST_FULL = {AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',FL:'Florida',HI:'Hawaii',ID:'Idaho',IN:'Indiana',KY:'Kentucky',ME:'Maine',MI:'Michigan',MN:'Minnesota',MO:'Missouri',MT:'Montana',NV:'Nevada',NM:'New Mexico',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OR:'Oregon',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VA:'Virginia',WA:'Washington',WV:'West Virginia',WY:'Wyoming'};
 const stFull = s => (s||'').split(' · ').map(x=>ST_FULL[x]||x).join(' · ');
