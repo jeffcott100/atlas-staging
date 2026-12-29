@@ -11,7 +11,7 @@ const RKEY='atlasRecovery', RESET=(()=>{ const q=new URLSearchParams(location.se
 const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co','sb_publishable_Wr83wupk9MrKXt2MuCIUPg_wg3GkTXy');
 window.ATLAS_SB=SB;
 const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !/^atlas\.(rl|rateAsked)$/.test(k);
-const APPS=['app.js?v=20261229055105','assets/social.js?v=20261229055105','assets/dropdown.js?v=20261229055105'];
+const APPS=['app.js?v=20261229061133','assets/social.js?v=20261229061133','assets/dropdown.js?v=20261229061133'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
 const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=localStorage.getItem(k); } return o; };
@@ -141,10 +141,22 @@ function chip(email){ const row=(a,ic,b,sm)=>'<a class="mitem acct" href="#" dat
   const add=()=>{ const mb=document.getElementById('menuBody'); if(!mb||!mb.firstChild||mb.querySelector('#acctList')) return; mb.insertAdjacentHTML('beforeend',html); };
   const mb=document.getElementById('menuBody'); if(mb){ new MutationObserver(add).observe(mb,{childList:true}); add(); }
   document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-acct]'); if(!a) return; e.preventDefault(); const m=a.dataset.acct; m==='out'?signOutAsk():openDlg(m); },true); }
-async function signOutAsk(){ if(!confirm('Sign out? Your travels stay saved in your account.')) return; if(timer){ clearTimeout(timer); await push(); } await SB.auth.signOut(); clearLocal(); _rm(IKEY); location.reload(); }
+async function signOutAsk(){ if(!confirm('Sign out? Your travels stay saved in your account.')) return;
+  const stuck=()=>{ if(uid) queue(); alert('Could not sign out. Check your connection, then try again.'); };
+  if(timer){ clearTimeout(timer); timer=null; try{ await push(); }catch(x){ return stuck(); } if(/^error/.test(window.ATLAS_LAST_SYNC||'')) return stuck(); }
+  let e; try{ e=(await SB.auth.signOut()).error; if(e&&!offline(e)) e=(await SB.auth.signOut({scope:'local'})).error; }catch(x){ e=x; } if(e) return stuck(); // still signed in: keep everything
+  uid=null; tok=null; ready=false; clearLocal(); _rm(IKEY); location.reload(); }
+window.ATLAS_SIGNOUT=signOutAsk;
 // ---- feedback and delete account: both return what to tell the person, or nothing when it worked ----
 const trouble=e=>e.status===401||e.code==='PGRST301'||e.code==='PGRST303'?'Your sign in has expired. Sign in again, then try once more.':'Something went wrong. Try again in a few minutes.';
 const ask=async q=>{ try{ const r=await q(); return r.error?{...r.error,message:r.error.message,status:r.status}:null; }catch(x){ return {status:0}; } };
+// Change password and/or email. Nothing is called saved until the server accepts it; a new email only takes over once its link is opened.
+window.ATLAS_ACCOUNT=async({password,email:em})=>{ const out={}, ok=[], bad=[];
+  const why=(e,k)=>offline(e)?'Could not connect. Check your connection, then try again.':limited(e)?'Too many requests right now. Wait a few minutes, then try again.':e.code==='same_password'?'Choose a password that’s different from your old one.':e.code==='weak_password'?(e.message||'Choose a stronger password.'):e.code==='reauthentication_needed'?'For your security, sign out and back in, then change your password.':e.code==='email_exists'?'Another account already uses that email.':/^(email_address_invalid|validation_failed)$/.test(e.code||'')?(k==='email'?'Enter a valid email.':'Choose a different password.'):e.name==='AuthSessionMissingError'||e.status===401||e.status===403?'Your sign in has expired. Sign in again, then try once more.':'Something went wrong. Try again in a few minutes.';
+  const run=async(a,o)=>{ try{ const r=await SB.auth.updateUser(a,o); return {e:r.error,u:r.data&&r.data.user}; }catch(x){ return {e:x}; } };
+  if(password!==undefined){ if(password.length<6) bad.push('Password not changed. Use at least 6 characters.'); else { const {e}=await run({password}); if(e) bad.push('Password not changed. '+why(e,'password')); else { out.pwOk=true; ok.push('Password changed.'); } } }
+  if(em!==undefined){ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) bad.push('Email not changed. Enter a valid email.'); else { const {e,u}=await run({email:em},{emailRedirectTo:HOME.replace(/index\.html$/,'')}); if(e) bad.push('Email not changed. '+why(e,'email')); else { out.emOk=true; if(u&&u.email&&u.email.toLowerCase()===em.toLowerCase()){ acct=u.email; ok.push('Email changed.'); } else ok.push('Almost done: open the link we sent to '+em+' to finish changing your email. Until then, keep signing in with '+acct+'.'); } } }
+  out.ok=ok.join(' '); out.err=bad.join(' '); return out; };
 window.ATLAS_EMAIL=()=>acct;
 window.ATLAS_FEEDBACK=async message=>{ const e=await ask(()=>SB.from('feedback').insert({message})); if(!e) return ''; return !e.status?'Could not connect. Check your connection, then try again.':e.status===429?'That’s a lot of feedback at once, thank you! Try again in an hour or so.':e.code==='23514'?'Keep it under 1,000 characters.':trouble(e); };
 // a property, not setItem: the override above sends every setItem to localStorage

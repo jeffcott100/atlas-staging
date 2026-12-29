@@ -1314,7 +1314,7 @@ function showGroups(){
     return `<div class="gcard${on?' on':''}" data-g="${g.id}"><div class="ghead"><b class="gname">${esc(g.name)}</b>${on?'<span class="gcur">Current</span>':''}${window.ATLAS_REAL?'':`<button class="gren" data-r="${g.id}" aria-label="Rename ${esc(g.name)}">✎ Rename</button>`}</div>
       <div class="gavs">${ms.map(u=>`<span class="gm"><span class="av" style="background:${avBg(u)};box-shadow:0 0 0 2.5px ${u.color}">${avIn(u)}</span><small>${esc(u.id===ME?'Me':u.name)}</small></span>`).join('')}<a class="gm mkgadd" href="#/invite" data-ig="${g.id}" aria-label="Invite to ${esc(g.name)}"><span class="av ginv">${ico('userplus',18,2.2)}</span><small>Invite</small></a></div>
       <div class="sub">${ms.length}/12 explorers</div></div>`; };
-  openSheet(`<h2>My groups</h2><div class="glist">${GRPS.map(card).join('')}</div>${window.ATLAS_REAL?'':`<div class="gnew" id="gNew"><button type="button" class="btn ghost" id="gNewB">${ico('plus',16,2.6)} Create new group</button></div>`}`,'full');
+  openSheet(`<h2>Friend groups</h2><div class="glist">${GRPS.map(card).join('')}</div>${window.ATLAS_REAL?'':`<div class="gnew" id="gNew"><button type="button" class="btn ghost" id="gNewB">${ico('plus',16,2.6)} Create new group</button></div>`}`,'full');
   { const nb=$('#gNewB'); if(nb) nb.onclick=e=>{ e.stopPropagation(); const w=$('#gNew'); w.innerHTML=`<div class="gcard gnewf"><b>New group</b><input class="gin" id="gNewIn" maxlength="40" placeholder="Group name" aria-label="Group name"><div class="gnewbt"><button type="button" class="btn ghost" id="gNewX">Cancel</button><button type="button" class="btn" id="gNewOk">Create</button></div></div>`; const inp=$('#gNewIn'); inp.focus();
     const mk=()=>{ const v=inp.value.trim(); if(!v){ inp.focus(); return; } const g={id:'g'+Date.now().toString(36), name:v, members:[ME]}; GRPS.push(g); GACT=g.id; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Created '+v); showGroups(); };
     $('#gNewOk').onclick=mk; $('#gNewX').onclick=()=>showGroups(); inp.onkeydown=ev=>{ if(ev.key==='Enter') mk(); if(ev.key==='Escape') showGroups(); }; }; }
@@ -2385,38 +2385,51 @@ function showBadges(keep){
   const bs=$('#bSort'); if(bs) bs.onchange=()=>{ badgeSort=bs.value; badgeMore=0; showBadges(true); };
   const m=$('#bMore'); if(m) m.onclick=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; badgeMore++; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; };
 }
+// Email shown for a signed-in person is the one on their account, never a leftover local value
+const acctEmail = () => window.ATLAS_REAL ? (window.ATLAS_EMAIL()||'') : (localStorage.getItem('pp_email')||'traveler@example.com');
+const acctSay = (sel,r) => { const m=$(sel); if(!m) return; m.className='acmsg'+(r.err?' bad':r.ok?' good':''); m.innerHTML=[r.ok,r.err,r.info].filter(Boolean).map(x=>`<div>${esc(x)}</div>`).join(''); if(m.scrollIntoView) m.scrollIntoView({block:'nearest'}); };
 function showEditProfile(){
-  const u=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=localStorage.getItem('pp_email')||'traveler@example.com', taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
-  openSheet(`<div class="pfx"><h2>Profile</h2><div class="sub">How friends see you on Atlas.</div>
+  const u=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=acctEmail(), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
+  openSheet(`<div class="pfx"><div class="pfhd"><h2>Profile</h2><a class="pfset" href="#/settings">${ico('gear',16,2.2)} Settings</a></div><div class="sub">How friends see you on Atlas.</div>
    <div class="pfav"><div class="av" style="background:${avBg(u)}">${avIn(u,0)}</div></div>
    <label for="pfName">Name</label><input class="pfin" id="pfName" value="${esc(u.name)}" autocomplete="name" maxlength="40">
    <label for="pfUser">Username</label><input class="pfin" id="pfUser" value="${esc(un)}" autocomplete="username">
    <label for="pfEmail">Email</label><input class="pfin" id="pfEmail" type="email" value="${esc(em)}" autocomplete="email">
    <label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:#eef0f3" alt="${k}"></button>`).join('')}${AVICONS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:#eef0f3" alt="${k}"></button>`).join('')}</div>
    <label>Your color</label><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>
-   <button class="btn" id="pfSave">Save changes</button></div>`,'full');
+   <div class="acmsg" id="pfMsg" role="status"></div><button class="btn" id="pfSave">Save changes</button></div>`,'full');
   const keep=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; showEditProfile(); if($('#sheet')) $('#sheet').scrollTop=st; };
-  $('#pfSave').onclick=()=>{ const nm=$('#pfName').value.trim(); if(nm) user(ME).name=nm; localStorage.setItem('pp_user',$('#pfUser').value.trim()); localStorage.setItem('pp_email',$('#pfEmail').value.trim()); save(); refresh(); keep(); toast('Profile updated'); };
+  $('#pfSave').onclick=async()=>{ const nm=$('#pfName').value.trim(), em=$('#pfEmail').value.trim(), b=$('#pfSave'); if(b.disabled) return; if(nm) user(ME).name=nm; localStorage.setItem('pp_user',$('#pfUser').value.trim());
+    if(!window.ATLAS_REAL) localStorage.setItem('pp_email',em); save(); refresh();
+    if(window.ATLAS_REAL && em.toLowerCase()!==acctEmail().toLowerCase()){ b.disabled=true; acctSay('#pfMsg',{info:'Saving…'}); const r=await window.ATLAS_ACCOUNT({email:em}); if(b.isConnected){ b.disabled=false; if(!r.err) $('#pfEmail').value=acctEmail(); acctSay('#pfMsg',r); } return; }
+    keep(); toast('Profile updated'); };
   document.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ b.dataset.a?localStorage.setItem('atlas.avatar',b.dataset.a):localStorage.removeItem('atlas.avatar'); preAv(); refresh(); keep(); });
   document.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; document.documentElement.style.setProperty('--jeff', LT(b.dataset.c)); save(); refresh(); keep(); });
 }
 function showSettings(){
-  const me=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=localStorage.getItem('pp_email')||'traveler@example.com';
+  const me=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=acctEmail();
   openSheet(`<h2>Settings</h2>
    <h3 class="lbl">Ratings</h3><label for="setRate">Ask me to rate</label><select id="setRate"><option value="each"${rateMode()==='each'?' selected':''}>After each place I log</option><option value="daily"${rateMode()==='daily'?' selected':''}>Once a day</option></select>
-   <h3 class="lbl">Notifications</h3><div class="ntogs">${[['group','Group messages','New messages in your group chats'],['friends','Friends logging travels','When a friend logs a new trip or place'],['rate','Places to rank and rate','Reminders for places waiting for your rating']].map(([k,l,d])=>`<label class="ntog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-n="${k}"${localStorage.getItem('pp_notif_'+k)==='0'?'':' checked'}><i aria-hidden="true"></i></label>`).join('')}</div>
+   <h3 class="lbl">Notifications</h3><div class="ntogs">${[...(window.ATLAS_REAL?[]:[['group','Group messages','New messages in your group chats']]),['friends','Friends logging travels','When a friend logs a new trip or place'],['rate','Places to rank and rate','Reminders for places waiting for your rating']].map(([k,l,d])=>`<label class="ntog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-n="${k}"${localStorage.getItem('pp_notif_'+k)==='0'?'':' checked'}><i aria-hidden="true"></i></label>`).join('')}</div>
    <h3 class="lbl">Account</h3><label for="setUser">Username</label><input id="setUser" value="${esc(un)}" autocomplete="username">
    <label for="setEmail">Email</label><input id="setEmail" type="email" value="${esc(em)}" autocomplete="email">
    <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password"><button type="button" class="linkbtn" id="setForgot" style="background:none;border:0;padding:4px 0;color:var(--jeff,inherit);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer">Forgot password?</button>
-   <button class="btn" id="setSave">Save changes</button><button class="btn ghost" id="setOut">Sign out</button>
+   <div class="acmsg" id="setMsg" role="status"></div><button class="btn" id="setSave">Save changes</button>${window.ATLAS_REAL?'<button class="btn ghost" id="setOut">Sign out</button>':''}
    ${window.ATLAS_REAL?`<h3 class="lbl">Feedback</h3><div id="fbBox"></div>`:''}
-   <h3 class="lbl">Privacy and data</h3><div class="mlist"><a class="mitem" href="#/privacy"><span class="mic">${ico('lock',18,2.2)}</span><span class="mtx2"><b>Privacy</b><small>What’s stored and who can see it</small></span>${ico('chev',16,2.4)}</a>${window.ATLAS_REAL?`<a class="mitem" href="#/deleteaccount"><span class="mic">${ico('trash',18,2.2)}</span><span class="mtx2"><b>Delete account</b><small>Remove your account and all your data</small></span>${ico('chev',16,2.4)}</a>`:''}</div>`,'full');
+   <h3 class="lbl">Privacy and data</h3><div class="mlist"><a class="mitem" href="#/privacy"><span class="mic">${ico('lock',18,2.2)}</span><span class="mtx2"><b>Privacy</b><small>What’s stored and who can see it</small></span>${ico('chev',16,2.4)}</a>${window.ATLAS_REAL?`<a class="mitem" href="#/deleteaccount"><span class="mic">${ico('trash',18,2.2)}</span><span class="mtx2"><b>Delete account</b><small>Remove your account and all your data</small></span>${ico('chev',16,2.4)}</a>`:''}</div>
+   <button class="btn ghost" id="setBack">‹ Back to profile</button>`,'full');
+  $('#setBack').onclick=()=>{ location.hash='#/editprofile'; };
   if(window.ATLAS_REAL) feedbackForm();
-  $('#setSave').onclick=()=>{ localStorage.setItem('pp_user',$('#setUser').value.trim()); localStorage.setItem('pp_email',$('#setEmail').value.trim()); $('#setPw').value=''; toast('Account updated'); };
+  $('#setSave').onclick=async()=>{ const un2=$('#setUser').value.trim(), em2=$('#setEmail').value.trim(), pw=$('#setPw').value, b=$('#setSave'); if(b.disabled) return; localStorage.setItem('pp_user',un2);
+    if(!window.ATLAS_REAL){ localStorage.setItem('pp_email',em2); $('#setPw').value=''; toast('Account updated'); return; }
+    const ch={}; if(pw) ch.password=pw; if(em2.toLowerCase()!==acctEmail().toLowerCase()) ch.email=em2;
+    if(!ch.password&&!('email' in ch)){ acctSay('#setMsg',{ok:'Changes saved.'}); return; }
+    b.disabled=true; b.textContent='Saving…'; acctSay('#setMsg',{}); const r=await window.ATLAS_ACCOUNT(ch); if(!b.isConnected) return; b.disabled=false; b.textContent='Save changes';
+    if(r.pwOk) $('#setPw').value=''; if(r.emOk) $('#setEmail').value=acctEmail(); acctSay('#setMsg',r); };
   $('#setForgot').onclick=()=>{ const e=$('#setEmail').value.trim(); window.ATLAS_RESET(e==='traveler@example.com'?'':e); };
   $('#setRate').onchange=e=>{ localStorage.setItem(RMK,e.target.value); toast(e.target.value==='daily'?'You will be asked once a day':'You will be asked after each place'); rateBadge(); };
   document.querySelectorAll('.ntog input').forEach(c=>c.onchange=()=>{ localStorage.setItem('pp_notif_'+c.dataset.n, c.checked?'1':'0'); toast(c.checked?'Notifications on':'Notifications off'); });
-  $('#setOut').onclick=()=>toast('Sign out is not available in the prototype');
+  if($('#setOut')) $('#setOut').onclick=()=>window.ATLAS_SIGNOUT();
 }
 // Feedback: the database takes the message for the signed-in person only, with its own length and rate limits. A failed send keeps the text.
 function feedbackForm(){ const MAX=1000, b=$('#fbBox'); b.innerHTML=`<form class="fbf" novalidate><label for="fbMsg">What’s working, and what isn’t?</label><textarea id="fbMsg" rows="4" maxlength="${MAX}" placeholder="Tell us in a few words"></textarea>
@@ -2445,11 +2458,10 @@ function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classLi
 function closeMenu(){ $('#menu').classList.add('hidden'); $('#menuBg').classList.add('hidden'); }
 function drawMenu(){
   const mb = $('#menuBody');
-  const g = curG(), cur = location.hash.split('/')[1]||'';
+  const cur = (x=>x==='settings'?'editprofile':x)(location.hash.split('/')[1]||'');
   const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
-  mb.innerHTML = `<h3 class="mlbl">You</h3><div class="mlist">${it('#/editprofile',ico('user',18,2.2),'Profile','Picture, name, color')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/lived',ico('house',18,2.2),'Places I lived',pl(livedList().length,'place'))}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length+(()=>{ try{ return (JSON.parse(localStorage.getItem('atlas.wishp'))||[]).length; }catch(e){ return 0; } })(),'place'))}${it('#/settings',ico('gear',18,2.2),'Settings','Username, password, account')}</div>
-   <h3 class="mlbl">Groups</h3><a class="mgroup" href="#/groups"><span class="mgav">${S.users.slice(0,4).map(u=>`<span class="av" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</span><span class="mtx2"><small>Current group</small><b>${esc(g.name)}</b><small>${pl(S.users.length,'member')}</small></span>${ico('chev',16,2.4)}</a>
-   <div class="mlist">${it('#/groups',ico('user',18,2.2),'My groups',pl(GRPS.length,'group'))}</div>`;
+  mb.innerHTML = `<h3 class="mlbl">You</h3><div class="mlist">${it('#/editprofile',ico('user',18,2.2),'Profile','Picture, name, settings')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/lived',ico('house',18,2.2),'Places I lived',pl(livedList().length,'place'))}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length+(()=>{ try{ return (JSON.parse(localStorage.getItem('atlas.wishp'))||[]).length; }catch(e){ return 0; } })(),'place'))}</div>
+   <div class="mlist mfg">${it('#/groups',ico('user',18,2.2),'Friend groups',pl(GRPS.length,'group'))}</div>`;
 }
 $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuBg').onclick = closeMenu;
 $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu(); });

@@ -520,12 +520,6 @@ body:has(#sheet:not(.hidden)) #h2hbar,body:has(#sheet:not(.hidden)) #layers{disp
 .tabs{background:var(--line);border-radius:999px;padding:4px;gap:0;border:none}
 .tabs button{flex:1;border-radius:999px;padding:8px 0;font:800 14px Nunito,sans-serif}
 .tabs button.on{background:#fff;box-shadow:0 2px 6px rgba(80,60,30,.12)}
-.mgroup{display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:22px;padding:14px;text-decoration:none;margin-bottom:6px}
-.mgroup .mtx2 small{color:#ffffffa8}
-.mgav{display:flex;flex:none}
-.mgav .av{width:30px;height:30px;border-radius:50%;overflow:hidden;margin-left:-9px;box-shadow:0 0 0 2px var(--ink);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff}
-.mgav .av:first-child{margin-left:0}
-.mgav .av img{width:100%;height:100%;object-fit:cover}
 .mlbl{font:900 11px Nunito,sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--soft);margin:16px 4px 8px}
 .mlist{display:flex;flex-direction:column;gap:8px}
 .mitem{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 12px;text-decoration:none;color:var(--ink);box-shadow:0 2px 8px rgba(80,60,30,.06);border:2px solid transparent}
@@ -536,7 +530,7 @@ body:has(#sheet:not(.hidden)) #h2hbar,body:has(#sheet:not(.hidden)) #layers{disp
 .mtx2{flex:1;min-width:0;display:flex;flex-direction:column}
 .mtx2 b{font:900 15px/1.2 Nunito,sans-serif}
 .mtx2 small{font:700 12px/1.25 Nunito,sans-serif;color:var(--soft)}
-.mitem>svg:last-child,.mgroup>svg:last-child{flex:none;opacity:.45}
+.mitem>svg:last-child{flex:none;opacity:.45}
 .mitem .dot{width:12px;height:12px;border-radius:50%;flex:none}
 /* header: visited + flag strip + #1 focus */
 .counters{flex-wrap:wrap;justify-content:flex-end;max-width:min(330px,46vw);row-gap:5px}
@@ -574,7 +568,6 @@ body.sites #siteKey{display:flex;position:fixed;left:50%;transform:translateX(-5
 .tagline{font:700 10.5px/1.2 Nunito,sans-serif;white-space:nowrap;letter-spacing:.1px}
 /* wave: side menu trimmed */
 #menu .mlbl:first-child{margin-top:0}
-#menu .mgroup{margin-bottom:8px}
 /* wave: bottom nav in side-menu style */
 #nav{background:var(--bg);border-top:none;border-radius:26px 26px 0 0;box-shadow:0 -6px 22px rgba(80,60,30,.10);padding:6px 8px env(safe-area-inset-bottom);gap:4px}
 #nav a{gap:2px;color:var(--soft);font:800 10.5px Nunito,sans-serif}
@@ -1838,3 +1831,8 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .tstat .tile b,.tstat .tile small{white-space:nowrap}.tstat .tile small{display:block}
 .tstat .tu{font-style:normal;font-size:12px;font-weight:800;color:var(--soft)}
 @media (max-width:560px){.tiles.tstat{padding:14px 2px}.tstat .tile{padding:2px 3px}.tstat .tile b{font-size:17px}.tstat .tile small{font-size:9.5px;letter-spacing:.2px}.tstat .tu{font-size:11px}}
+/* Profile header: quiet Settings link; save results under the form */
+.pfhd{display:flex;align-items:center;justify-content:space-between;gap:12px}.pfhd h2{margin:0}
+.pfset{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--ink);text-decoration:none;font:800 13px Nunito,sans-serif;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff}
+.acmsg{font:700 13px/1.4 Nunito,sans-serif;text-wrap:pretty;overflow-wrap:anywhere}.acmsg:not(:empty){margin:12px 0 0}.acmsg.good{color:#23733a}.acmsg.bad{color:#b3261e}.acmsg.bad div:first-child:not(:last-child){color:#23733a}
+#menu .mfg{margin-top:10px}
