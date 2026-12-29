@@ -13,6 +13,11 @@ const TL={territory:'Territory',country:'Country',city:'City',site:'UNESCO',natu
 function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
   m.S.trips.filter(t=>t.user===uid).forEach(t=>{ if(!seen.has(t.country)){ seen.add(t.country); out.push({c:t.country,n:null,t:'country'}); }
     (t.places||[]).forEach(n=>{ const k=t.country+'|'+n; if(seen.has(k)) return; seen.add(k); out.push({c:t.country,n,t:typeOf(t.country,n)}); }); });
+  if(window.ATLAS_REAL&&uid!==M().ME){ const u=m.ALLU.find(x=>x.id===uid)||{}, d=u.ratings||{}, C=window.ATLAS_CANON, cf=(c,n)=>C?C.of(c,n):n; // real members: only ratings they gave themselves
+    Object.keys(u.extra||{}).forEach(k=>{ const c=k.slice(0,3); if(/^[A-Z]{3}\|(np|nat)$/.test(k)) u.extra[k].forEach(n=>{ if(!seen.has(c+'|'+n)){ seen.add(c+'|'+n); out.push({c,n,t:typeOf(c,n)}); } }); });
+    const have=new Set(out.filter(x=>x.n).map(x=>x.c+'|'+cf(x.c,x.n))); Object.keys(d).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(!/^[A-Z]{3}$/.test(c)||have.has(c+'|'+cf(c,n))) return; have.add(c+'|'+cf(c,n)); out.push({c,n,t:typeOf(c,n)}); });
+    const L=out.filter(x=>x.n&&(x.v=AtlasRate.get(x.c,x.n,d))&&RT[x.v]); L.forEach(x=>{ x.real=1; x.sc=RT[x.v][2]+hsh(x.c+x.n+uid); });
+    ['territory','city','site','nature'].forEach(t=>{ const l=L.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); }); return L; }
   out.forEach(x=>{ let r=hsh(uid+(x.n||x.c)); if(uid===M().ME&&x.t==='nature') r=.55+r*.45; x.v=r<.38?'love':r<.72?'rec':r<.9?'neutral':'no'; x.sc=RT[x.v][2]+hsh(x.c+(x.n||'')+uid); });
   ['country','territory','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
   if(uid===M().ME&&window.AtlasRate&&AtlasRate.all){ const C=window.ATLAS_CANON, cf=(c,n)=>C?C.of(c,n):n, have=new Set(out.filter(x=>x.n).map(x=>x.c+'|'+cf(x.c,x.n)));
@@ -21,7 +26,7 @@ function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
   if(uid===M().ME&&window.AtlasRate){ out.forEach(x=>{ const v=x.n&&AtlasRate.get(x.c,x.n); if(v&&RT[v]){ x.v=v; x.real=1; x.sc=RT[v][2]+hsh(x.c+x.n+uid); } }); for(let i=out.length-1;i>=0;i--) if(!out[i].real) out.splice(i,1); } // Dec 26: your own list shows only places you actually rated (no made-up 'Loved' on unrated countries)
   ['country','territory','city','site','nature'].forEach(t=>{ const l=out.filter(x=>x.t===t).sort((a,b)=>b.sc-a.sc); l.forEach((x,i)=>{ x.rank=i+1; x.of=l.length; }); });
   return out; }
-const RC={}; const ratingsC=uid=>uid===M().ME?ratingsOf(uid):(RC[uid]||(RC[uid]=ratingsOf(uid)));
+const RC={}; const ratingsC=uid=>uid===M().ME||window.ATLAS_REAL?ratingsOf(uid):(RC[uid]||(RC[uid]=ratingsOf(uid)));
 const friends=()=>M().S.users.filter(u=>u.id!==M().ME);
 const nm=x=>x.n||M().cname(x.c);
 const ofLbl=(x)=>`#${x.rank} of ${x.of} ${x.t==='country'?'countries':x.t==='city'?'cities':x.t==='site'?'UNESCO sites':x.t==='territory'?'territories':'nature spots'}`;
@@ -35,13 +40,15 @@ const MATCHTIP='Match is the average of how friends in this group rated this pla
 const placeHref=x=>`#/place/${x.c}${x.n?'/'+encodeURIComponent(x.n):''}`;
 
 // ---------- 1) invites ----------
-const LINK=(location.host+location.pathname).replace(/index\.html$/,'')+'?invite=explorers-7Q4K';
+const linkOf=g=>(location.host+location.pathname).replace(/index\.html$/,'')+'?invite='+(window.ATLAS_REAL?encodeURIComponent(g&&g.code||''):'demo');
+let LINK='';
 function inviteCard(){ const m=M(), me=m.user(M().ME), gm=m.gMembers(m.curG()), FV={}; gm.forEach(u=>{ const f=m.firstVisit(u.id); Object.keys(f).forEach(c=>{ if(!FV[c]||f[c]<FV[c]) FV[c]=f[c]; }); }); const GC=m.allCountries().filter(c=>m.counted(c)&&gm.some(u=>m.stats(u.id,c))).sort((a,b)=>(FV[a]||'9').localeCompare(FV[b]||'9')||m.cname(a).localeCompare(m.cname(b))), n=GC.length; // flags: earliest visit first
   return `<div class="mkinv" style="--uc:${me.color}"><div class="mkinvtop"><div class="logo sm" role="img" aria-label="Atlas"><span aria-hidden="true">Atl<svg class="la"><use href="#lgA"/></svg>s</span></div><span class="mkinvtag">Invite</span></div>
    <div class="row" style="gap:12px;margin-top:14px">${av(me,54)}<div style="flex:1;min-width:0"><b class="mkinvh">${m.esc(me.name)} invited you to ${m.esc(m.curG().name)}</b><div class="sub">${gm.length} explorer${gm.length===1?'':'s'} · ${n} countr${n===1?'y':'ies'} explored</div></div></div>
    <div class="mkinvflags">${GC.slice(0,9).map(c=>m.circFlag(c)).join('')}${GC.length>9?`<span class="mkmore">+${GC.length-9}</span>`:''}</div>
    <div class="mkinvcta">Join the group</div></div>`; }
-function showInvite(native){ const m=M();
+function showInvite(native){ const m=M(); LINK=linkOf(m.curG());
+  if(window.ATLAS_REAL&&!m.curG().code){ m.openSheet(m.curG().id==='friends'?`<h2>Invite friends</h2><div class="sub">You’re not in a group yet. Open the invite link a friend sent you and you’ll join their group. After that, you can share the link from here.</div>`:`<h2>Invite friends</h2><div class="sub">The invite link for <b>${m.esc(m.curG().name)}</b> is switched off right now.</div>`,'full'); return; }
   m.openSheet(`<h2>Invite friends</h2><div class="sub">Anyone with the link joins <b>${m.esc(m.curG().name)}</b>. Groups hold up to 12.</div>
    <h3 class="lbgh lbtop">${grpPill()}<span class="mkseats">${m.gMembers(m.curG()).length}/12 seats</span></h3>
    <label class="mklbl">Preview</label>${inviteCard()}
@@ -146,8 +153,8 @@ function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[], PI=n&&
   document.body.classList.toggle('mkplace1',!!n);
   m.body().querySelectorAll('.mkrtb').forEach(b=>b.onclick=()=>{ AtlasRate.set(c,n,b.dataset.v); m.toast(`Rated ${RT[b.dataset.v][1]}`); const sc=m.body().scrollTop; showPlace(c,n); m.body().scrollTop=sc; });
   wireActs(m.body(),()=>showPlace(c,n)); const s=m.body().querySelector('.mkplace'); if(s) s.onchange=()=>location.hash=`#/place/${c}${s.value?'/'+encodeURIComponent(s.value):''}`; }
-let FRT='country';
-function showFriend(uid){ const m=M(), u=m.user(uid)||friends()[0], L=ratingsC(u.id).filter(x=>x.t===FRT||(FRT==='site'&&x.t==='site')).sort((a,b)=>a.rank-b.rank), mine=ratingsC(M().ME);
+let FRT=window.ATLAS_REAL?'city':'country'; // real accounts rate places, not whole countries
+function showFriend(uid){ const m=M(), u=m.user(uid)||friends()[0]; if(!u||u.id===m.ME){ location.replace('#/leaderboard'); return; } const L=ratingsC(u.id).filter(x=>x.t===FRT||(FRT==='site'&&x.t==='site')).sort((a,b)=>a.rank-b.rank), mine=ratingsC(M().ME);
   m.openSheet(`<div class="row mehead">${av(u,52)}<div style="flex:1"><h2 style="margin:0" class="pname">${m.esc(u.name)}'s rankings</h2><div class="sub">${ratingsC(u.id).length} places rated</div></div></div>
    <select class="mkfsel" aria-label="Friend">${friends().map(f=>`<option value="${f.id}" data-ico="${m.esc(av(f,22))}"${f.id===u.id?' selected':''}>${m.esc(f.name)}</option>`).join('')}</select>
    <div class="seg mkseg">${[['country','Countries'],['city','Cities'],['site','UNESCO'],['nature','Nature']].map(([k,l])=>`<button data-k="${k}" class="${FRT===k?'on':''}">${l}</button>`).join('')}</div>

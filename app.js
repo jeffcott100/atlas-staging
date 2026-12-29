@@ -14,12 +14,15 @@ if(!S || !S.users) S = seed();
 if(S.pal!==4 || S.lv!==1 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=4; S.lv=1; localStorage.setItem(KEY, JSON.stringify(S)); }
 (S.trips||[]).forEach(t=>{ if(t.places) t.places=[...new Set(t.places.map(x=>x==='New York City'?'New York':x))]; });
 if(window.ATLAS_REAL){ S.users=S.users.filter(u=>u.id==='jeff'); S.trips=(S.trips||[]).filter(t=>t.user==='jeff'); } // signed-in accounts see real members only; demo keeps the fictional friends
+// Real group members, loaded by cloud.js. They live in memory only: save() never writes them into this account.
+const addPeople = () => { if(!window.ATLAS_REAL) return; const P=window.ATLAS_PEOPLE||[]; S.users=[...S.users.filter(u=>u.id==='jeff'), ...P.map(p=>({...p, trips:undefined}))]; S.trips=[...(S.trips||[]).filter(t=>t.user==='jeff'), ...P.flatMap(p=>p.trips.map(t=>({...t, user:p.id})))]; };
+addPeople();
 S.users.forEach(u=>{ if(!u.born && u.id!=='jeff'){ const d=SEED_USERS.find(x=>x.id===u.id); if(d&&d.born) u.born=d.born; } }); // every demo profile has a birth country
 // one park, one name: registry entries also curated in English are renamed to the English name; saved ticks/trip places follow
 const PARK_EN = window.PARK_EN || {CZE:{'České Švýcarsko':'Bohemian Switzerland'}};
 Object.entries(PARK_EN).forEach(([c,m])=>{ const R=(window.NAT_PARKS||{})[c]; if(R) R.list=[...new Set(R.list.map(x=>m[x]||x))]; const G=window.PLACE_GEO=window.PLACE_GEO||{}; Object.entries(m).forEach(([l,e])=>{ if(G[c+'|'+l] && !G[c+'|'+e]) G[c+'|'+e]=G[c+'|'+l]; });
   S.extra=S.extra||{}; ['np','nat'].forEach(k=>{ const v=S.extra[c+'|'+k]; if(v) S.extra[c+'|'+k]=[...new Set(v.map(x=>m[x]||x))]; }); (S.trips||[]).forEach(t=>{ if(t.country===c && t.places) t.places=[...new Set(t.places.map(x=>m[x]||x))]; }); });
-S.cgeo=S.cgeo||{}; // user-added cities: 'CODE|Name' -> [lat,lng]
+S.cgeo=S.cgeo||{}; { const mg={}; (window.ATLAS_PEOPLE||[]).forEach(p=>Object.assign(mg,p.cgeo)); S.cgeo=Object.assign(Object.create(mg),S.cgeo); } /* members' added cities are looked up behind mine, and never saved with mine */ // user-added cities: 'CODE|Name' -> [lat,lng]
 const fmtWk = w => { w=+w||0; return w<10 ? String(+w.toFixed(1)) : String(Math.round(w)); };
 const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
 const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
@@ -65,7 +68,7 @@ const AVFALL={p9:'p8',p13:'p12',p14:'p11',p17:'p4',p19:'p33',p22:'p18',p23:'p4',
 window.avFix=k=>AVFALL[k]||k;
 const avFix=k=>AVFALL[k]||k;
 const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp?v=19':'.svg');
-const avOf = u => avFix(u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||''));
+const avOf = u => avFix(u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : (window.ATLAS_REAL ? u.avatar||'' : (SEED_USERS.find(s=>s.id===u.id)||{}).avatar||''));
 const bornFlag = u => u&&u.born ? `<span class="avflag" title="Born in ${esc(pkName(bornKey(u)))}">${pkFlag(bornKey(u),14)}</span>` : '';
 const avIn = (u,fm=0) => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+(fm===2?bornCirc(u):fm?bornFlag(u):''); };
 const bornCirc = u => u&&u.born ? `<span class="avflag avcirc" title="Born in ${esc(pkName(bornKey(u)))}">${pkCirc(bornKey(u))}</span>` : '';
@@ -81,7 +84,10 @@ let GRPS; try { GRPS = JSON.parse(localStorage.getItem('atlas.groups')); } catch
 if(!Array.isArray(GRPS) || !GRPS.length) GRPS = window.ATLAS_REAL ? [{id:'friends',name:'Friends',members:null}] : GDEF;
 GRPS.forEach(g=>{ if(g.id==='friends' && g.name==='Friends league') g.name='Explorers Club'; });
 let GACT = localStorage.getItem('atlas.group') || 'friends'; if(!GRPS.find(g=>g.id===GACT)) GACT='friends';
-const saveG = () => { localStorage.setItem('atlas.groups', JSON.stringify(GRPS)); localStorage.setItem('atlas.group', GACT); };
+// Signed in: groups come from the server. No group yet = just me.
+const realGroups = () => { if(!window.ATLAS_REAL) return; const G=window.ATLAS_GROUPS||[]; GRPS = G.length ? G.map(g=>({id:g.id,name:g.name,code:g.code,members:g.members})) : [{id:'friends',name:'Friends',members:null}]; if(!GRPS.find(g=>g.id===GACT)) GACT=GRPS[0].id; };
+realGroups();
+const saveG = () => { if(!window.ATLAS_REAL) localStorage.setItem('atlas.groups', JSON.stringify(GRPS)); localStorage.setItem('atlas.group', GACT); };
 const GMAX = 12; // group cap
 const capM = l => l.length<=GMAX ? l : [...l.filter(u=>u.id==='jeff').slice(0,1), ...l.filter(u=>u.id!=='jeff')].slice(0,GMAX);
 GRPS.forEach(g=>{ if(g.members && g.members.length>GMAX){ const k=g.members.includes('jeff')?['jeff']:[]; g.members=[...k,...g.members.filter(x=>x!=='jeff')].slice(0,GMAX); } });
@@ -91,7 +97,7 @@ window.ATLAS_CAN_ADD = g => { g=g||curG(); if(gMembers(g).length>=GMAX){ (typeof
 const curG = () => GRPS.find(g=>g.id===GACT);
 window.ATLAS_GROUP=()=>{ const g=curG(); return {id:g.id,name:g.name,members:gMembers(g).map(u=>u.id)}; };
 window.atlasViewTrip=(uid,code)=>{ location.hash='#/country/'+code; setTimeout(()=>{ if(uid && uid!==ME && user(uid)) setPlayer(uid); else if(PLAYER) setPlayer(null); },0); };
-function applyGroup(){ if(S.users!==ALLU && S.users.length>=ALLU.length) ALLU=S.users; S.users = gMembers(curG()); }
+function applyGroup(){ if(!window.ATLAS_REAL && S.users!==ALLU && S.users.length>=ALLU.length) ALLU=S.users; S.users = gMembers(curG()); }
 applyGroup();
 // Group chat auto-post: each save that adds a trip or places for me posts one summary line, e.g. "Jeff added Japan: Tokyo, Kyoto".
 let TSNAP = null, TIN = 0; ['pointerdown','keydown','click'].forEach(e=>addEventListener(e,()=>{ TIN=Date.now(); },true));
@@ -100,14 +106,14 @@ const tPost = () => { const now = tSnap(), was = TSNAP; TSNAP = now; if(!was || 
   Object.keys(now).forEach(c=>{ const a=now[c], b=was[c]; const np=[...a.p].filter(x=>!b||!b.p.has(x)); if(!b || np.length || a.n>b.n) parts.push(esc0(cname(c))+(np.length?': '+np.join(', '):'')); });
   if(!parts.length) return; const nm = ((user(ME)||{}).name||'I').split(' ')[0]; window.chatPost(nm+' added '+(parts.length>3?parts.slice(0,3).join(' · ')+' and '+(parts.length-3)+' more':parts.join(' · '))); };
 const esc0 = x => String(x==null?'':x);
-const save = () => { lvNorm(); localStorage.setItem(KEY, JSON.stringify({...S, users:ALLU})); try{ tPost(); }catch(e){ console.warn('chat post', e); } };
+const save = () => { lvNorm(); localStorage.setItem(KEY, JSON.stringify(window.ATLAS_REAL ? {...S, users:ALLU.filter(u=>u.id===ME), trips:S.trips.filter(t=>t.user===ME)} : {...S, users:ALLU})); try{ tPost(); }catch(e){ console.warn('chat post', e); } };
 save();
 // 12 distinct, well-separated saturated member colors, one per player (groups max 12). No light shades.
 const LT = c => /^#[0-9a-f]{6}$/i.test(c||'') ? mix(c,.38) : c; // light UI/theme version of a saturated user color
 const PALETTE = ['#e53935','#ff6d00','#f9a825','#43a047','#00897b','#00b8d4','#1e88e5','#3949ab','#8e24aa','#d81b60','#8d5524','#37474f'];
 // Remap every player to the perceptually nearest palette color (hue first), unique per player:
 // global greedy over (player,color) pairs so the closest matches win. One-time v2 pass re-reads seed colors.
-(()=>{ const hsl=h=>{ h=String(h||'').replace('#',''); if(h.length===3) h=h.replace(/./g,'$&$&'); const n=parseInt(h,16)||0, r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, dd=mx-mn;
+const uniqueColors = ()=>{ const hsl=h=>{ h=String(h||'').replace('#',''); if(h.length===3) h=h.replace(/./g,'$&$&'); const n=parseInt(h,16)||0, r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, dd=mx-mn;
     let H=0; if(dd){ H = mx===r ? ((g-b)/dd)%6 : mx===g ? (b-r)/dd+2 : (r-g)/dd+4; H*=60; if(H<0) H+=360; } return [H, dd? dd/(1-Math.abs(2*l-1)) : 0, l]; };
   const d=(a,b)=>{ const x=hsl(a),y=hsl(b); let dh=Math.abs(x[0]-y[0]); dh=Math.min(dh,360-dh)/180; const sw=Math.min(x[1],y[1]); return 4*(dh*sw)**2+(x[1]-y[1])**2*.1+(x[2]-y[2])**2*.5; };
   const v2=!localStorage.getItem('atlas.colmap4');
@@ -115,7 +121,8 @@ const PALETTE = ['#e53935','#ff6d00','#f9a825','#43a047','#00897b','#00b8d4','#1
   const pairs=[]; ALLU.forEach(u=>{ const c0=src(u); PALETTE.forEach(c=>pairs.push([d(c0,c),u,c])); }); pairs.sort((a,b)=>a[0]-b[0]);
   const done=new Set(), used=new Set(); let ch=false;
   pairs.forEach(([,u,c])=>{ if(done.has(u)||used.has(c)) return; done.add(u); used.add(c); if(String(u.color).toLowerCase()!==c){ u.color=c; ch=true; } });
-  localStorage.setItem('atlas.colmap4','1'); if(ch) save(); })();
+  localStorage.setItem('atlas.colmap4','1'); if(ch) save(); };
+uniqueColors();
 const user = id => S.users.find(u=>u.id===id);
 
 // ---------- countries ----------
@@ -255,7 +262,7 @@ const rw = (list, seen) => { let n=0, d=0; list.forEach((x,i)=>{ d+=1/Math.sqrt(
 // Dec 28 (Jeff): a birth country counts as explored by itself. Read from the profile every time, never stored as a trip, so clearing it undoes it.
 let BORNOFF = false; // yearly recap badges compare trips year by year, so the birth country stays out of them
 const bornIn = (uid, code) => { const b=(user(uid)||{}).born; return !BORNOFF && !!b && normCode(b)===normCode(code); };
-const hasRec = (uid, code) => S.trips.some(t=>t.user===uid && t.country===code) || (uid===ME && !!(extraOf(code,'np').size || extraOf(code,'nat').size)); // something logged there: trips, lived time or ticked parks
+const hasRec = (uid, code) => S.trips.some(t=>t.user===uid && t.country===code) || !!(extraOf(code,'np',uid).size || extraOf(code,'nat',uid).size); // something logged there: trips, lived time or ticked parks
 function stats(uid, code){
   const ts = S.trips.filter(t=>t.user===uid && t.country===code);
   const rec = hasRec(uid, code); if(!rec && !bornIn(uid, code)) return null;
@@ -274,17 +281,19 @@ function stats(uid, code){
   const offList = [...all].filter(x=>!inList(x)&&!isXCity(x)), iconicSeen = iconic.filter(x=>all.has(x));
   const livedMo = ts.reduce((a,t)=>a+(+t.lived||0),0), cur = livedMo>0, trs = ts.filter(t=>!(+t.lived>0)), weeks = trs.reduce((a,t)=>a+(+t.weeks||0),0), tripsN = trs.reduce((a,t)=>a+(+t.n||1),0); // Dec 27: trip time and lived time are separate fields; trips before moving and after leaving both count (t.n = trip count on an aggregate record, old per-trip records count 1 each)
   let parks = 0; const sc = new Set(all), majorSet = new Set(siteList);
-  const mineX = uid===ME, np = new Set(mineX ? [...extraOf(code,'np')] : []); // tick lists belong to the signed-in user only
+  const mineX = uid===ME || !!window.ATLAS_REAL, np = new Set(extraOf(code,'np',uid));
   if(code==='USA'){ (window.US_NP_GEO||[]).forEach(r=>{ majorSet.add(r[0]); if(all.has(r[0])) np.add(r[0]); }); SITE_LINK.USA.forEach(([pk,w])=>{ if(all.has(w)) np.add(pk); }); } // parks logged on trips, and parks that are also UNESCO sites, count for both
   parks = np.size; np.forEach(x=>{ sc.add(x); majorSet.add(x); }); const parkTotal = code==='USA' ? (window.US_NP||[]).length||(window.US_NP_GEO||[]).length : (((window.NAT_PARKS||{})[code]||{}).list||[]).length;
-  if(mineX) extraOf(code,'nat').forEach(x=>{ sc.add(x); majorSet.add(x); });
+  extraOf(code,'nat',uid).forEach(x=>{ sc.add(x); majorSet.add(x); });
   const r = SCORE3.score(code, {p, siteList, all:sc, majorSet, parkSet:np, cityPop:Object.fromEntries(top100(code).map(c=>[c[0],+c[3]||0])), isCity:x=>p.city.includes(x)||!!(S.cgeo||{})[code+'|'+x]||top100(code).some(c=>c[0]===x), weeks, livedMo, home: !!(user(uid)||{}).born && normCode((user(uid)||{}).born)===normCode(code), trips: tripsN + (livedMo>0 && tripsN ? 1 : 0)}); // living there counts as one visit, each trip a repeat
   // counts only, after the score: the same place ticked in the other list shows in both lines
   if(code!=='USA') (SITE_LINK[code]||[]).forEach(([a,w])=>{ const NL=((window.NAT_PARKS||{})[code]||{}).list||[]; if(NL.includes(a) && !np.has(a) && hasPlace(code,all,w)) parks++; });
-  if(mineX){ const got=new Set([...seenSite,...seenNat]); siteList.forEach(x=>{ if(got.has(x)) return; const w=Object.keys(al).find(k=>al[k]===x)||x; if(whcOf(code).includes(w) && linkedOn(code,all,w)) seenSite.push(x); }); }
+  if(mineX){ const got=new Set([...seenSite,...seenNat]); siteList.forEach(x=>{ if(got.has(x)) return; const w=Object.keys(al).find(k=>al[k]===x)||x; if(whcOf(code).includes(w) && linkedOn(code,all,w,uid)) seenSite.push(x); }); }
   return { uid, code, bornOnly: !rec, trips: tripsN, weeks, livedMo, cur, parks, parkTotal, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityTotal(code),
     siteCount:siteList.length, seen:[...all], parts:r.parts, B:r.B, tiers:r.tiers, score:r.score };
 }
+// cloud.js calls this when it has newer member data
+window.ATLAS_PEOPLE_CHANGED = () => { const own=S.trips.filter(t=>t.user===ME), me=ALLU.find(u=>u.id===ME); S.users=[me]; S.trips=own; addPeople(); const mg=Object.getPrototypeOf(S.cgeo); (window.ATLAS_PEOPLE||[]).forEach(p=>Object.assign(mg,p.cgeo)); ALLU=S.users; realGroups(); canonPlaces(); uniqueColors(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); if(/^#\/leaderboard/.test(location.hash)) showLeaderboard(); };
 window.ATLAS_S=()=>S; window.ATLAS_STATS=(u,c)=>stats(u,c); window.ATLAS_ALLC=()=>allCountries();
 function board(code){ return S.users.map(u=>stats(u.id,code)).filter(Boolean).sort((a,b)=>b.score-a.score); }
 function allCountries(){ return [...new Set(S.trips.map(t=>t.country).concat(BORNOFF ? [] : S.users.filter(u=>u.born).map(u=>normCode(u.born))))]; }
@@ -811,6 +820,7 @@ function route(){
   if(h[0]==='passport') return showPassport();
   document.body.classList.toggle('lbsheet', h[0]==='leaderboard');
   if(h[0]==='leaderboard'){ LBSORT='vis'; return showLeaderboard(); }
+  if(h[0]==='chat' && window.ATLAS_REAL){ location.replace('#/leaderboard'); return; }
   if(h[0]==='chat') return window.showChat(()=>openSheet('', 'full'));
   if(h[0]==='groups') return showGroups();
   if(h[0]==='wishlist') return showWishlist();
@@ -1071,7 +1081,7 @@ function placeCards(code, sel){ if(!counted(code)) return '';
       : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${mir(it)}${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' '+(window.ATLAS_RI?ATLAS_RI('star',15):''):''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
-const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
+const extraOf = (code, k, uid=ME) => new Set(((uid===ME ? S.extra : (ALLU.find(u=>u.id===uid)||{}).extra)||{})[code+'|'+k]||[]); // demo friends have no tick lists; real members share theirs so scores match on every device
 const npLabel = l => /commonwealth/i.test(l) ? 'Commonwealth national parks' : 'National parks';
 function extraMenus(code){ return ''; } // official park lists moved into the single Parks & nature group (placeCards)
 function bindExtra(root, code){
@@ -1118,10 +1128,10 @@ function drawCountryMap(code, b){
   const p = placesOf(code);
   const draw = () => {
     const F = formDraft(code); clearGlobeMarkers(); if(!F && !location.hash.startsWith('#/country/'+code)) return;
-    const sel = F ? F.sel : myPlaces(code, VU()), al = Object.values(aliasOf(code)), npSel = F ? F.np : VU()===ME ? extraOf(code,'np') : new Set(); // person filter: dots show the selected person's places
+    const sel = F ? F.sel : myPlaces(code, VU()), al = Object.values(aliasOf(code)), npSel = F ? F.np : extraOf(code,'np',VU()); // person filter: dots show the selected person's places
     const names = [...new Set([].concat(p.city, unescoList(code), p.nature.filter(x=>!al.includes(x)), [...sel].filter(x=>!al.includes(x))))];
     const nps = code==='USA' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], g:[r[2],r[3]], me:npSel.has(r[0])||sel.has(r[0])})) : [];
-    const natSel = F ? F.nat : VU()===ME ? extraOf(code,'nat') : new Set(), tick = n => npSel.has(n)||natSel.has(n); // ticked parks / natural sites count as visited dots too
+    const natSel = F ? F.nat : extraOf(code,'nat',VU()), tick = n => npSel.has(n)||natSel.has(n); // ticked parks / natural sites count as visited dots too
     const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)||tick(n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'Parks & nature'})));
     if(code!=='USA') [...npSel,...natSel].forEach(n=>{ if(!items.some(x=>x.n===n)) items.push({n, g:geoOf(code,n), t:typeOf(code,n)==='UNESCO'?'UNESCO':'Parks & nature', me:true}); });
     if(mapFilter.all && !F){ const seen=new Set(items.map(x=>x.n)), add=(n,t)=>{ if(seen.has(n)||al.includes(n)) return; seen.add(n); items.push({n, g:geoOf(code,n), t, me:hasPlace(code,sel,n)||npSel.has(n)}); }; // Show all: every addable city + national park, unfilled in its category style
@@ -1211,10 +1221,10 @@ let LBSORT = 'vis', LBRET = null; // LBRET: rankings view to return to after hea
 const rcAv = u => `<span class="av rcav" style="background:${avBg(u)}">${avIn(u)}</span>`;
 function showLeaderboard(){
   const byV = LBSORT==='vis', rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>counted(c)&&stats(u.id,c)).length})).sort((a,b)=>byV ? b.visited-a.visited||b.n-a.n : b.n-a.n||b.visited-a.visited);
-  let html = `<h2>Rankings</h2><h3 class="lbgh lbtop"><button type="button" class="gpill" id="lbGrp" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${esc(curG().name)}</span><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><a class="lbchat" href="#/chat" aria-label="Open ${esc(curG().name)} chat"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat</span></a></h3><div class="gsw" id="lbGsw" role="listbox" hidden>${GRPS.map(g=>`<button type="button" role="option" data-g="${esc(g.id)}" class="${g.id===GACT?'on':''}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${esc(g.name)}</span>${g.id===GACT?'<b>✓</b>':''}</button>`).join('')}</div><div class="seg" id="lbSort"><button data-s="vis" class="${byV?'on':''}">Countries explored</button><button data-s="top" class="${byV?'':'on'}">Top explorer</button></div><div class="lb">`;
+  let html = `<h2>Rankings</h2><h3 class="lbgh lbtop"><button type="button" class="gpill" id="lbGrp" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${esc(curG().name)}</span><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>${window.ATLAS_REAL?'':`<a class="lbchat" href="#/chat" aria-label="Open ${esc(curG().name)} chat"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat</span></a>`}</h3><div class="gsw" id="lbGsw" role="listbox" hidden>${GRPS.map(g=>`<button type="button" role="option" data-g="${esc(g.id)}" class="${g.id===GACT?'on':''}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${esc(g.name)}</span>${g.id===GACT?'<b>✓</b>':''}</button>`).join('')}</div><div class="seg" id="lbSort"><button data-s="vis" class="${byV?'on':''}">Countries explored</button><button data-s="top" class="${byV?'':'on'}">Top explorer</button></div><div class="lb">`;
   html += rows.map((r,i)=>{ const go=r.u.id===ME?'#/profile/'+ME:'#/compare/'+r.u.id, lead=new Set(SUM.leads[r.u.id]), vc=allCountries().filter(c=>counted(c)&&stats(r.u.id,c)).sort((a,b)=>(byV?lead.has(b)-lead.has(a):0)||cname(a).localeCompare(cname(b))), fv=firstVisit(r.u.id), bnR=r.u.born||'', byFirst=(a,b)=>((b===bnR)-(a===bnR))||(fv[a]||'9').localeCompare(fv[b]||'9')||cname(a).localeCompare(cname(b)), strip=(byV?[...vc]:[...SUM.leads[r.u.id]]).sort(byFirst);
     return `<div class="card lbrow" style="cursor:pointer" data-u="${r.u.id}"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u)}</div><div class="lbn">${r.u.born?`<span class="lbborn" title="Born in ${esc(pkName(bornKey(r.u)))}">${pkFlag(bornKey(r.u),22)}</span>`:''}<a class="lbname" href="${go}" title="${r.u.id===ME?'My profile':'Head to head with '+esc(dn(r.u))}">${esc(dn(r.u))}</a><div class="sub lbfl">${strip.slice(0,10).map(c=>circFlag(c)).join('')}${strip.length>10?`<span class="lbmore">+${strip.length-10}</span>`:''}</div></div><div class="score">${byV?r.visited:r.n}</div><span class="lbchev" aria-hidden="true">›</span></div><div class="lbx" hidden>${byV?`<div class="lbxh"><span class="lbxcr">${ico('crown',12,2.6)}</span> Top explorer in ${lead.size}</div>`:''}<div class="lbxl">${vc.map(c=>`<a class="lbxc${lead.has(c)?' lead':''}" href="#/country/${c}">${circFlag(c)}<span>${esc(cname(c))}</span>${lead.has(c)?ico('crown',11,2.6):''}</a>`).join('')||'<span class="sub">No countries yet</span>'}</div></div></div>`; }).join('');
-  html += `</div><h3 class="lbl lbh2h">Head to head</h3>${vsPicker(null)}`;
+  html += S.users.length>1 || !window.ATLAS_REAL ? `</div><h3 class="lbl lbh2h">Head to head</h3>${vsPicker(null)}` : `</div><div class="sub" style="margin:10px 0 14px">${curG().code?'You’re the first one here. Share the invite link to compare maps with friends.':'It’s just you for now. Open an invite link from a friend to compare maps.'}</div>${curG().code?`<a class="btn" href="#/invite" style="text-decoration:none">Invite friends</a>`:''}`;
   html += `<h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).filter(x=>x.b[0].score-x.b[1].score<=5);
   html += (races.length?'':'<div class="sub">No races within 5 points right now</div>')+races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub rc">${rcAv(user(b[0].uid))}${esc(dn(user(b[0].uid)))} ${pct(b[0].score)}<span class="rcvs">vs</span>${rcAv(user(b[1].uid))}${esc(dn(user(b[1].uid)))} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:${b[0].uid===ME?'#2f9a5f':'var(--gold)'}">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
@@ -1249,11 +1259,11 @@ function showProfile(uid){
   const csg=body.querySelector('.csort'), cl=body.querySelector('.clist'); if(csg&&cl) csg.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(!b||b.dataset.m===cSort) return; cSort=b.dataset.m; csg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); const ord=(cSort==='az'?[...cs].sort((a,b)=>cname(a.c).localeCompare(cname(b.c))):cs).map(x=>x.c); ord.forEach(c=>{ const el=cl.querySelector('.card[data-c="'+c+'"]'); if(el) cl.appendChild(el); }); });
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showProfile(ME); });
   const bsl=$('#bornSel'); if(bsl) bsl.onchange=()=>{ const me=ALLU.find(x=>x.id===ME); setBorn(me,bsl.value); save(); refresh(); route(); toast(me.born?'Birth country set':'Birth country cleared'); };
-  const rb = $('#resetBtn');
+  const rb = $('#resetBtn'); if(rb && window.ATLAS_REAL) rb.hidden = true; // demo data never goes into a real account
   // Signed-in accounts with a saved baseline: reset restores that snapshot (trips, places, ratings) instead of wiping to demo data.
-  if(rb && window.ATLAS_SB && window.ATLAS_REAL) ATLAS_SB.from('baselines').select('label,state').maybeSingle().then(({data})=>{ if(!data||!data.state) return; rb.textContent='Reset to my saved baseline';
+  if(rb && window.ATLAS_SB && window.ATLAS_REAL) ATLAS_SB.from('baselines').select('label,state').maybeSingle().then(({data})=>{ if(!data||!data.state) return; rb.hidden=false; rb.textContent='Reset to my saved baseline';
     rb.onclick = () => { if(!confirm('Restore your saved baseline ('+(data.label||'snapshot')+')? Changes since then are replaced.')) return; Object.entries(data.state).forEach(([k,v])=>localStorage.setItem(k,v)); toast('Baseline restored'); setTimeout(()=>{ try{ window.ATLAS_FLUSH&&ATLAS_FLUSH(); }catch(e){} location.reload(); },1500); }; }).catch(()=>{});
-  if(rb) rb.onclick = () => { if(confirm('Reset all trips to the demo data?')){ S = seed(); lvMigrate(); ALLU = S.users; applyGroup(); save(); refresh(); showProfile(ME); toast('Demo data restored'); } };
+  if(rb && !window.ATLAS_REAL) rb.onclick = () => { if(confirm('Reset all trips to the demo data?')){ S = seed(); lvMigrate(); ALLU = S.users; applyGroup(); save(); refresh(); showProfile(ME); toast('Demo data restored'); } };
 }
 
 // ---------- Places I've lived ----------
@@ -1287,10 +1297,10 @@ function showWishlist(){ openSheet(`<h2>Wish list</h2><div class="sub">Places yo
 // ---------- my groups ----------
 function showGroups(){
   const card = g => { const ms = gMembers(g), on = g.id===GACT;
-    return `<div class="gcard${on?' on':''}" data-g="${g.id}"><div class="ghead"><b class="gname">${esc(g.name)}</b>${on?'<span class="gcur">Current</span>':''}<button class="gren" data-r="${g.id}" aria-label="Rename ${esc(g.name)}">✎ Rename</button></div>
+    return `<div class="gcard${on?' on':''}" data-g="${g.id}"><div class="ghead"><b class="gname">${esc(g.name)}</b>${on?'<span class="gcur">Current</span>':''}${window.ATLAS_REAL?'':`<button class="gren" data-r="${g.id}" aria-label="Rename ${esc(g.name)}">✎ Rename</button>`}</div>
       <div class="gavs">${ms.map(u=>`<span class="gm"><span class="av" style="background:${avBg(u)};box-shadow:0 0 0 2.5px ${u.color}">${avIn(u)}</span><small>${esc(u.id===ME?'Me':u.name)}</small></span>`).join('')}<a class="gm mkgadd" href="#/invite" data-ig="${g.id}" aria-label="Invite to ${esc(g.name)}"><span class="av ginv">${ico('userplus',18,2.2)}</span><small>Invite</small></a></div>
       <div class="sub">${ms.length}/12 explorers</div></div>`; };
-  openSheet(`<h2>My groups</h2><div class="glist">${GRPS.map(card).join('')}</div><div class="gnew" id="gNew"><button type="button" class="btn ghost" id="gNewB">${ico('plus',16,2.6)} Create new group</button></div>`,'full');
+  openSheet(`<h2>My groups</h2><div class="glist">${GRPS.map(card).join('')}</div>${window.ATLAS_REAL?'':`<div class="gnew" id="gNew"><button type="button" class="btn ghost" id="gNewB">${ico('plus',16,2.6)} Create new group</button></div>`}`,'full');
   { const nb=$('#gNewB'); if(nb) nb.onclick=e=>{ e.stopPropagation(); const w=$('#gNew'); w.innerHTML=`<div class="gcard gnewf"><b>New group</b><input class="gin" id="gNewIn" maxlength="40" placeholder="Group name" aria-label="Group name"><div class="gnewbt"><button type="button" class="btn ghost" id="gNewX">Cancel</button><button type="button" class="btn" id="gNewOk">Create</button></div></div>`; const inp=$('#gNewIn'); inp.focus();
     const mk=()=>{ const v=inp.value.trim(); if(!v){ inp.focus(); return; } const g={id:'g'+Date.now().toString(36), name:v, members:[ME]}; GRPS.push(g); GACT=g.id; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Created '+v); showGroups(); };
     $('#gNewOk').onclick=mk; $('#gNewX').onclick=()=>showGroups(); inp.onkeydown=ev=>{ if(ev.key==='Enter') mk(); if(ev.key==='Escape') showGroups(); }; }; }
@@ -2274,9 +2284,9 @@ const SITE_LINK = {ARG:[['Iguazú','Iguazu National Park'],['Los Alerces','Los A
 const NP_MULTI = /Kluane|Waterton/; SITE_LINK.USA = Object.entries(NP_WHC).filter(([,w])=>!NP_MULTI.test(w));
 // the same place's name in the other list ('' = none); a natural site listed under both groups keeps one name
 const linkedName = (code, n) => { const l=(SITE_LINK[code]||[]).find(x=>x[0]===n||x[1]===n); return l ? (l[0]===n?l[1]:l[0]) : ''; };
-const extraHas = (code, n) => extraOf(code,'np').has(n) || extraOf(code,'nat').has(n);
+const extraHas = (code, n, uid=ME) => extraOf(code,'np',uid).has(n) || extraOf(code,'nat',uid).has(n);
 // ticked in the other list: true for a chip whose own name is not saved but whose twin is
-function linkedOn(code, sel, n){ const o=linkedName(code,n); return extraHas(code,n) || hasPlace(code,sel,n) || (!!o && (extraHas(code,o) || hasPlace(code,sel,o))); }
+function linkedOn(code, sel, n, uid=ME){ const o=linkedName(code,n); return extraHas(code,n,uid) || hasPlace(code,sel,n) || (!!o && (extraHas(code,o,uid) || hasPlace(code,sel,o))); }
 // unticking removes the place under both names, wherever it was saved
 function linkedOff(code, n){ const o=linkedName(code,n), a=aliasOf(code), rm=new Set([n,o,a[n],a[o]].filter(Boolean));
   ['np','nat'].forEach(k=>{ const v=(S.extra||{})[code+'|'+k]; if(v&&v.some(x=>rm.has(x))) S.extra[code+'|'+k]=v.filter(x=>!rm.has(x)); });
@@ -2294,12 +2304,12 @@ const xbMembers = k => Object.keys(xbMap()).filter(x=>XBM[x]===k).map(x=>{ const
 window.ATLAS_CANON = { of:canonOf, group:canonGroup, xb:xbOf, xbMembers };
 if(window.AtlasRate && AtlasRate.migrate) setTimeout(()=>{ AtlasRate.migrate(); }, 0);
 // a park that is also a UNESCO site counts for both badges
-function badgeEarned(uid){ const npSel = uid===ME ? extraOf('USA','np') : new Set(), np = new Set(), un = new Set();
+function badgeEarned(uid){ const npSel = extraOf('USA','np',uid), np = new Set(), un = new Set();
   (window.US_NP_GEO||[]).forEach(r=>{ if(npSel.has(r[0]) || badgeOwners(['USA'],r[0]).some(u=>u.id===uid)) np.add(r[0]); });
-  const ncSel = uid===ME ? extraOf('WHC','nc') : new Set();
+  const ncSel = extraOf('WHC','nc',uid), xo = uid===ME ? S.extra||{} : (ALLU.find(u=>u.id===uid)||{}).extra||{};
   (window.WHC||[]).forEach(r=>{ if(r[1].length ? badgeOwners(r[1],r[0]).some(u=>u.id===uid) : ncSel.has(r[0])) un.add(r[0]); });
-  Object.keys(SITE_LINK).forEach(c=>{ if(c!=='USA') SITE_LINK[c].forEach(([a,w])=>{ if((uid===ME&&(extraHas(c,a)||extraHas(c,w))) || S.trips.some(t=>t.user===uid&&t.country===c&&(t.places||[]).includes(a))) un.add(w); }); }); // parks list ticks count as the UNESCO site too, in every country
-  if(uid===ME) Object.keys(S.extra||{}).forEach(k=>{ if(/^[A-Z]{3}\|nat$/.test(k)) { whcOf(k.slice(0,3)); (S.extra[k]||[]).forEach(n=>{ if(WHCN[n]) un.add(n); }); } });
+  Object.keys(SITE_LINK).forEach(c=>{ if(c!=='USA') SITE_LINK[c].forEach(([a,w])=>{ if(extraHas(c,a,uid) || extraHas(c,w,uid) || S.trips.some(t=>t.user===uid&&t.country===c&&(t.places||[]).includes(a))) un.add(w); }); }); // parks list ticks count as the UNESCO site too, in every country
+  Object.keys(xo).forEach(k=>{ if(/^[A-Z]{3}\|nat$/.test(k)) { whcOf(k.slice(0,3)); (xo[k]||[]).forEach(n=>{ if(WHCN[n]) un.add(n); }); } });
   Object.entries(NP_WHC).forEach(([p,w])=>{ if(np.has(p)) un.add(w); });
   Object.entries(NP_WHC).forEach(([p,w])=>{ if(un.has(w) && !/Kluane|Waterton/.test(w)) np.add(p); });
   return {np, un}; }
