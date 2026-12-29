@@ -141,6 +141,8 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .tabs button.on{color:var(--ink)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 60px);z-index:80;background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700}
 .scanbox{display:block;background:#fff;border:2px dashed #e0d6c3;border-radius:18px;padding:22px;text-align:center;cursor:pointer}
+.scanbox,#tlOut,#scanOut{scroll-margin:64px 0 24px}.scanbox b{overflow-wrap:anywhere}.scanbox.busy{pointer-events:none;border-style:solid}.scanbox.bad{border-color:var(--jeff)}.scanbox.done{padding:14px;border-style:solid}
+.impbar{height:8px;margin-top:12px;border-radius:99px;background:var(--line);overflow:hidden}.impbar i{display:block;height:100%;width:2%;border-radius:99px;background:var(--jeff);transition:width .2s}.impmsg{margin-top:10px;font-weight:800;font-size:13px}
 @media (min-width:900px){
   #hint{display:block}
   .sheet,.sheet.full,.sheet.half{left:auto;right:16px;top:90px;bottom:calc(var(--nav) + 16px);width:440px;max-height:none;border-radius:24px;padding-top:16px}

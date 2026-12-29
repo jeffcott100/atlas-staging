@@ -2268,9 +2268,19 @@ const impFirst = trips => { const f={}; trips.forEach(t=>{ if(!f[t.k]||t.start<f
 // one ticked trip as a saved record; a territory is stored like the manual form does: parent country + terr
 const impRec = (t, id, names) => ({id, user:ME, country:t.c, start:t.from, weeks:+t.weeks.toFixed(1), places:t.terr?[t.terr]:names||[], ...(t.terr?{terr:t.terr}:{})});
 const impDone = (n, home) => { save(); refresh(); toast(`${n} trip${n!==1?'s':''} added`+(home?'. Time in your current home is not a trip':'')); location.hash = '#/profile'; };
+// Long reads hand the screen back about every 30 ms. pace(text, 0..1) reports progress; pace.due() says when it is time to call it.
+const impPace = say => { let t=performance.now(); const go=async(m,p)=>{ if(say) say(m,p); await new Promise(r=>{ const c=new MessageChannel(); c.port1.onmessage=()=>{ c.port1.close(); r(); }; c.port2.postMessage(0); }); t=performance.now(); }; go.due=()=>performance.now()-t>30; return go; };
+// The upload box itself shows what is happening, so it can never be off screen: reading, a problem, or done.
+function impBox(inp){ const box=$(`label[for="${inp.id}"]`), idle=box.innerHTML, show=(cls,h)=>{ box.className='scanbox '+cls; box.innerHTML=h; inp.disabled=cls==='busy'; };
+  box.setAttribute('aria-live','polite'); inp.addEventListener('cancel',()=>{ if(!inp.disabled&&!box.classList.contains('done')) show('',idle+'<div class="impmsg">No file was chosen. Tap to try again.</div>'); });
+  return { start(name,sub){ show('busy',`<b>Reading ${esc(name)}</b><div class="sub impsub">${esc(sub)}</div><div class="impbar"><i></i></div>`); box.scrollIntoView({block:'nearest'}); },
+    say(m,p){ if(this.gone) throw new Error('left'); const t=box.querySelector('.impsub'), b=box.querySelector('.impbar i'); if(t&&t.textContent!==m) t.textContent=m; if(b) b.style.width=Math.round(p*100)+'%'; },
+    fail(m,name){ show('bad',`<div style="font-size:30px">⚠️</div><b>${esc(m)}</b><div class="sub" style="margin-top:4px">${esc(name)} · Tap to choose again</div>`); box.scrollIntoView({block:'nearest'}); },
+    done(name,sub,out){ show('done',`<b>✓ ${esc(name)}</b><div class="sub">${esc(sub)} · Tap to choose again</div>`); out.scrollIntoView({block:'start'}); },
+    get gone(){ return !box.getClientRects().length; } }; } // another tab or page, or the sheet was closed: stop reading
 // Reads photos and returns the trips in them, same shape as tlRead: {trips, first, outside, total, noGps, noDate, air}
-async function photoRead(files){ files=[...files]; await geoLoad(); const at=geoCache(), ev=[]; let noGps=0, outside=0, noDate=0, air=0;
-  for(const f of files){ let d=null; try{ d = await exifr.parse(f, {gps:true, reviveValues:false, pick:['DateTimeOriginal','CreateDate','OffsetTimeOriginal','OffsetTimeDigitized','GPSSpeed','GPSSpeedRef','latitude','longitude','GPSLatitude','GPSLongitude','GPSLatitudeRef','GPSLongitudeRef']}); }catch(err){}
+async function photoRead(files, say){ files=[...files]; const pace=impPace(say); await geoLoad(); let nth=0; const at=geoCache(), ev=[]; let noGps=0, outside=0, noDate=0, air=0;
+  for(const f of files){ nth++; if(pace.due()) await pace(`Photo ${nth} of ${files.length}`,nth/files.length); let d=null; try{ d = await exifr.parse(f, {gps:true, reviveValues:false, pick:['DateTimeOriginal','CreateDate','OffsetTimeOriginal','OffsetTimeDigitized','GPSSpeed','GPSSpeedRef','latitude','longitude','GPSLatitude','GPSLongitude','GPSLatitudeRef','GPSLongitudeRef']}); }catch(err){}
     const la=d&&d.latitude, ln=d&&d.longitude; if(!Number.isFinite(la)||!Number.isFinite(ln)||(la===0&&ln===0)||Math.abs(la)>90||Math.abs(ln)>180){ noGps++; continue; }
     if((+d.GPSSpeed||0)*({M:1.609,N:1.852}[String(d.GPSSpeedRef||'').trim()[0]]||1)>250){ air++; continue; } // out of a plane window
     const g=at(la,ln); if(!g){ outside++; continue; }
@@ -2289,13 +2299,14 @@ function scanForm(){
   const box = $('#addBody');
   box.innerHTML = `<label class="scanbox" for="fFiles"><div style="font-size:30px">📷</div><b>Choose photos from a trip</b><div class="sub" style="margin-top:4px">🔒 Photos stay on your phone. Only GPS + date are read, right here; nothing is uploaded.</div></label>
    <input type="file" id="fFiles" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden"><div id="scanOut"></div>`;
+  const st = impBox($('#fFiles'));
   $('#fFiles').onchange = async e => {
-    const files = [...e.target.files], out = $('#scanOut'); if(!files.length) return; out.innerHTML = `<div class="sub" style="margin-top:12px">Reading ${files.length} photos…</div>`;
-    let r; try{ r = await photoRead(files); }catch(err){ out.innerHTML = `<div class="card" style="margin-top:12px">Those photos could not be read. Try again with fewer photos, or add the trip manually.</div>`; return; }
+    const files = [...e.target.files], out = $('#scanOut'); e.target.value=''; if(!files.length) return; const nm=pl(files.length,'photo'); out.innerHTML=''; st.start(nm,'Starting…');
+    let r; try{ r = await photoRead(files,(m,p)=>st.say(m,p)); }catch(err){ if(!st.gone) st.fail('Those photos could not be read. Try again with fewer photos, or add the trip manually.',nm); return; } if(st.gone) return;
     const trips = r.trips, sk = r.noGps+r.outside+r.noDate+r.air;
-    if(!trips.length){ out.innerHTML = `<div class="card" style="margin-top:12px">${esc(photoNone(r))}</div>`; return; }
+    if(!trips.length){ st.fail(photoNone(r),nm); return; }
     out.innerHTML = `<h3>Found ${trips.length} trip${trips.length>1?'s':''}</h3>` + trips.map((t,i)=>`<div class="card"><div class="row"><input type="checkbox" ${t.tick?'checked':''} data-i="${i}" style="width:20px;height:20px;flex:none">${pkFlag(t.k,30)}<div><b>${esc(pkName(t.k))}</b><div class="sub">${fmtRange(t.start,t.end)} · ${t.n} photo${t.n>1?'s':''}${t.why?' · '+t.why:''}</div></div></div></div>`).join('')
-      + (sk?`<div class="sub">Skipped ${sk} photo${sk>1?'s':''}: ${photoSkips(r)}.</div>`:'') + `<button class="btn" id="scanSave">Add selected trips</button><div class="sub" style="margin-top:8px">Tip: open a trip afterwards to tick the places you saw.</div>`;
+      + (sk?`<div class="sub">Skipped ${sk} photo${sk>1?'s':''}: ${photoSkips(r)}.</div>`:'') + `<button class="btn" id="scanSave">Add selected trips</button><div class="sub" style="margin-top:8px">Tip: open a trip afterwards to tick the places you saw.</div>`; st.done(nm,'Found '+pl(trips.length,'trip'),out);
     $('#scanSave').onclick = () => { const cb=[...out.querySelectorAll('input[type=checkbox]:checked')]; if(!cb.length){ toast('Tick a trip first'); return; }
       let n=0, home=0; cb.forEach(x=>{ const t=trips[+x.dataset.i]; if(t.home==='now'){ home++; return; } S.trips.push(impRec(t,'p'+Date.now()+x.dataset.i)); n++; });
       impDone(n, home); };
@@ -2325,30 +2336,47 @@ function tlPoints(j){ const out=[], fl=[], L=x=>Array.isArray(x)?x.filter(o=>o&&
   out.sort((a,b)=>a.t-b.t); fl.sort((a,b)=>a[0]-b[0]); let i=0, till=-1; const fast=(p,q)=>{ if(!p||!q) return false; const km=tlKm(p.lat,p.lng,q.lat,q.lng); return km>50 && km>250*Math.max(0,q.t-p.e)/HR; };
   return out.filter((p,n)=>{ while(i<fl.length&&fl[i][0]<=p.t) till=Math.max(till,fl[i++][1]); return !(p.path && (p.t<=till || (fast(out[n-1],p)&&fast(p,out[n+1])))); }); }
 const tlKm = (a,b,c,d) => { const r=Math.PI/180, x=((d-b+540)%360-180)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return Math.sqrt(x*x+y*y)*6371; };
-async function tlTrips(raw){
-  await geoLoad(); const at=geoCache(), ev=[]; let outside=0;
-  raw.forEach(p=>{ const g=at(p.lat,p.lng); if(g) ev.push({...p,c:g.c,k:g.k}); else outside++; });
+// list by map cell (quarter degree by one degree, both over 25 km up to 74° latitude): calls f on everything that could be within 25 km, until f returns true
+function tlGrid(list, la, ln){ const m=new Map(), y=v=>Math.floor(v*4)+400, x=v=>(Math.floor(v)+720)%360; list.forEach((o,i)=>{ const k=y(la(o))*360+x(ln(o)), c=m.get(k); if(c) c.push(i); else m.set(k,[i]); });
+  return (lat,lng,f)=>{ if(Math.abs(lat)>74) return list.some(f); for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const c=m.get((y(lat)+a)*360+(x(lng)+b+360)%360); if(c) for(const i of c) if(f(list[i],i)) return true; } return false; }; }
+async function tlTrips(raw, say){
+  const pace=impPace(say); await pace('Finding countries…',.4); await geoLoad(); const at=geoCache(), ev=[]; let outside=0, did=0;
+  for(const p of raw){ if(!(++did&255)&&pace.due()) await pace('Finding countries…',.4+.2*did/raw.length); const g=at(p.lat,p.lng); if(g) ev.push({...p,c:g.c,k:g.k}); else outside++; }
   const trips=impTrips(ev);
   await Promise.all([...new Set(trips.map(t=>t.c))].map(c=>Promise.resolve(loadCities(c)).catch(()=>{})));
-  whcOf('FRA'); const geo = window.PLACE_GEO||{};
-  trips.forEach(t=>{ // 1 point per ~1 km cell per day is plenty for the places
-    const seen = new Set(), pts = t.pts.filter(p=>{ const k=Math.round(p.lat*100)+','+Math.round(p.lng*100)+'|'+p.a; return seen.has(k)?false:!!seen.add(k); }); t.n = pts.length; delete t.pts; if(t.terr) return; // a territory is saved by its own name
-    const found = new Map(), near = (lat,lng,km) => pts.some(p=>tlKm(p.lat,p.lng,lat,lng)<=km), put = (n,k) => { if(!found.has(n)) found.set(n,k); };
+  whcOf('FRA'); const geo = window.PLACE_GEO||{}, grids={}, geoBy={}, all=ev.length||1, step=()=>pace('Finding places…',.6+.4*Math.min(1,did/all)); did=0; Object.keys(geo).forEach(k=>{ const [c,n]=k.split('|'); (geoBy[c]=geoBy[c]||[]).push([n,geo[k]]); });
+  for(const t of trips){ await step(); // 1 point per ~1 km cell per day is plenty for the places
+    const seen = new Set(), pts = t.pts.filter(p=>{ const k=Math.round(p.lat*100)+','+Math.round(p.lng*100)+'|'+p.a; return seen.has(k)?false:!!seen.add(k); }); t.n = pts.length; const base=did; did+=t.pts.length; const end=did; delete t.pts; if(t.terr) continue; // a territory is saved by its own name
+    const found = new Map(), ptsAt = tlGrid(pts,p=>p.lat,p=>p.lng), near = (lat,lng,km) => ptsAt(lat,lng,p=>tlKm(p.lat,p.lng,lat,lng)<=km), put = (n,k) => { if(!found.has(n)) found.set(n,k); };
     // one city per point: the most populous city within 6 km (10 km for 1M+ cities), so suburbs and districts don't flood the list
-    pts.forEach(p=>{ let best=null; (CITYDATA[t.c]||[]).forEach(r=>{ if(tlKm(p.lat,p.lng,r[1],r[2]) <= (r[3]>1e6?10:6) && (!best || r[3]>best[3])) best=r; }); if(best) put(best[0],''); });
-    whcOf(t.c).forEach(n=>{ const r=WHCN[n]; if(r && near(r[2],r[3],5)) put(n, natSitesOf(t.c).includes(n) && !(window.NAT_PARKS||{})[t.c] && t.c!=='USA' ? 'nat' : ''); });
-    Object.keys(geo).forEach(k=>{ const [c,n]=k.split('|'); if(c===t.c && !found.has(n) && near(geo[k][0],geo[k][1],3)) put(n,''); });
-    if(t.c==='USA') (window.US_NP_GEO||[]).forEach(r=>{ if(near(r[2],r[3],25)) found.set(r[0],'np'); });
-    t.places = [...found].map(([n,k])=>({n,k})); });
+    const cityAt = grids[t.c] || (grids[t.c]=tlGrid(CITYDATA[t.c]||[],r=>r[1],r=>r[2])); let q=0;
+    for(const p of pts){ if(!(++q&255)&&pace.due()){ did=base+(end-base)*q/pts.length; await step(); } let best=null, bi=0; cityAt(p.lat,p.lng,(r,i)=>{ if(tlKm(p.lat,p.lng,r[1],r[2]) <= (r[3]>1e6?10:6) && (!best || r[3]>best[3] || (r[3]===best[3] && i<bi))){ best=r; bi=i; } }); if(best) put(best[0],''); }
+    did=end;
+    for(const n of whcOf(t.c)){ if(pace.due()) await step(); const r=WHCN[n]; if(r && near(r[2],r[3],5)) put(n, natSitesOf(t.c).includes(n) && !(window.NAT_PARKS||{})[t.c] && t.c!=='USA' ? 'nat' : ''); }
+    for(const [n,g] of geoBy[t.c]||[]){ if(pace.due()) await step(); if(!found.has(n) && near(g[0],g[1],3)) put(n,''); }
+    if(t.c==='USA') for(const r of window.US_NP_GEO||[]){ if(pace.due()) await step(); if(near(r[2],r[3],25)) found.set(r[0],'np'); }
+    t.places = [...found].map(([n,k])=>({n,k})); }
   return {trips, first:impFirst(trips), outside, total: raw.length};
 }
 const TL_PRIV = '🔒 Your Timeline file is read on this device only. Nothing is uploaded or kept, just the trips you tick.';
 const TL_HOW = `<details class="tlhow"><summary>How to export your Timeline</summary><ol><li><b>Android:</b> Settings › Location › Location services › Timeline › Export Timeline data</li><li><b>iPhone:</b> Google Maps › your picture › Your Timeline › ⋯ › Location &amp; privacy settings › Export Timeline data</li><li>Older Google Takeout exports (Semantic Location History or Records.json) work too.</li></ol></details>`;
 const tlBoxHTML = id => `<label class="scanbox" for="${id}"><div style="font-size:30px">🗺️</div><b>Choose Timeline.json</b><div class="sub" style="margin-top:4px">${TL_PRIV}</div></label>
    <input type="file" id="${id}" accept=".json,application/json" class="hidden">${TL_HOW}<div id="tlOut"></div>`;
-async function tlRead(file){ let j; try{ j = JSON.parse(await file.text()); }catch(e){ return {err:'That file is not valid JSON. Pick the Timeline.json you exported.'}; }
-  const bad = {err:'We could not read that file. Export your Timeline again and pick the new file.'};
-  try{ const raw = tlPoints(j); j = null; if(!raw.length) return {err:'No locations found in that file. Make sure it is a Google Timeline export.'}; return await tlTrips(raw); }catch(e){ return bad; } }
+// File -> {pts: 6 numbers per point} or {why}. Runs in a worker, so a big file never freezes the screen; it must only use what tlRead passes along.
+async function tlLoad(file, say){ let s, j; if(!file.size) return {why:'empty'};
+  try{ s = await new Promise((ok,no)=>{ const r=new FileReader(); r.onprogress=e=>say('Opening the file…',.3*e.loaded/file.size); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error); r.readAsText(file); }); }catch(e){ return {why:file.size>5e8?'big':'open'}; }
+  if(!s) return {why:file.size>5e8?'big':'open'};
+  say('Reading locations…',.3); try{ j = JSON.parse(s); }catch(e){ return {why:'json'}; } s=null;
+  try{ const l = tlPoints(j), o = new Float64Array(l.length*6); j=null; l.forEach((p,i)=>o.set([p.lat,p.lng,p.t,p.e,p.a,p.b],i*6)); return {pts:o}; }catch(e){ return {why:'bad'}; } }
+function tlWork(file, say){ let w, url; const code=`const DAY=${DAY},HR=${HR},offMs=${offMs},lngOff=${lngOff},tlKm=${tlKm},tlLL=${tlLL},tlWhen=${tlWhen},tlPoints=${tlPoints},tlLoad=${tlLoad};onmessage=async e=>{const r=await tlLoad(e.data,(m,p)=>postMessage({m,p}));postMessage(r,r.pts?[r.pts.buffer]:[]);};`;
+  try{ url=URL.createObjectURL(new Blob([code],{type:'text/javascript'})); w=new Worker(url); }catch(e){ return tlLoad(file, say); } // no workers here: read it on the page
+  return new Promise((ok,no)=>{ const end=(f,v)=>{ w.terminate(); URL.revokeObjectURL(url); f(v); }; w.onmessage=e=>{ if(!e.data.m) return end(ok,e.data); try{ say(e.data.m,e.data.p); }catch(x){ end(no,x); } }; w.onerror=()=>end(ok,{why:file.size>1e8?'big':'bad'}); w.postMessage(file); }); }
+const TL_ERR = {empty:'That file is empty. Export your Timeline again and pick the new file.', json:'That file is not valid JSON. Pick the Timeline.json you exported.', bad:'We could not read that file. Export your Timeline again and pick the new file.',
+  open:'Your device could not open that file. If it is in Drive or another cloud app, save it to this device first, then pick it again.', big:'That file is too big to read on this device. Try a computer, or a newer export from your phone.'};
+async function tlRead(file, say=()=>{}){
+  try{ const r = await tlWork(file, say); if(r.why) return {err:TL_ERR[r.why]}; const o=r.pts, n=o.length/6, raw=[], pace=impPace(say); if(!n) return {err:'No locations found in that file. Make sure it is a Google Timeline export.'};
+    for(let i=0;i<o.length;i+=6){ if(!(i%1536)&&pace.due()) await pace('Reading locations…',.3+.1*i/o.length); raw.push({lat:o[i],lng:o[i+1],t:o[i+2],e:o[i+3],a:o[i+4],b:o[i+5]}); }
+    return await tlTrips(raw, say); }catch(e){ console.warn('timeline',e); return {err:TL_ERR.bad}; } }
 function tlReviewHTML(r){
   const fy = k => r.first[k].getFullYear(), cs = new Set(r.trips.map(t=>t.c));
   return `<h3>Found ${pl(r.trips.length,'trip')} in ${pl(cs.size,'country','countries')}</h3><div class="sub" style="margin-bottom:8px">Tick what to add. Nothing is added until you confirm.</div>` + r.trips.map((t,i)=>`<div class="card tlr"><div class="row"><input type="checkbox" class="tlt" ${t.tick?'checked':''} data-i="${i}" style="width:20px;height:20px;flex:none">${pkFlag(t.k,30)}<div><b>${esc(pkName(t.k))}</b><div class="sub">${fmtRange(t.start,t.end)}${t.start.getTime()===r.first[t.k].getTime()?` · first visit ${fy(t.k)}`:''}${t.why?' · '+t.why:''}</div></div></div>
@@ -2360,9 +2388,10 @@ function tlPicked(out, r){ return [...out.querySelectorAll('.tlr')].map((card,i)
   .map(({card,t})=>({...t, places:[...card.querySelectorAll('.tlp .pcard.on')].map(b=>t.places[+b.dataset.j])})); }
 function timelineForm(){
   const box = $('#addBody'); box.innerHTML = tlBoxHTML('fTl');
-  $('#fTl').onchange = async e => { const f = e.target.files[0], out = $('#tlOut'); e.target.value=''; if(!f) return; out.innerHTML = `<div class="sub" style="margin-top:12px">Reading your Timeline…</div>`;
-    const r = await tlRead(f); if(r.err||!r.trips.length){ out.innerHTML = `<div class="card" style="margin-top:12px">${esc(r.err||'No trips found inside any country.')}</div>`; return; }
-    out.innerHTML = tlReviewHTML(r) + `<button class="btn" id="tlSave">Add selected trips</button>`; tlBind(out);
+  const st = impBox($('#fTl'));
+  $('#fTl').onchange = async e => { const f = e.target.files[0], out = $('#tlOut'); e.target.value=''; if(!f) return; const mb=f.size/1e6; out.innerHTML=''; st.start(f.name, mb<1?'Opening the file…':`Opening the file, ${Math.round(mb)} MB…`);
+    const r = await tlRead(f, (m,p)=>st.say(m,p)); if(st.gone) return; if(r.err||!r.trips.length){ st.fail(r.err||'No trips found inside any country.',f.name); return; }
+    try{ out.innerHTML = tlReviewHTML(r) + `<button class="btn" id="tlSave">Add selected trips</button>`; }catch(x){ console.warn('timeline',x); out.innerHTML=''; st.fail(TL_ERR.bad,f.name); return; } tlBind(out); st.done(f.name,'Found '+pl(r.trips.length,'trip'),out);
     $('#tlSave').onclick = () => { const sel = tlPicked(out, r); let n=0, home=0; if(!sel.length){ toast('Tick a trip first'); return; }
       sel.forEach((t,i)=>{ if(t.home==='now'){ t.places.filter(p=>!p.k).forEach(p=>tapPlace(t.c,p.n)); home++; return; } S.trips.push(impRec(t,'p'+Date.now()+'g'+i,t.places.filter(p=>!p.k).map(p=>p.n)));
         t.places.filter(p=>p.k).forEach(p=>{ S.extra=S.extra||{}; const k=t.c+'|'+p.k, s=new Set(S.extra[k]||[]); s.add(p.n); S.extra[k]=[...s]; }); n++; });
