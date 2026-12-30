@@ -1442,10 +1442,10 @@ async function drawShareCard(){
   const imgs=await Promise.all(flagCodes.slice(0,13).map(([c,a])=>new Promise(r=>{ const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=`assets/flags-circle/${a.toLowerCase()}.svg`; })));
   x.fillStyle='#fbf6ee'; x.fillRect(0,0,W,H);
   x.fillStyle='#fff'; x.beginPath(); x.roundRect(48,48,W-96,H-96,48); x.fill();
-  const LY=150; x.fillStyle='#2d2a32'; x.font='900 72px Nunito, sans-serif'; x.textBaseline='alphabetic'; x.fillText('Atl', 100, LY); let logoEnd; { const aw=x.measureText('Atl').width, sz=72*0.56, ox=100+aw+72*0.03, oy=LY-sz, k=sz/60; x.save(); x.translate(ox,oy); x.scale(k,k);
+  const LY=150; x.fillStyle='#2d2a32'; x.font='900 72px Nunito, sans-serif'; x.textBaseline='alphabetic'; x.fillText('Atl', 100, LY); let logoEnd; { const aw=x.measureText('Atl').width, sz=72*0.56, ox=100+aw+72*0.02, oy=LY-sz, k=sz/60; x.save(); x.translate(ox,oy); x.scale(k,k);
     x.lineWidth=11; x.strokeStyle='#2d2a32'; x.beginPath(); x.arc(26,33,20,0,7); x.stroke(); x.fillStyle='#f0705f'; x.beginPath(); x.moveTo(26,18); x.lineTo(30.2,33); x.lineTo(21.8,33); x.fill();
     x.fillStyle='#2d2a32'; x.beginPath(); x.moveTo(26,48); x.lineTo(21.8,33); x.lineTo(30.2,33); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(26,33,2.6,0,7); x.fill(); x.fillStyle='#2d2a32'; x.beginPath(); x.roundRect(41,13,11,40,5.5); x.fill(); x.restore();
-    const sx=ox+sz+72*0.02; x.fillText('s', sx, LY); logoEnd=sx+x.measureText('s').width; }
+    const sx=ox+sz-72*0.07; x.fillText('s', sx, LY); logoEnd=sx+x.measureText('s').width; }
   x.fillStyle='#8a8090'; x.font='700 32px Nunito, sans-serif'; x.fillText('Explore the world with friends', logoEnd+28, LY-8);
   const mx=100, my=210, mw=W-200, mh=mw/2.1;
   x.fillStyle='#eef5f7'; x.beginPath(); x.roundRect(mx-20,my-20,mw+40,mh+40,28); x.fill();
