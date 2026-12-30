@@ -863,6 +863,7 @@ function route(){
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
   if(LBRET && !['compare','country','leaderboard'].includes(h[0])) LBRET=null;
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));
+  { const D=/^#\/start\/[lv][dp]\/(.+)/.exec(location.hash); document.body.classList.toggle('detmap', !!D&&!pkTerr(decodeURIComponent(D[1]))); }
   document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1]), !!SITES && !['unesco','parks','badges','groups'].includes(h[0]), route.wasC && !(h[0]==='country' && h[1])); route.wasC = h[0]==='country' && !!h[1]; if(SITES && h[0]!=='unesco' && h[0]!=='parks' && h[0]!=='badges' && h[0]!=='groups'){ SITEALL=false; setSites(null); }
   document.body.classList.toggle('sheetroot', h[0]==='passport' || (h[0]==='profile' && (!h[1]||h[1]===ME)));
   TOPEN = h[0]==='country' && h[1] && h[2]==='t' ? h[1] : null;
@@ -934,6 +935,11 @@ function heroInfo(code){
 // Stats row, always the same three: score, trips, total time (trips plus lived). Units sit beside the numbers.
 function statRow(m, scoreLbl){ const tile=(ic,v,l)=>`<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`, d=tlDur(m?m.weeks+m.livedMo*30.44/7:0), n=m?m.trips:0;
   return `<div class="tiles tstat">${tile('star', m?f1(m.score)+'%':'–', scoreLbl)}${tile('plane', n, n===1?'Trip':'Trips')}${tile('globe', d.v+(d.l?` <i class="tu">${d.l}</i>`:''), 'Total time spent')}</div>`; }
+// The place filter over a country's map: the country page and the Finalize steps draw the same one.
+function cmapKeyDraw(){
+  let ck=document.getElementById('cmapKey'); if(!ck){ ck=document.createElement('div'); ck.id='cmapKey'; document.body.appendChild(ck); }
+  ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}" style="--c:${v.c}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t==='Parks & nature'?'<span class="lgl">National parks &amp; nature</span><span class="lgs">Parks &amp; nature</span>':t}</button>`).join('')}<button class="fchip fall" data-t="all" style="--c:#3a3f4b"><span class="tsym" style="background:#3a3f4b">◎</span>Show all</button></div>`;
+}
 function showCountry(code){
   const nc = normCode(code); if(nc!==code && BYCODE[nc]){ location.replace('#/country/'+nc); return; }
   if(code==='SAH') return showTerr(code, cname(code), true);
@@ -954,8 +960,7 @@ function showCountry(code){
   openSheet(html, innerWidth<900?'half country':'full country');
   body.style.setProperty('--uc', V.color);
   const oldLeg=document.getElementById('cmapLeg'); if(oldLeg) oldLeg.remove(); // bottom legend removed
-  let ck=document.getElementById('cmapKey'); if(!ck){ ck=document.createElement('div'); ck.id='cmapKey'; document.body.appendChild(ck); }
-  ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}" style="--c:${v.c}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t==='Parks & nature'?'<span class="lgl">National parks &amp; nature</span><span class="lgs">Parks &amp; nature</span>':t}</button>`).join('')}<button class="fchip fall" data-t="all" style="--c:#3a3f4b"><span class="tsym" style="background:#3a3f4b">◎</span>Show all</button></div>`;
+  cmapKeyDraw();
   body.querySelectorAll('.about .top3').forEach(b=>b.onclick=()=>siteOpen(b.dataset.n));
   const wb=$('#wishBtn'); if(wb) wb.onclick=()=>{ const on=!WISH.includes(code); WISH = on ? WISH.concat(code) : WISH.filter(x=>x!==code); saveWish(); wb.classList.toggle('on',on); wb.setAttribute('aria-pressed',on); wb.setAttribute('aria-label',on?'On wishlist':'Add to wishlist'); toast(on?cname(code)+' added to your wishlist':'Removed from wishlist'); };
   if(ME===ME && !false) bindTimeEdit(body, code);
@@ -1182,6 +1187,10 @@ function togglePlace(root, code, el){ if(false) return; {
   }
 }
 const mapFilter = { off:new Set(), visited:true, all:true }; // Dec 30 (Jeff): a country map opens with all of its places; Show all turns the unvisited ones off
+function cmapKeyBind(chips, draw){
+  const sync = () => chips.querySelectorAll('.fchip').forEach(ch=>{ const t=ch.dataset.t; ch.classList.toggle('off', t==='visited' ? !mapFilter.visited : t==='all' ? !mapFilter.all : mapFilter.off.has(t)); });
+  chips.querySelectorAll('.fchip').forEach(ch=>ch.onclick=()=>{ const t=ch.dataset.t; if(t==='visited') mapFilter.visited=!mapFilter.visited; else if(t==='all') mapFilter.all=!mapFilter.all; else mapFilter.off.has(t)?mapFilter.off.delete(t):mapFilter.off.add(t); sync(); draw(); });
+  sync(); }
 let CMAP_DRAW = null;
 // Add / edit form (Visited, Lived or Both): counters and map pins follow the ticks live, before Save. The draft is read from the form's chips and ends with the form.
 let FORMD = null;
@@ -1231,9 +1240,7 @@ function drawCountryMap(code, b){
   const pad = innerWidth<600 ? {top:40, bottom:Math.round(innerHeight*.44), left:16, right:16} : innerWidth<900 ? {top:70, bottom:Math.round(innerHeight*.55), left:20, right:20} : {top:90, bottom:60, left:40, right:480};
   if(BYCODE[code]){ G.fitBounds(mainBounds(BYCODE[code].geometry), {padding:pad, duration:1200, maxZoom:innerWidth<600?9:7}); }
   const chips = $('#fchips'); if(!chips) return; // add / edit form: no filter chips
-  const sync = () => chips.querySelectorAll('.fchip').forEach(ch=>{ const t=ch.dataset.t; ch.classList.toggle('off', t==='visited' ? !mapFilter.visited : t==='all' ? !mapFilter.all : mapFilter.off.has(t)); });
-  chips.querySelectorAll('.fchip').forEach(ch=>ch.onclick=()=>{ const t=ch.dataset.t; if(t==='visited') mapFilter.visited=!mapFilter.visited; else if(t==='all') mapFilter.all=!mapFilter.all; else mapFilter.off.has(t)?mapFilter.off.delete(t):mapFilter.off.add(t); sync(); draw(); });
-  sync();
+cmapKeyBind(chips, draw);
 }
 function continentOf(code){ const f = BYCODE[code]; return f ? f.properties.CONTINENT : 'Other'; }
 let pMode = 'year';
@@ -1308,10 +1315,11 @@ function showLeaderboard(){
   if(LBRET){ const r=LBRET; LBRET=null; r.open.forEach(u=>{ const c=body.querySelector('.lbrow[data-u="'+u+'"]'); if(c){ c.classList.add('open'); c.querySelector('.lbx').hidden=false; } }); const go=()=>{ body.scrollTop=r.st; sheet.scrollTop=r.sh; }; go(); requestAnimationFrame(go); setTimeout(go,120); }
 }
 let cSort='pct';
+const BIOMAX=35;
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
-  let html = `<div class="row mehead"><div class="avwrap"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u,0)}</div>${u.id===ME?`<button type="button" class="avpen" id="editPf" aria-label="Edit profile" onclick="location.hash='#/editprofile'">${ico('pen',12,2.4)}</button>`:''}</div><div style="flex:1;min-width:0"><h2 style="margin:0" class="pname">${esc(dn(u))}${u.born?`<span class="pflag" title="Born in ${esc(pkName(bornKey(u)))}"><span class="pfc">${pkCirc(bornKey(u))}</span></span>`:''}</h2>${u.id===ME?`<input type="text" class="pbio" id="pBio" maxlength="35" placeholder="Add a short bio" value="${esc(u.bio||'')}" aria-label="Short bio, up to 35 characters" enterkeyhint="done">`:u.bio?`<div class="pbio">${esc(u.bio)}</div>`:''}</div>${u.id===ME?`<div class="mebtns shtr"><button type="button" class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button></div>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">${ico('map',18,2.2)} View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">${ico('swords',18,2.2)} Compare 1v1</button>`:''}
+  let html = `<div class="row mehead"><div class="avwrap"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u,0)}</div>${u.id===ME?`<button type="button" class="avpen" id="editPf" aria-label="Edit profile" onclick="location.hash='#/editprofile'">${ico('pen',12,2.4)}</button>`:''}</div><div style="flex:1;min-width:0"><h2 style="margin:0" class="pname">${esc(dn(u))}${u.born?`<span class="pflag" title="Born in ${esc(pkName(bornKey(u)))}"><span class="pfc">${pkCirc(bornKey(u))}</span></span>`:''}</h2>${u.id===ME?`<textarea class="pbio" id="pBio" rows="1" maxlength="${BIOMAX}" placeholder="Add a short bio" aria-label="Short bio, up to ${BIOMAX} characters" enterkeyhint="done">${esc(u.bio||'')}</textarea>`:u.bio?`<div class="pbio">${esc(u.bio)}</div>`:''}</div>${u.id===ME?`<div class="mebtns shtr"><button type="button" class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button></div>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">${ico('map',18,2.2)} View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">${ico('swords',18,2.2)} Compare 1v1</button>`:''}
    ${(()=>{ const all=S.users.map(x=>allCountries().filter(c=>counted(c)&&stats(x.id,c)).length), cn=cs.filter(x=>counted(x.c)).length, pc=Math.ceil(100*(1+all.filter(n=>n>cn).length)/all.length); return pc<=25?`<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of Atlas users · ${cn} countries</span></div>`:''; })()}
    <div class="stat stat3"><div><b>${cs.filter(x=>counted(x.c)).length}</b><small>Countries</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>`  + (n=>`<a class="torate" href="#/torate"><span class="trs">${(window.ATLAS_RI?ATLAS_RI('star',15):'')}</span><b>To rate</b><em>${n?n:'All rated'}</em><span class="trc">›</span></a>`)(rateBacklog().length) + statsHTML() + milestonesHTML() + wishHTML();
@@ -1322,7 +1330,10 @@ function showProfile(uid){
     html += `<button class="btn ghost" id="resetBtn">Reset demo data</button>`;
   }
   openSheet(html,'full'); bindYChart(body);
-  const bio=body.querySelector('#pBio'); if(bio){ const sv=()=>{ const v=bio.value.trim().slice(0,35); if(v!==(user(ME).bio||'')){ user(ME).bio=v; save(); toast(v?'Bio saved':'Bio cleared'); } }; bio.onchange=sv; bio.onblur=sv; bio.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); bio.blur(); } }; }
+  const bio=body.querySelector('#pBio'); if(bio){ let was=bio.value; const v0=was, fit=()=>{ bio.style.height='auto'; bio.style.height=bio.scrollHeight+'px'; };
+    bio.oninput=()=>{ let v=bio.value.replace(/\s*\n\s*/g,' '); if(v.length>BIOMAX&&v.length>=was.length) v=was.length>=BIOMAX?was:v.slice(0,BIOMAX); if(v!==bio.value) bio.value=v; was=v; fit(); }; // some phone keyboards ignore maxlength
+    const sv=()=>{ if(bio.value===v0&&v0===(user(ME).bio||'')) return; /* untouched: an older, longer bio stays as saved */ const v=bio.value.trim().slice(0,BIOMAX).trim(); if(v!==(user(ME).bio||'')){ user(ME).bio=v; save(); toast(v?'Bio saved':'Bio cleared'); } if(bio.value!==v){ bio.value=was=v; fit(); } };
+    bio.onchange=sv; bio.onblur=sv; bio.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); bio.blur(); } }; fit(); if(document.fonts) document.fonts.ready.then(fit); }
   const vm=$('#viewMap'); if(vm) vm.onclick=()=>{ const go=()=>setPlayer(u.id); if(location.hash==='#/'||location.hash===''){ closeSheet(); go(); } else { addEventListener('hashchange',()=>setTimeout(go,30),{once:true}); location.hash='#/'; } };
   const csg=body.querySelector('.csort'), cl=body.querySelector('.clist'); if(csg&&cl) csg.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(!b||b.dataset.m===cSort) return; cSort=b.dataset.m; csg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); const ord=(cSort==='az'?[...cs].sort((a,b)=>cname(a.c).localeCompare(cname(b.c))):cs).map(x=>x.c); ord.forEach(c=>{ const el=cl.querySelector('.card[data-c="'+c+'"]'); if(el) cl.appendChild(el); }); });
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showProfile(ME); });
@@ -1502,6 +1513,19 @@ function bindYChart(root){ const ch=root.querySelector('.ychart'); if(!ch) retur
     const r=b.getBoundingClientRect(), cr=ch.getBoundingClientRect(); tip.style.left=Math.max(4,Math.min(cr.width-tip.offsetWidth-4, r.left-cr.left+r.width/2-tip.offsetWidth/2))+'px'; };
   ch.querySelectorAll('.yb').forEach(b=>{ b.onmouseenter=e=>{ if(matchMedia('(hover:hover)').matches) show(b); }; b.onclick=e=>{ e.stopPropagation(); if(b.classList.contains('on')&&!tip.hidden&&matchMedia('(hover:none)').matches){ tip.hidden=true; b.classList.remove('on'); } else show(b); }; });
   ch.querySelector('.ybars').onmouseleave=()=>{ if(matchMedia('(hover:hover)').matches){ tip.hidden=true; ch.querySelectorAll('.yb').forEach(x=>x.classList.remove('on')); } }; }
+// Continent silhouettes for the badges: scripts/build-continents.py draws them from the app's own map
+const CONT_SHAPE = {"Europe":"M1.2 19.0L2.0 19.2L2.4 19.9L3.0 19.7L3.8 19.9L4.8 19.1L4.7 18.7L5.1 18.3L6.1 17.8L6.2 17.2L6.5 17.1L7.2 17.4L8.2 16.9L8.6 17.4L8.0 17.8L7.8 19.4L8.3 19.4L8.3 18.1L8.5 17.8L8.8 17.8L10.6 19.3L10.4 19.8L9.4 19.9L9.3 20.0L10.0 20.5L10.0 21.0L10.4 20.1L11.1 19.5L11.1 19.1L11.7 18.9L12.3 19.4L12.2 19.8L12.9 20.5L13.4 20.7L13.4 20.2L13.6 20.1L13.8 20.4L14.8 20.4L15.0 20.9L15.3 20.3L14.5 19.6L14.5 19.1L14.2 19.0L14.3 19.6L14.0 19.8L13.5 19.0L13.7 18.8L14.1 18.9L14.4 17.9L14.8 17.7L14.7 17.2L15.4 15.6L15.9 15.5L16.5 16.2L17.5 15.6L18.7 16.0L20.5 15.7L21.6 16.0L21.7 15.5L20.7 14.5L21.0 13.5L19.9 12.9L19.7 12.3L20.1 12.0L20.0 11.7L20.3 11.1L21.0 10.7L21.5 10.9L22.3 10.2L22.7 10.1L22.8 9.9L17.4 3.0L17.2 3.0L17.0 3.3L16.5 3.5L16.3 3.9L15.7 3.7L16.0 4.4L15.8 4.6L15.5 4.4L15.0 4.5L15.3 4.9L15.2 5.3L14.6 4.9L13.3 4.7L12.6 4.3L11.9 4.2L10.2 5.4L9.9 5.9L10.1 6.2L9.3 7.4L8.0 8.5L8.0 10.2L8.4 10.4L9.0 10.1L9.3 10.2L9.2 10.5L8.5 11.0L8.4 12.4L7.5 12.5L6.8 13.4L6.3 13.4L6.5 12.7L6.2 12.4L5.7 10.8L6.0 10.3L5.8 9.9L6.1 9.4L6.0 9.3L5.7 9.6L4.8 9.6L4.5 10.1L4.7 10.5L4.6 10.8L3.4 11.2L3.4 11.7L3.0 12.1L3.1 12.4L4.2 12.4L4.3 12.1L4.6 12.1L4.7 12.4L4.4 12.5L4.5 13.0L4.1 13.4L4.9 13.4L5.2 13.6L4.8 14.1L4.1 14.2L4.2 14.6L4.7 15.0L4.9 15.9L4.5 16.8L2.6 16.1L2.0 16.2L1.9 17.2L1.3 18.2L1.4 18.5zM17.6 15.3L16.9 15.4L16.9 15.1L17.5 14.8zM14.1 6.2L14.9 6.0L15.0 6.3L14.2 6.5zM9.9 12.2L10.0 12.0L10.3 12.0L10.2 11.5L10.6 11.4L10.8 11.1L11.3 10.8L11.3 10.5L10.9 10.7L10.7 10.5L11.3 9.6L12.1 9.5L11.8 11.8L11.4 12.1L10.4 12.1L10.2 12.4zM11.6 7.1L11.8 6.8L12.1 6.9L12.0 7.6L11.7 7.6zM9.4 16.8L9.7 16.6L10.8 17.7L11.6 18.0L11.8 18.3L11.8 18.8L11.5 18.8L10.8 18.4L10.7 18.1L10.1 18.0L9.4 17.0zM10.8 9.0L11.1 8.1L11.5 8.0L11.7 9.2L11.1 9.4zM2.8 5.7L3.4 6.3L4.3 6.3L4.7 6.0L4.8 5.4L3.7 5.0L3.4 4.6L2.9 4.8z","Asia":"M1.2 11.6L1.5 15.8L3.2 15.9L4.6 15.5L5.2 14.9L5.0 14.5L5.2 14.2L6.5 14.6L7.2 15.7L7.6 15.9L7.7 16.9L8.2 18.5L8.5 18.7L8.9 18.7L9.1 19.2L9.4 19.0L9.0 18.3L9.2 17.2L10.8 16.0L11.6 15.9L12.2 16.7L12.1 17.1L12.9 17.1L13.1 18.9L13.6 19.4L13.3 19.7L12.4 19.3L12.5 20.0L13.6 21.2L14.1 21.2L14.1 21.6L14.4 21.5L14.8 21.8L15.4 21.9L17.8 21.8L18.8 22.0L20.1 20.9L20.6 20.9L20.8 20.6L20.5 20.8L20.1 20.8L18.5 21.5L18.4 20.9L19.1 20.8L18.7 20.3L18.8 20.0L19.3 19.9L19.6 20.2L20.8 19.7L21.0 19.9L20.9 20.3L21.3 20.3L21.4 19.8L21.9 19.7L22.2 20.0L22.0 20.4L22.5 20.2L22.8 20.3L22.6 18.8L21.5 18.8L20.2 19.2L19.9 18.7L19.7 18.7L19.6 19.7L19.3 19.8L18.9 19.7L19.2 19.0L18.9 19.4L18.0 19.6L17.7 19.5L17.5 19.0L18.0 18.6L17.5 18.6L17.3 18.2L17.9 17.3L18.4 17.7L18.1 18.5L18.6 18.1L19.2 18.3L19.2 18.9L19.5 18.5L18.9 16.8L18.5 16.5L18.1 16.4L17.7 15.4L17.5 16.3L17.7 16.9L17.6 17.5L17.1 18.7L16.4 19.4L15.8 19.8L15.3 19.4L15.6 19.8L15.5 20.8L15.1 20.9L14.8 20.6L14.6 19.8L13.6 18.9L13.4 18.3L13.5 17.9L13.8 17.8L14.5 18.6L15.0 18.5L15.0 18.2L15.5 17.5L15.3 16.9L14.6 16.3L14.6 16.1L15.0 15.8L15.2 16.3L15.4 16.3L15.6 15.6L16.6 15.0L16.9 14.5L17.5 15.0L17.6 14.3L17.1 14.0L17.3 13.1L16.5 12.1L16.8 11.6L16.6 11.3L16.6 11.1L16.9 11.0L17.4 11.4L17.7 12.2L18.0 12.1L18.7 12.5L18.7 11.9L19.7 10.7L19.5 9.7L19.1 9.3L19.5 8.4L19.5 7.5L19.3 8.2L18.9 8.5L18.5 7.9L18.5 7.6L17.6 6.8L17.1 7.0L16.8 6.8L16.8 5.9L17.7 5.0L17.4 4.6L17.6 4.4L17.9 4.5L18.0 5.0L18.3 5.4L19.1 6.1L19.5 6.8L18.9 4.7L18.3 4.4L18.2 4.1L18.3 3.6L18.0 2.5L17.4 2.2L16.1 2.0L15.9 3.0L14.6 3.6L14.3 3.4L14.4 3.1L14.2 2.8L14.0 2.8L13.6 3.4L14.4 4.0L14.0 4.2L13.4 4.1L13.2 4.3L12.8 4.3L12.5 3.9L11.3 3.1L11.5 3.7L11.2 3.9L11.2 4.3L10.8 4.2L10.6 4.6L10.0 4.5L9.3 5.1L9.0 5.0L7.2 8.6L6.6 8.6L6.1 8.1L5.5 8.2L5.2 8.5L5.4 10.2L5.0 11.3L4.7 11.3L4.5 10.9L4.9 10.5L4.4 9.6L3.8 9.0L3.8 9.5L3.3 9.4L3.0 8.9L2.4 8.6L2.0 8.0L1.6 8.3L1.3 9.1L1.8 9.7L1.7 10.1L2.1 10.4L1.6 10.9zM17.5 10.6L17.6 9.9L18.1 9.4L18.1 8.3L18.4 8.2L18.8 8.8L18.8 9.3L19.2 9.9L19.0 10.9L18.5 11.0L18.5 11.5L18.2 11.6L18.0 11.2L18.1 10.9L17.8 11.0zM15.0 21.2L15.7 20.7L16.3 20.9L17.3 20.8L17.6 19.8L17.8 19.7L18.0 19.9L17.9 20.5L18.3 21.3L18.2 21.6L17.5 21.7L16.5 21.3L16.3 21.5L15.7 21.7L15.0 21.5z","Africa":"M2.0 7.7L2.2 8.9L2.8 9.3L3.0 10.0L4.4 11.0L5.6 10.8L6.2 10.9L7.3 10.5L8.1 10.5L8.6 11.1L9.2 11.1L9.3 11.4L9.7 11.5L9.4 12.6L10.4 14.0L11.0 15.8L10.4 17.2L10.4 17.8L11.2 19.1L11.4 20.3L12.3 21.9L12.3 22.6L12.7 22.8L14.8 22.3L16.2 21.0L16.5 20.1L17.1 19.7L17.1 18.4L18.6 17.4L18.9 16.9L18.9 15.7L18.6 15.0L18.8 13.5L21.2 11.0L22.0 9.1L21.8 8.6L20.1 9.1L19.8 9.0L19.6 8.4L17.8 6.6L17.6 5.7L16.6 4.3L16.8 3.5L16.5 2.9L15.7 2.9L15.1 3.1L13.2 2.5L12.8 2.8L12.7 3.2L12.5 3.3L11.6 3.0L11.5 2.7L10.5 2.4L10.5 1.3L10.1 1.3L8.0 1.4L7.1 1.8L6.1 1.5L5.8 2.0L5.1 2.4L4.7 3.3L3.4 4.1L2.5 5.4L2.3 5.8L2.5 6.7zM19.4 19.1L19.5 20.0L19.8 20.2L20.3 20.1L21.7 17.2L21.4 16.1L20.7 17.0L19.9 17.4L19.8 18.5z","North America":"M3.1 4.3L4.3 5.4L4.8 5.3L4.8 5.7L6.2 5.6L7.1 6.5L7.1 7.9L6.8 8.7L6.9 9.0L7.2 9.2L7.1 9.8L7.3 10.4L6.5 12.5L6.7 14.5L7.2 15.1L7.3 16.4L7.9 17.2L7.9 17.6L8.3 18.2L8.7 17.8L9.1 18.0L9.3 18.4L9.1 18.7L9.8 19.7L11.3 20.5L12.2 20.5L13.0 21.1L14.0 21.3L14.6 22.1L16.0 22.8L16.5 22.4L16.9 22.7L17.0 22.2L16.4 22.1L15.8 22.3L15.3 22.0L15.3 20.8L14.0 20.3L14.2 19.0L13.4 19.2L13.0 19.8L12.3 19.9L11.8 19.7L11.4 18.7L11.8 17.3L12.5 16.9L13.6 17.1L13.9 16.8L14.9 16.8L15.5 18.0L15.4 18.5L14.7 19.0L15.8 18.8L16.5 19.1L16.7 19.9L17.1 19.8L16.9 19.5L17.1 19.2L17.7 19.7L20.3 19.0L20.9 19.3L20.9 19.0L20.5 18.9L19.2 19.2L18.2 19.0L18.1 18.5L17.5 18.3L16.5 17.4L15.9 17.5L15.4 16.5L15.9 15.7L16.6 15.1L16.5 14.6L16.8 13.7L17.5 13.2L17.3 12.6L17.8 12.3L18.2 12.4L18.9 11.7L19.0 10.9L19.5 10.9L20.0 10.6L18.8 9.2L17.7 8.8L16.7 7.9L16.4 6.9L16.5 6.2L15.8 6.0L14.3 4.8L14.2 4.1L14.4 3.9L14.9 4.1L15.5 4.0L17.9 6.5L18.7 6.9L19.3 6.8L18.7 5.3L18.8 3.7L18.6 3.0L18.0 2.7L17.6 2.2L16.5 1.8L15.9 1.2L15.0 1.6L14.6 2.4L13.8 2.5L12.8 3.4L11.3 3.8L10.3 4.9L9.2 4.7L8.5 3.0L7.5 2.6L7.1 3.0L6.6 2.8L6.2 3.5L5.1 3.6L5.2 4.2L5.0 5.1zM18.0 11.0L18.3 10.8L18.4 10.4L18.8 10.4L18.7 11.0L18.2 11.3zM15.8 18.1L16.2 17.9L16.5 18.3L16.8 18.2L17.3 18.4L17.4 18.7L17.0 18.9L16.5 18.5L15.8 18.5zM12.8 8.5L13.5 7.6L14.2 8.0L14.6 8.0L14.9 8.3L14.8 8.7L15.0 8.9L14.9 9.8L14.2 9.9L13.1 9.3zM14.2 7.2L14.5 6.5L14.9 6.6L14.7 7.3z","South America":"M4.7 6.9L4.7 7.3L5.4 8.0L6.5 9.9L8.3 11.1L8.3 15.6L8.0 17.1L8.1 17.7L7.9 20.1L8.5 21.9L9.3 22.5L10.0 22.8L10.7 22.3L10.0 22.1L9.6 21.4L9.6 21.1L10.2 20.3L9.8 19.7L10.6 18.7L10.6 18.3L10.9 18.0L11.0 17.6L12.1 17.2L12.3 16.8L12.3 16.3L13.0 16.1L14.0 15.0L14.6 14.3L14.8 13.4L15.0 13.1L16.0 12.7L16.7 12.7L17.1 12.4L17.8 11.1L18.0 9.7L19.3 8.2L19.3 7.3L17.9 6.2L16.6 6.0L16.3 5.6L14.8 5.1L14.2 3.7L13.8 4.3L13.5 4.3L13.3 3.7L13.4 3.2L12.4 3.1L11.3 2.3L10.9 1.7L10.2 1.6L8.9 1.8L8.2 1.3L7.7 1.2L6.6 1.7L6.1 2.4L5.8 2.6L5.6 3.0L5.8 4.2L5.0 5.1L4.7 5.7L4.9 6.4z","Oceania":"M21.8 10.3L21.9 11.0L22.1 11.0L22.8 10.1zM16.5 19.5L16.6 20.1L17.1 20.0L17.8 19.3L18.2 19.3L18.7 18.7L19.2 18.6L20.1 17.8L20.3 17.5L19.7 17.4L19.7 16.7L19.2 16.0L19.3 17.3L18.8 18.0L18.4 18.1L17.8 18.7zM17.4 10.6L17.7 11.1L18.4 11.6L18.7 11.2L18.4 10.9L18.2 10.7L17.9 10.9zM1.3 12.2L1.4 13.0L1.2 13.2L2.6 15.2L2.7 16.1L3.4 16.2L4.0 15.7L5.0 15.5L5.6 14.8L7.2 14.3L7.9 14.6L8.8 15.7L9.5 15.6L9.9 16.3L10.8 16.7L11.3 18.1L11.5 18.3L11.8 18.3L12.1 17.8L12.1 17.0L11.9 17.0L11.9 17.3L11.5 17.4L11.0 17.1L10.9 16.7L11.1 16.5L11.6 16.8L12.0 16.4L12.6 16.2L13.8 13.2L13.9 11.9L13.5 11.7L13.0 10.9L12.7 10.7L12.5 10.1L11.7 9.7L11.3 8.3L10.7 7.9L10.3 6.5L11.1 5.8L11.5 5.9L12.1 6.6L13.2 6.8L13.3 6.1L12.8 6.3L12.4 6.1L12.1 5.6L12.4 5.2L13.3 5.2L14.3 4.6L14.0 4.5L13.9 4.2L13.0 3.9L13.6 4.3L13.5 4.8L12.3 5.0L9.7 4.0L9.8 6.3L10.1 6.4L10.2 6.9L9.8 9.0L9.5 9.1L9.4 8.8L8.9 8.9L8.4 8.5L8.4 7.0L7.8 7.4L6.9 7.1L6.2 7.2L6.2 7.7L5.8 8.5L5.5 8.5L5.0 8.2L4.5 8.6L4.2 9.1L3.6 9.6L3.4 10.5L2.3 11.2L1.6 11.3zM14.6 4.9L15.2 6.1L17.2 7.2L16.7 6.2L15.7 5.9z","Antarctica":"M1.2 6.6L1.6 6.7L2.5 8.5L2.9 8.3L3.3 8.6L3.0 9.1L3.2 9.9L3.7 10.1L4.3 10.0L4.7 10.4L4.4 10.8L4.7 11.2L4.2 11.9L4.2 12.6L3.9 13.0L3.9 13.3L4.1 13.8L4.6 14.1L5.0 13.5L5.4 13.6L5.7 14.2L5.3 14.6L5.4 15.1L5.9 16.6L6.5 16.5L6.8 16.8L8.3 17.5L9.3 17.2L9.8 17.5L10.0 16.7L10.2 16.6L10.5 17.0L10.6 16.7L10.1 16.3L10.0 15.8L10.5 15.7L10.8 15.9L10.7 15.2L11.2 15.1L11.6 15.3L11.4 14.7L11.9 14.7L13.2 15.8L13.5 16.5L13.4 16.9L13.1 17.0L13.0 17.6L13.6 17.6L13.8 18.1L13.9 18.5L13.7 19.2L13.2 19.4L13.2 20.2L13.8 20.5L14.7 20.5L15.1 20.7L16.2 20.8L16.3 20.5L17.1 20.3L18.0 20.4L19.4 19.7L20.0 19.0L20.0 18.5L20.5 18.3L21.0 16.8L21.9 16.3L21.7 15.5L22.3 14.7L22.7 14.6L22.7 14.1L22.3 13.8L22.5 13.3L22.3 12.8L22.8 12.6L22.4 12.5L22.3 12.2L22.4 11.2L20.2 9.2L20.3 8.9L21.2 8.7L20.6 7.0L20.7 5.9L19.7 5.2L18.0 4.9L17.6 5.0L17.2 4.7L17.1 4.1L16.8 4.6L16.1 4.5L15.9 4.1L14.9 3.9L14.5 3.4L13.6 3.6L13.3 3.4L12.8 3.5L12.1 3.2L12.0 3.8L11.5 3.3L10.4 3.7L10.2 4.0L10.1 4.6L9.7 4.6L9.8 5.5L9.5 5.5L9.3 5.3L9.3 5.5L9.7 5.9L9.2 6.5L8.8 7.4L9.1 8.3L9.4 8.2L9.6 8.4L9.1 10.3L8.8 10.4L8.5 10.3L8.4 9.9L8.6 9.7L8.9 9.0L8.3 8.3L8.0 8.3L7.9 8.6L8.3 9.2L8.4 9.7L8.0 9.8L7.8 10.2L7.1 10.1L7.4 10.8L7.2 11.1L6.4 10.4L6.1 9.2L5.4 8.3L3.8 7.8L3.7 7.5L3.2 7.9L2.9 7.9L2.7 7.0L2.2 6.6L2.4 6.0L2.2 5.3L1.9 5.5L1.7 6.2L1.5 6.0L1.4 5.5z"};
+Object.entries(CONT_SHAPE).forEach(([k,d])=>{ ICO['c-'+k.replace(' ','')]=`<path d="${d}" fill="currentColor" stroke="none"/>`; });
+// The year a trip is known to be from. A place ticked without a trip gets today's date as a stand-in: that is not a known year.
+const tripYear=t=>{ const st=String(t.start||''), id=String(t.id||''), a=/^p(\d{13})$/.exec(id), b=/^c([0-9a-z]{8})/.exec(id), at=a?+a[1]:b?parseInt(b[1],36):0; if(t.nd) return 0; if(+t.year) return +t.year; return /^\d{4}/.test(st)&&!(at&&new Date(at).toISOString().slice(0,10)===st)?+st.slice(0,4):0; };
+// Every place the Parks & nature lists offer, once each: a park across a border is one place
+const allLands=()=>[...new Set(FEATURES.map(codeOf))].filter(c=>counted(c)&&!TERR_OF[c]); // everything in the country picker, visited or not
+let NATALL=null; const natAll=()=>NATALL||(NATALL=allLands().flatMap(c=>siteGroupItems(c).Nature.map(([n,x])=>({c,n,x,k:xbOf(c,n)||c+'|'+n}))));
+function natSeen(E){ const m={}, out=new Set(); natAll().forEach(({c,n,x,k})=>{ if(out.has(k)) return; const sel=m[c]=m[c]||myPlaces(c); if((x&&extraOf(c,x).has(n))||(c==='USA'&&x==='np'&&E.np.has(n))||E.un.has(n)||linkedOn(c,sel,n)) out.add(k); }); return out; }
+// On the map with an entry of their own, but not among the app's 195 countries: a sweep never needs them
+const NOT195=new Set(['TWN','KOS','SOL','CYN','IOA','ATC','KAS']);
+// The map files these island countries under open ocean
+const contIn=c=>({SYC:'Africa',MUS:'Africa',MDV:'Asia'})[c]||continentOf(c);
 function milestones(){
   const cs = myCountries(), conts = new Set(allCountries().filter(c=>stats(ME,c)).map(continentOf)), seen = [], mine = S.trips.filter(t=>t.user===ME), me = user(ME);
   mine.forEach(t=>(t.places||[]).forEach(x=>seen.push(rawType(t.country,x))));
@@ -1516,7 +1540,15 @@ function milestones(){
   const contTot = {}; FEATURES.forEach(f=>{ const c=codeOf(f); if(counted(c)&&!TERR_OF[c]){ const k=f.properties.CONTINENT; (contTot[k]=contTot[k]||new Set()).add(c); } });
   const ctC = Object.keys(contTot).filter(k=>k!=='Antarctica'&&k!=='Seven seas (open ocean)').map(k=>[cs.filter(c=>contTot[k].has(c)).length, contTot[k].size]);
   const trC = Object.keys(TERRLIST).map(c=>{ const sel=myPlaces(c); return [TERRLIST[c].filter(n=>hasPlace(c,sel,n)).length, TERRLIST[c].length]; });
-  const C = (c,i) => [i,c==='Oceania'?'Down under':c,'Visit a country in '+c, conts.has(c), conts.has(c)?'1/1':'0/1', 'Continents'];
+  const num = v => v.toLocaleString('en-US'), fn = (v,g) => `${num(Math.min(v,g))}/${num(g)}`, ladder = tot => [100,250,500,1000].filter(v=>v<tot);
+  const unT = new Set((window.WHC||[]).map(r=>r[0])).size, natT = new Set(natAll().map(x=>x.k)).size, nat = natSeen(E).size;
+  const ty = {}, now = new Date().getFullYear(); mine.filter(t=>!(+t.lived>0)).forEach(t=>{ const y=tripYear(t); if(y&&y<=now) (ty[y]=ty[y]||new Set()).add(t.country); });
+  const cyMax = Math.max(0,...Object.values(ty).map(x=>[...x].filter(counted).length)), kyOf = x => new Set([...x].map(contIn).filter(k=>CONT7.includes(k))), kyMax = Math.max(0,...Object.values(ty).map(x=>kyOf(x).size)), k6Max = Math.max(0,...Object.values(ty).map(x=>[...kyOf(x)].filter(k=>k!=='Antarctica').length));
+  let run = 0; Object.keys(ty).map(Number).forEach(y=>{ let k=1; while(ty[y+k]) k++; run=Math.max(run,k); });
+  const cityN2 = new Set(mine.flatMap(t=>(t.places||[]).filter(x=>rawType(t.country,x)==='City').map(x=>t.country+'|'+x))).size;
+  const contAll = {}; allLands().forEach(c=>{ if(!NOT195.has(c)) (contAll[contIn(c)]=contAll[contIn(c)]||[]).push(c); });
+  const sweep = k => { const l=contAll[k]||[], v=l.filter(c=>cs.includes(c)).length; return ['c-'+k.replace(' ',''),k+' sweep','Visit every country in '+k, l.length>0&&v>=l.length, fr(v,l.length),'Continents']; };
+  const C = (c,i='c-'+c.replace(' ','')) => [i,c==='Oceania'?'Down under':c,'Visit a country in '+c, conts.has(c), conts.has(c)?'1/1':'0/1', 'Continents'];
   return [
     ['plane','1st stamp','Visit your 1st country', n>=1, fr(n,1),'Countries'],
     ['pin','Getting going','Visit 5 countries', n>=5, fr(n,5),'Countries'],
@@ -1529,25 +1561,36 @@ function milestones(){
     ['swords','Three continents','Set foot on 3 continents', conts.size>=3, fr(conts.size,3),'Continents'],
     ['globe','Five continents','Set foot on 5 continents', conts.size>=5, fr(conts.size,5),'Continents'],
     ['trophy','Every continent','Reach all 6 inhabited continents', conts.size>=6, fr(conts.size,6),'Continents'],
-    C('Europe','city'), C('Asia','pin'), C('Africa','mtn'), C('North America','star'), C('South America','tree'), C('Oceania','globe'),
-    ['star','Polar explorer','Set foot on Antarctica', conts.has('Antarctica'), conts.has('Antarctica')?'1/1':'0/1','Continents'],
+    C('Europe'), C('Asia'), C('Africa'), C('North America'), C('South America'), C('Oceania'),
+    ['c-Antarctica','Polar explorer','Set foot on Antarctica', conts.has('Antarctica'), conts.has('Antarctica')?'1/1':'0/1','Continents'],
+    sweep('Europe'), sweep('Asia'), sweep('Africa'), sweep('North America'), sweep('South America'), sweep('Oceania'),
     ['badge','Heritage','Visit your 1st UNESCO site', un>=1||has('UNESCO'), fr(Math.max(un,has('UNESCO')?1:0),1),'Heritage'],
     ['badge','Heritage hunter','Visit 10 UNESCO sites', un>=10, fr(un,10),'Heritage'],
     ['badge','Heritage legend','Visit 25 UNESCO sites', un>=25, fr(un,25),'Heritage'],
     ['badge','Heritage 50','Visit 50 UNESCO sites', un>=50, fr(un,50),'Heritage'],
+    ...ladder(unT).map(v=>['badge','Heritage '+v,`Visit ${num(v)} UNESCO sites`, un>=v, fn(un,v),'Heritage']),
+    ['badge','World heritage',`Visit all ${num(unT)} UNESCO sites`, un>=unT, fn(un,unT),'Heritage'],
     ['badge','Heritage completionist','Visit every UNESCO site in a country', fullC(unC)>=1, frb(unC),'Heritage'],
     ['badge','Heritage trio','Complete the UNESCO list of 3 countries', fullC(unC)>=3, fr(fullC(unC),3),'Heritage'],
+    ['badge','Heritage ten','Complete the UNESCO lists of 10 countries', fullC(unC)>=10, fr(fullC(unC),10),'Heritage'],
     ['tree','Into the wild','Visit your 1st US national park', parks>=1, fr(parks,1),'Nature'],
     ['tree','Park ranger','Visit 10 US national parks', parks>=10, fr(parks,10),'Nature'],
     ['tree','Trailblazer','Visit 25 US national parks', parks>=25, fr(parks,25),'Nature'],
     ['tree','Ranger 50','Visit 50 US national parks', parks>=50, fr(parks,50),'Nature'],
     ['tree','All 64','Visit all 64 US national parks', E.np.size>=64, fr(E.np.size,64),'Nature'],
     ['tree','Park completionist','Visit every national park in a country', fullC(npC)>=1, frb(npC),'Nature'],
+    ...[50,...ladder(natT)].map(v=>['tree','Nature '+v,`Visit ${num(v)} parks and nature places worldwide`, nat>=v, fn(nat,v),'Nature']),
+    ['tree','All of nature',`Visit all ${num(natT)} parks and nature places`, nat>=natT, fn(nat,natT),'Nature'],
     ['city','City hopper','Explore 20 cities', cities>=20, fr(cities,20),'Life & travel'],
+    ['city','City collector','Explore 100 different cities', cityN2>=100, fr(cityN2,100),'Life & travel'],
     ['user','Life abroad','Live outside your birth country', lived.size>=1, fr(lived.size,1),'Life & travel'],
     ['user','Nomad','Live in 5 countries outside your birth country', lived.size>=5, fr(lived.size,5),'Life & travel'],
     ['cal','Regular','Make 5 trips to one country', cs.some(c=>stats(ME,c).trips>=5), fr(Math.max(0,...cs.map(c=>stats(ME,c).trips)),5),'Life & travel'],
     ['plane','Busy year','Visit 5 different countries in one calendar year', yrMax>=5, fr(yrMax,5),'Life & travel'],
+    ...[[10,'Big year'],[20,'Epic year'],[30,'Legendary year']].map(([v,t])=>['plane',t,`Visit ${v} different countries in one calendar year`, cyMax>=v, fr(cyMax,v),'Life & travel']),
+    ['globe','Five continent year','Set foot on 5 continents in one calendar year', kyMax>=5, fr(kyMax,5),'Life & travel'],
+    ['globe','Around the world','Reach all 6 inhabited continents in one calendar year', k6Max>=6, fr(k6Max,6),'Life & travel'],
+    ['cal','Decade of travel','Take a trip 10 years in a row', run>=10, fr(run,10),'Life & travel'],
     ['pin','Long haul','Take a single trip of 4 weeks or more', longT>=4, fr(Math.floor(longT),4),'Life & travel'],
   ].map(([i,t,d,on,pr,g])=>({i,t,d,on,pr,g}));
 }
@@ -1848,9 +1891,11 @@ function obBind(card, keep){ const n=card.querySelector('.tlvn'), lo=+n.min, hi=
   card.addEventListener('input',()=>{ lab(); keep(); }); card.addEventListener('change',()=>{ lab(); keep(); }); }
 // Dec 30 (Jeff): the lived and visited cards left onboarding. They open one country at a time from its bubble on the map (#/start/ld/KEY, #/start/vd/KEY).
 const DETD={}; // answers typed but not saved yet, by pick key
-function detOpen(k){ if(DETK!==k||!detDots.k) detClear(); DETK=k; PICK=onMapKeys(); olMapOn(); pickLayer(); olGold(); onbLabels(true); }
+// Only Done finishes a country. Until then its records stay marked imp, so closing with the X on either step brings the prompt back with everything entered.
+const detMark=(c,on)=>S.trips.forEach(x=>{ if(x.user!==ME||livedKey(x)!==c) return; if(on) x.imp=1; else delete x.imp; });
+function detOpen(k){ if(DETK!==k||!detDots.k) detClear(); DETK=k; if(!pkTerr(k)){ cmapKeyDraw(); cmapKeyBind($('#fchips'),detDots); } PICK=onMapKeys(); olMapOn(); pickLayer(); olGold(); onbLabels(true); }
 function showLivedCard(c){ const t=S.trips.find(x=>x.user===ME&&(detPend(x)||(DETD[c]||{}).saved)&&+x.lived>0&&livedKey(x)===c); if(!t) return location.replace('#/');
-  detOpen(c); const d=DETD[c]=DETD[c]||{y:'',yrs:'',mos:'',now:!!t.current,out:olTripN(olTrips(c))||''}, ch=livedList().find(x=>x!==t&&x.current);
+  detOpen(c); const d=DETD[c]=DETD[c]||{...(t.imp&&!t.nd?{y:t.year||'',yrs:Math.floor((+t.lived||0)/12)||'',mos:(+t.lived||0)%12||''}:{y:'',yrs:'',mos:''}),now:!!t.current,out:olTripN(olTrips(c))||''}, ch=livedList().find(x=>x!==t&&x.current);
   openSheet(`<div class="pkstep">Where you lived</div>
    <div class="onbcard tledit-wrap" data-c="${esc(c)}"><div class="row tlehd">${pkDot(c)}<b>${esc(pkName(c))}</b></div>
     <div class="tle" data-m="l"><div class="fcard tlsec tllv"><div class="tlh">${ico('house',17,2.2)} <b>Lived</b></div>
@@ -1858,13 +1903,12 @@ function showLivedCard(c){ const t=S.trips.find(x=>x.user===ME&&(detPend(x)||(DE
      <label class="fcheck tlcurl"><input type="checkbox" class="ocur"${d.now?' checked':''}><span class="box">✓</span><span><b>Current home</b><small>You still live here${ch?` · replaces ${esc(pkName(livedKey(ch)))}`:''}</small></span></label>
      <label class="tll1">Total Time Spent</label><div class="obnote">Include all time living and visiting in your life.</div><div class="frow lvym"><input type="number" class="pkn oyrs" min="0" max="99" step="1" value="${d.yrs}" placeholder="0" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn omos" min="0" max="11" step="1" value="${d.mos}" placeholder="0" inputmode="numeric" aria-label="Months lived"><span>months</span></div>
      <label class="tll1" for="oOut"># trips taken, don't include lived as a trip</label>${obStep('oout',+d.out||0,0,200,"# trips taken, don't include lived as a trip",'oOut')}</div></div></div>
-   ${onbFoot('Next',{noSkip:1})}`,'half pick onbmapsheet onbcards');
+   ${onbFoot('Next',{noSkip:1,noBack:1})}`,'half pick onbmapsheet onbcards onbfin');
   const q=s=>body.querySelector('.onbcard '+s);
   const keep=()=>{ d.y=q('.oly').value; const nb=(c,hi)=>{ const v=q(c).value; return v===''?'':Math.max(0,Math.min(hi,Math.round(+v)||0)); }; d.yrs=nb('.oyrs',99); d.mos=nb('.omos',11); d.now=q('.ocur').checked; d.out=nb('.oout',200); };
   obBind(body.querySelector('.onbcard'),keep);
-  $('#onbBack').onclick=()=>{ keep(); location.hash='#/'; };
   $('#onbNext').onclick=()=>{ keep(); const mo=(+d.yrs||0)*12+(+d.mos||0); if(mo<LIVED_MIN&&!(d.now&&!mo&&d.y)){ toast(d.now?'Add the first year or the total time':'Add at least 2 months total'); return; }
-    olPut([olRow(c,{...d,id:t.id})]); S.trips.forEach(x=>{ if(x.user===ME&&livedKey(x)===c) delete x.imp; }); save(); refresh(); d.saved=1; toastOff(); location.hash='#/start/lp/'+encodeURIComponent(c); };
+    olPut([olRow(c,{...d,id:t.id})]); detMark(c,1); save(); refresh(); d.saved=1; toastOff(); location.hash='#/start/lp/'+encodeURIComponent(c); };
 }
 // Dec 30 (Jeff): Next saved the details; the same card now takes the places (#/start/lp/KEY, #/start/vp/KEY). Each tick is saved as it is made; Done only finishes.
 const detPlNow=c=>{ const k=pkCode(c), own=ovTerrs(k); return {p:[...myPlaces(k)].filter(n=>!own.includes(n)), np:[...extraOf(k,'np')], nat:[...extraOf(k,'nat')]}; };
@@ -1874,11 +1918,11 @@ function showPlacesCard(c,lived){ const d=DETD[c]; if(!d||!d.saved) return locat
     openSheet(`<div class="pkstep">${lived?'Where you lived':'Where you visited'}</div>
    <div class="onbcard tledit-wrap detpl" data-c="${esc(c)}"><div class="row tlehd">${pkDot(c)}<b>${esc(pkName(c))}</b></div>
     ${any?`<div id="ovBody"><div class="fcard fpl"><label>Places visited</label><div id="ovPl">${PL}</div></div></div>`:`<div class="fcard tlsec detnone">No places to add for ${esc(pkName(c))} yet. Tap Done to finish.</div>`}</div>
-   ${onbFoot('Done',{noSkip:1})}`,'half pick onbmapsheet onbcards');
+   ${onbFoot('Done',{noSkip:1})}`,'half pick onbmapsheet onbcards onbfin');
     const fp=$('#ovPl'); if(fp){ const tg=ch=>{ if(detTick(fp,c,d,lived,ch)) detDots(); };
       fp.querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch)); bindCitySearch(fp,c,(r,cc,el)=>tg(el)); bindTopSearch(fp); syncGroupCounts(fp); }
     $('#onbBack').onclick=()=>{ if(d.fwd){ d.fwd=0; history.back(); } else location.replace(det); };
-    $('#onbNext').onclick=()=>{ clearTimeout(showPlacesCard.t); if(!terr) detPlSave(c,d.sel,lived); save(); refresh(); delete DETD[c]; toast('Saved'); location.hash='#/'; rateBadge(); }; };
+    $('#onbNext').onclick=()=>{ clearTimeout(showPlacesCard.t); if(!terr) detPlSave(c,d.sel,lived); detMark(c,0); save(); refresh(); delete DETD[c]; toast('Saved'); location.hash='#/'; rateBadge(); }; };
   d.fwd=1; draw(); if(!terr&&!CITYDATA[c]) loadCities(c).then(()=>{ if(location.hash===det.replace(/([lv])d\//,'$1p/')&&DETD[c]===d){ draw(); detShow(c); } }); } // the full city list, once it is here
 // Dec 30 (Jeff): the map goes to the country as its card opens, with every place it has as a dot in the part of the map the card leaves free.
 // A tap on a dot ticks the same chip as the card does, through the same code, so the two can never disagree. On the details step it is saved the same way.
@@ -1890,18 +1934,19 @@ function detTick(fp,c,d,lived,ch){ const own=ovTerrs(c), on=(q,a)=>[...new Set([
 const detStep=()=>(/^#\/start\/([lv])([dp])\//.exec(location.hash||'')||[]);
 function detClear(){ (detDots.m||[]).forEach(x=>x.mk.remove()); detDots.m=[]; detDots.k=''; }
 function detDots(){ const c=DETK; if(!G||!c||pkTerr(c)||!detStep()[0]) return detClear(); const s=(DETD[c]||{}).sel||detPlNow(c), its=cmapItems(c,new Set(s.p),new Set(s.np),new Set(s.nat),true).filter(x=>x.g&&TYPES[x.t]).sort((a,b)=>a.me-b.me), k=c+'|'+its.map(x=>x.n).sort().join('|');
-  if(detDots.k!==k){ detClear(); detDots.k=k; detDots.m=its.map(({n,g,t})=>{ const el=document.createElement('div'); el.className='pmk'; el.dataset.n=n; el.dataset.tip=ptxt(n); el.style.setProperty('--c',TYPES[t].c); return {n,g,el,mk:new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).addTo(G)}; }); }
-  const me=new Set(its.filter(x=>x.me).map(x=>x.n)); detDots.m.forEach(x=>x.el.classList.toggle('v',me.has(x.n))); }
+  if(detDots.k!==k){ detClear(); detDots.k=k; detDots.m=its.map(({n,g,t})=>{ const el=document.createElement('div'); el.className='pmk'; el.dataset.n=n; el.dataset.tip=ptxt(n); el.style.setProperty('--c',TYPES[t].c); return {n,g,t,el,mk:new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).addTo(G)}; }); }
+  const me=new Set(its.filter(x=>x.me).map(x=>x.n)); detDots.m.forEach(x=>{ const v=me.has(x.n); x.el.classList.toggle('v',v); x.el.style.display=mapFilter.off.has(x.t)||(!v&&!mapFilter.all)?'none':''; }); } // the filter hides dots, never ticks
+const detKeyR=()=>{ const k=$('#cmapKey'), r=document.body.classList.contains('detmap')&&k?k.getBoundingClientRect():{left:innerWidth,bottom:0}; return {b:r.bottom, w:innerWidth-r.left}; }; // the filter: a column at the right on a phone, a row on top on a computer
 function detShow(c){ if(!G||!G.resize) return; if(PROJ==='globe'&&!detShow.g) detShow.g={center:G.getCenter(),zoom:G.getZoom()}; olFree(!olWide()&&PROJ!=='globe'); G.resize(); detDots(); if(!pkTerr(c)&&!CITYDATA[c]) loadCities(c).then(()=>{ if(DETK===c) detDots(); });
   const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[]):[BYCODE[c]].filter(Boolean); if(!f.length) return; const b=mainBounds({type:'MultiPolygon',coordinates:f.flatMap(x=>x.geometry.type==='Polygon'?[x.geometry.coordinates]:x.geometry.coordinates)});
   { const [[x0,y0],[x1,y1]]=b, X=Math.max(1,(x1-x0)*.25), Y=Math.max(1,(y1-y0)*.25); (detDots.m||[]).forEach(({g:[la,lo]})=>{ if(x1>180&&lo<0) lo+=360; if(lo<x0-X||lo>x1+X||la<y0-Y||la>y1+Y) return; b[0][0]=Math.min(b[0][0],lo); b[1][0]=Math.max(b[1][0],lo); b[0][1]=Math.min(b[0][1],la); b[1][1]=Math.max(b[1][1],la); }); } // nearby islands with places (Sicily) are part of the view, far ones (Hawaii) are a drag away
   const g=G.getContainer().getBoundingClientRect(), s=sheet.getBoundingClientRect(), wide=olWide(); // the free part: left of the card on a computer, above it on a phone
-  const pad=wide?{top:90,bottom:Math.max(60,g.bottom-($('#nav')?$('#nav').getBoundingClientRect().top:g.bottom)+20),left:40,right:Math.max(40,g.right-s.left+24)}:{top:Math.max(34,($('#menuBtn')?$('#menuBtn').getBoundingClientRect().bottom:0)-g.top+10),left:22,right:22,bottom:Math.max(20,g.bottom-(innerHeight-parseFloat(getComputedStyle(sheet).bottom||0)-sheet.offsetHeight)+22)};
+  const pad=wide?{top:Math.max(90,detKeyR().b-g.top+14),bottom:Math.max(60,g.bottom-($('#nav')?$('#nav').getBoundingClientRect().top:g.bottom)+20),left:40,right:Math.max(40,g.right-s.left+24)}:{top:Math.max(34,($('#menuBtn')?$('#menuBtn').getBoundingClientRect().bottom:0)-g.top+10),left:22,right:Math.max(22,detKeyR().w+10),bottom:Math.max(20,g.bottom-(innerHeight-parseFloat(getComputedStyle(sheet).bottom||0)-sheet.offsetHeight)+22)};
   try{ G.fitBounds(b,{padding:pad,duration:900,maxZoom:wide?7:9}); }catch(e){} }
 {
   // the dot nearest the finger, within 22px on a phone: small dots stay easy to hit and crowded ones never steal each other's tap
   window.detTap=e=>{ const [,lv]=detStep(); if(!lv||!DETK||tapMoved()) return; const r=G.getContainer().getBoundingClientRect(), [X,Y]=TAPAT.a||[e.clientX,e.clientY], x=X-r.left, y=Y-r.top; let best=null, bd=matchMedia('(hover: none)').matches?22:12;
-    (detDots.m||[]).forEach(m=>{ const p=G.project([m.g[1],m.g[0]]), D=Math.hypot(p.x-x,p.y-y); if(D<bd){ bd=D; best=m; } }); if(best) detFlip(best.n); }; }
+    (detDots.m||[]).forEach(m=>{ if(m.el.style.display==='none') return; const p=G.project([m.g[1],m.g[0]]), D=Math.hypot(p.x-x,p.y-y); if(D<bd){ bd=D; best=m; } }); if(best) detFlip(best.n); }; }
 function detFlip(n){ const c=DETK, [,lv,st]=detStep(), lived=lv==='l', d=DETD[c]; if(!d) return; if(!d.sel) d.sel=detPlNow(c); const live=st==='p'&&$('#ovPl');
   const fp=live||new DOMParser().parseFromString(`<div>${ovPlaces(c,{p:d.sel.p,x:d.sel})}</div>`,'text/html').body.firstChild, al=aliasOf(c), nm=[n,linkedName(c,n),al[n],...Object.keys(al).filter(k=>al[k]===n)].filter(Boolean);
   const cs=nm.flatMap(q=>[...fp.querySelectorAll('.pcard')].filter(b=>(b.dataset.p||b.dataset.x)===q)), ch=cs.find(b=>b.classList.contains('on')&&!b.dataset.mir)||cs[0], was=(detDots.m.find(x=>x.n===n)||{el:{classList:{contains:()=>false}}}).el.classList.contains('v');
@@ -1991,12 +2036,11 @@ function showVisitedCard(c){ const t=S.trips.find(x=>x.user===ME&&(detPend(x)||(
      <label class="tll1">Year of first trip</label>${tlYr('oly',d.y,'Select a year')}
      <label class="tll1">Number of trips</label>${obStep('ovn',+d.n||1,1,200,'Number of trips')}
      <label class="tll1">Total time across all trips</label><div class="frow"><input type="number" class="pkn ovt" min="1" step="1" value="${+d.t||1}" inputmode="numeric" aria-label="Total time across all trips"><select class="pku ovu" aria-label="Unit">${TLU.map(([k,t])=>`<option value="${k}"${k===d.u?' selected':''}>${t}</option>`).join('')}</select></div></div></div></div>
-   ${onbFoot('Next',{noSkip:1})}`,'half pick onbmapsheet onbcards');
+   ${onbFoot('Next',{noSkip:1,noBack:1})}`,'half pick onbmapsheet onbcards onbfin');
   const q=s=>body.querySelector('.onbcard '+s);
   const keep=()=>{ d.y=q('.oly').value; d.n=Math.max(1,Math.min(200,Math.round(+q('.ovn').value||1))); d.t=Math.max(1,Math.round(+q('.ovt').value||1)); d.u=q('.ovu').value;};
   obBind(body.querySelector('.onbcard'),keep);
-  $('#onbBack').onclick=()=>{ keep(); location.hash='#/'; };
-  $('#onbNext').onclick=()=>{ keep(); if(!d.y){ toast('Pick the year of your first trip'); return; } const l=olTrips(c); if(d.was===detAns(d)) l.forEach(x=>{ delete x.imp; }); /* nothing changed: the trips stay exactly as saved */ else { if(pkTerr(c)) S.trips=S.trips.filter(x=>!l.includes(x)); else { const o=detPlNow(c); d.p=o.p; d.x={np:o.np,nat:o.nat}; } const r=ovPut(c,d); S.trips.push(...r); /* ovPut swaps S.trips for a new list, so it has to run first */ d.was=detAns(d); } save(); refresh(); d.saved=1; toastOff(); location.hash='#/start/vp/'+encodeURIComponent(c); };
+  $('#onbNext').onclick=()=>{ keep(); if(!d.y){ toast('Pick the year of your first trip'); return; } const l=olTrips(c); if(d.was!==detAns(d)){ /* nothing changed: the trips stay exactly as saved */ if(pkTerr(c)) S.trips=S.trips.filter(x=>!l.includes(x)); else { const o=detPlNow(c); d.p=o.p; d.x={np:o.np,nat:o.nat}; } const r=ovPut(c,d); S.trips.push(...r); /* ovPut swaps S.trips for a new list, so it has to run first */ d.was=detAns(d); } detMark(c,1); save(); refresh(); d.saved=1; toastOff(); location.hash='#/start/vp/'+encodeURIComponent(c); };
 }
 // Same records as quick add: one trip record per country {n: trips, weeks: total time, year: first trip}. A skipped card still puts the country on the map as one trip.
 // No year yet (picked, not imported) = details still to add: the record is marked nd and carries no date.
@@ -2113,7 +2157,7 @@ window.atlasTour=atlasTour;
 // Dec 26: after a later country sweep, a pop-up on the world map asks for trip details and places in each new country.
 const DNK='atlas.detNudge', detNudgeQueue=cs=>{ cs=[...new Set(cs)].filter(c=>counted(c)); if(!cs.length) return; sessionStorage.setItem(DNK, JSON.stringify(cs)); if(localStorage.getItem('atlas.tourSeen')||localStorage.getItem('atlas.tourOff')) setTimeout(detNudge,900); };
 function detNudge(){ if(tourGet()!==null) return; let cs=[]; try{ cs=JSON.parse(sessionStorage.getItem(DNK))||[]; }catch(e){} if(!cs.length||$('#tour')||location.hash.replace(/^#\/?/,'')) return; sessionStorage.removeItem(DNK);
-  const d=document.createElement('div'); d.id='tour'; d.className='detnudge'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="dnH"><div class="toure">${ico('bag',32)}</div><h3 id="dnH">Finalize details</h3><p>Tap a country to add how long you stayed, when you went, and the cities and sites you visited.</p><div class="dnlist">${cs.map(c=>`<a href="#/country/${c}" class="dnc">${flagImg(c,20)}<span>${esc(cname(c))}</span>›</a>`).join('')}</div><button type="button" class="btn ghost" id="dnLater">Later</button></div>`;
+  const d=document.createElement('div'); d.id='tour'; d.className='detnudge'; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="dnH"><div class="toure">${ico('bag',32)}</div><h3 id="dnH">Finalize</h3><p>Tap a country to add how long you stayed, when you went, and the cities and sites you visited.</p><div class="dnlist">${cs.map(c=>`<a href="#/country/${c}" class="dnc">${flagImg(c,20)}<span>${esc(cname(c))}</span>›</a>`).join('')}</div><button type="button" class="btn ghost" id="dnLater">Later</button></div>`;
   document.body.appendChild(d); const x=()=>d.remove(); d.querySelectorAll('.dnc').forEach(a=>a.addEventListener('click',x)); $('#dnLater').onclick=x; d.onclick=e=>{ if(e.target===d) x(); }; }
 // ---------- details to finalize (Dec 30, Jeff): records marked nd (picked, no details yet) or imp (from photos or Timeline, which never catch everything). Next on the country card or saving the edit form clears both marks. ----------
 const detPend=t=>!!(t.nd||t.imp);
@@ -2130,7 +2174,7 @@ function bubPt(at){ if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180; if
   const p=G.project([at.lng,at.lat]); return isFinite(p.x)&&isFinite(p.y)?p:null; }
 // Dec 30 (Jeff): same rules as the country name labels. One fixed spot per country (labelPt), the tip always on it, so a bubble moves exactly with the map.
 // Homes and bigger countries come first, never "whatever is nearest the middle". Without room for the words a country keeps its flag bubble on the same spot, so each one can always be tapped.
-function bubEl(x){ const el=document.createElement('div'); el.className='detbub'; el.dataset.k=x.k; el.innerHTML=`<button type="button" class="dbo" data-tip="${esc(x.name)}" aria-label="Finalize details for ${esc(x.name)}">${pkDot(x.k)}<span>Finalize details</span></button><button type="button" class="dbx" aria-label="Later for ${esc(x.name)}">✕</button><i></i>`;
+function bubEl(x){ const el=document.createElement('div'); el.className='detbub'; el.dataset.k=x.k; el.innerHTML=`<button type="button" class="dbo" data-tip="${esc(x.name)}" aria-label="Finalize ${esc(x.name)}">${pkDot(x.k)}<span>Finalize</span></button><button type="button" class="dbx" aria-label="Later for ${esc(x.name)}">✕</button><i></i>`;
   // inside the map's own layer, so a drag or pinch that starts on a bubble still moves the map; it only counts as a tap when the finger stayed put
   el.addEventListener('mouseenter',closePop); ['dblclick','mousemove'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
   el.addEventListener('click',e=>{ e.stopPropagation(); if(e.detail&&tapMoved()) return;
@@ -2152,7 +2196,7 @@ function bubMove(){ if(!BUBS.length) return; const c=G.getContainer(), W=c.clien
     const w=big?BUBW:BUBS_W, h=big?BUBH:BUBS_W; b.el.style.setProperty('--tx',(w*f-2).toFixed(1)+'px'); b.el.classList.toggle('sm',!big); b.el.style.visibility=q.r<0||q.l>W||q.b<0||q.t>H?'hidden':''; b.el.style.transform=`translate(${Math.round(p.x-w*f)}px,${Math.round(p.y-BUBT_H-h)}px)`; }); }
 // After the tour and after each finished country: if nothing that is left is in view, the map glides to the next one
 function bubGo(){ setTimeout(()=>{ bubLay(); if(!bubOk()||BUBS.some(b=>b.on)) return; const z=bubSnz(), all=detailsPending(), left=all.filter(x=>!z[x.k]); if(!left.length) return; const at=bubAt(left[0].k); if(at) G.easeTo({center:[at.lng,at.lat],duration:900}); },700); }
-{ let was=''; addEventListener('hashchange',()=>{ const D=/^#\/start\/[lv][dp]\//, d=D.test(was), h=was=location.hash; if(d&&!D.test(h)) Object.keys(DETD).forEach(k=>{ if(DETD[k].saved) delete DETD[k]; }); bubLay(); if(d&&!h.replace(/^#\/?/,'')) bubGo(); else bubSoon(500); }); }
+{ let was=''; addEventListener('hashchange',()=>{ const D=/^#\/start\/[lv][dp]\//, d=D.test(was), h=was=location.hash; if(d&&!D.test(h)) { const pd=new Set(detailsPending().map(x=>x.k)); Object.keys(DETD).forEach(k=>{ const x=DETD[k]; if(pd.has(k)){ x.saved=0; delete x.sel; delete x.fwd; } else if(x.saved) delete DETD[k]; }); } bubLay(); if(d&&!h.replace(/^#\/?/,'')) bubGo(); else bubSoon(500); }); }
 addEventListener('resize',()=>bubSoon(250)); addEventListener('visibilitychange',()=>bubSoon(300)); new MutationObserver(()=>bubSoon()).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
 // ---------- phone map icons (Dec 30, Jeff): places to rate and countries to finish at the bottom left, friends under the gear. Each opens a small panel and closes again. Desktop keeps its pills. ----------
 const dockPhone=()=>innerWidth<600, dockOk=()=>dockPhone()&&bubOk()&&!RO();
@@ -2169,7 +2213,7 @@ function dockLay(){ let d=$('#mdock'); if(!dockPhone()){ if(d) d.remove(); if(DO
 function dockOpen(k,again){ if(DOCKP===k&&!again) return dockClose(); dockClose(); let h='', t='';
   if(k==='rate'){ const L=rateDue(); if(!L.length) return; const cs=[...new Set(L.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))); t=pl(L.length,'place')+' to rate';
     h=`<div class="mdl">${cs.map(c=>`<div class="mdc">${flagImg(c,16)}<b>${esc(cname(c))}</b></div>`+L.filter(x=>x.c===c).map(x=>`<button type="button" class="mdr" data-i="${L.indexOf(x)}"><img src="${esc(ratePic(x.c,x.n))}" alt="" loading="lazy"><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`).join('')).join('')}</div><button type="button" class="btn" id="mdAll">${L.length===1?'Rate it':'Rate all '+L.length}</button>`; }
-  else if(k==='det'){ const L=detailsPending(); if(!L.length) return; t=pl(L.length,'country','countries')+' to finish'; h=`<div class="mdl">${L.map((x,i)=>`<button type="button" class="mdr" data-i="${i}">${pkDot(x.k)}<span>${esc(x.name)}<small>${x.kind==='lived'?'Lived':'Visited'}</small></span><i>Finalize details ›</i></button>`).join('')}</div>`; }
+  else if(k==='det'){ const L=detailsPending(); if(!L.length) return; t=pl(L.length,'country','countries')+' to finish'; h=`<div class="mdl">${L.map((x,i)=>`<button type="button" class="mdr" data-i="${i}">${pkDot(x.k)}<span>${esc(x.name)}<small>${x.kind==='lived'?'Lived':'Visited'}</small></span><i>Finalize ›</i></button>`).join('')}</div>`; }
   else { const g=curG(), ms=gMembers(g); t=g.name||'Friends'; h=`<div class="gavs">${ms.map(u=>`<span class="gm"><span class="av" style="background:${avBg(u)};box-shadow:0 0 0 2.5px ${u.color}">${avIn(u)}</span><small>${esc(u.id===ME?'Me':u.name)}</small></span>`).join('')}<a class="gm mkgadd" href="#/invite" aria-label="Invite to ${esc(t)}"><span class="av ginv">${ico('userplus',18,2.2)}</span><small>Invite</small></a></div><a class="btn ghost" href="#/groups">Friend groups</a>`; }
   const p=document.createElement('div'); p.id='mdPop'; p.className='mdp-'+k; p.setAttribute('role','dialog'); p.setAttribute('aria-label',t); p.innerHTML=`<div class="mdh"><b>${esc(t)}</b><button type="button" class="mdx" aria-label="Close">✕</button></div>${h}`; document.body.appendChild(p); DOCKP=k; document.body.classList.add('mdopen');
   const src=$(k==='rate'?'#mdRate':k==='det'?'#mdDet':'#gmPill'); if(src) src.setAttribute('aria-expanded','true'); if(k==='grp'&&src) p.style.top=Math.round(src.getBoundingClientRect().bottom+8)+'px';

@@ -737,7 +737,7 @@ body.picking #hint{display:none}
 .banner img,.chero .banner img{object-position:center center}
 /* map key overlay, shown while a country panel is open */
 #cmapKey{display:none;position:fixed;z-index:6;left:24px;top:calc(154px + env(safe-area-inset-top));background:rgba(255,253,247,.95);border-radius:16px;padding:5px 6px;box-shadow:0 2px 10px rgba(80,60,30,.14)}
-body.incountry #cmapKey{display:block}
+body.incountry #cmapKey,body.detmap #cmapKey{display:block}
 #cmapKey .fchips{flex-wrap:wrap;gap:4px;margin:0;padding:0;max-width:none;overflow:visible}
 #cmapKey .fchip{padding:2px 8px 2px 4px;font-size:11px;border-width:1.5px;font-weight:800}
 @media(max-width:899px){#cmapKey{left:12px;right:12px;top:calc(48vh - 112px);padding:4px;overflow-x:auto;scrollbar-width:none}#cmapKey .fchips{flex-wrap:nowrap;width:max-content}#cmapKey .fchip{font-size:10.5px;white-space:nowrap}}
@@ -1963,3 +1963,14 @@ h3.lbl>.ico{align-self:center}
 
 /* Dec 30 (Jeff): finalizing a country keeps its map in view. The card stays lower on a phone (drag it up for more) and its dots are easy to see */
 @media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard[data-c]){max-height:56dvh} body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard.detpl){max-height:50dvh} body.onbmap #sheet.onbmapsheet.onbcards.obdrag:has(.onbcard[data-c]){max-height:82dvh} }
+
+/* Dec 30 (Jeff): Finalize steps: the app's X at the panel's top right, and the country map's own filter */
+body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute;top:0;right:0;left:auto;margin:0;padding:0;min-height:0;background:none;z-index:30}
+.onbfin .sheethead::after,.onbfin .sheethead::before{display:none!important}
+.onbmapsheet.onbfin .sheethead .close{display:block;position:absolute;top:10px;right:12px;width:40px;height:40px;margin:0}
+.onbfin .pkstep{padding-right:52px}.onbfin .tlehd{padding-right:40px}
+/* bio: wraps in its own column beside the photo */
+.mehead textarea.pbio{resize:none;overflow:hidden;min-height:0;height:auto}
+.mehead .pbio{overflow-wrap:anywhere;white-space:pre-wrap;text-align:left}
+.mehead textarea.pbio::placeholder{color:#b9b2a6;font-weight:600}
+.mehead textarea.pbio:focus{border-bottom-color:var(--line)}
