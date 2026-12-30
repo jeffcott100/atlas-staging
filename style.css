@@ -1924,5 +1924,5 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
   .mdr>img,.mdr>.pfc{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover}.mdr>span:not(.pfc){flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2}
   .mdr small{display:block;font:700 11.5px Nunito,sans-serif;color:var(--soft)}.mdr i{flex:none;font-style:normal;font-size:12.5px;color:var(--soft)}
   #mdPop .btn{flex:none;margin:10px 0 0;width:100%;box-sizing:border-box;text-align:center;text-decoration:none}
-  #mdPop .gavs{margin-top:10px;overflow-y:auto;min-height:0}
+  #mdPop .gavs{margin:6px -4px 4px;padding:4px;overflow-y:auto;min-height:0}
 }
