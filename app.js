@@ -2058,13 +2058,14 @@ const bubAt=k=>{ const x=onbLbl(k); return x&&x.at; };
 function bubPt(at){ if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180; if(Math.sin(c.lat*R)*Math.sin(at.lat*R)+Math.cos(c.lat*R)*Math.cos(at.lat*R)*Math.cos((at.lng-c.lng)*R)<.2) return null; }
   const p=G.project([at.lng,at.lat]); return isFinite(p.x)&&isFinite(p.y)?p:null; }
 // Everything a bubble must stay clear of, in map coordinates
-function bubBlocks(){ const g=G.getContainer().getBoundingClientRect(), o=[]; document.querySelectorAll('#top,#layers,#mapGear,#gmPill,#hflags,#rateBadge,#ratePrompt,#legend .pchip,#baseToggle,#dockLb,#nav,#globe .maplibregl-popup').forEach(e=>{ if(!e.getClientRects().length||getComputedStyle(e).visibility==='hidden') return; const r=e.getBoundingClientRect(); if(r.width&&r.height) o.push({l:r.left-g.left-4,r:r.right-g.left+4,t:r.top-g.top-4,b:r.bottom-g.top+4}); }); return o; }
+function bubBlocks(){ const g=G.getContainer().getBoundingClientRect(), o=[]; document.querySelectorAll('#top,#layers,#mapGear,#gmPill,#hflags,#rateBadge,#mdock .mdi,#ratePrompt,#legend .pchip,#baseToggle,#dockLb,#nav,#globe .maplibregl-popup').forEach(e=>{ if(!e.getClientRects().length||getComputedStyle(e).visibility==='hidden') return; const r=e.getBoundingClientRect(); if(r.width&&r.height) o.push({l:r.left-g.left-4,r:r.right-g.left+4,t:r.top-g.top-4,b:r.bottom-g.top+4}); }); return o; }
 function bubSpot(p,w,h,W,H,no){ const T=11; if(p.x<14||p.x>W-14||p.y<6||p.y>H-6) return null;
   for(const up of [1,0]) for(const f of [.5,.25,.75,.1,.9]){ const l=Math.round(Math.max(6,Math.min(W-w-6,p.x-w*f))), t=Math.round(up?p.y-T-h:p.y+T), b={l,r:l+w,t:up?t:t-T,b:up?t+h+T:t+h}; if(p.x-l<14||l+w-p.x<14||t<6||t+h>H-6||no.some(o=>b.l<o.r&&b.r>o.l&&b.t<o.b&&b.b>o.t)) continue; return {dx:l-p.x,dy:t-p.y,up,b}; } return null; }
 function bubEl(x){ const el=document.createElement('div'); el.className='detbub'; el.dataset.k=x.k; el.innerHTML=`<button type="button" class="dbo" aria-label="Add details for ${esc(x.name)}">${pkDot(x.k)}<span>Add details</span></button><button type="button" class="dbx" aria-label="Later for ${esc(x.name)}">✕</button><i></i>`;
   el.querySelector('.dbo').onclick=()=>openDetails(x); el.querySelector('.dbx').onclick=()=>{ localStorage.setItem(BSK,JSON.stringify({...bubSnz(),[x.k]:Date.now()+BSH})); toast(x.name+' saved for later'); bubLay(); }; return el; }
 function bubPut(b,p){ b.el.style.transform=`translate(${Math.round(p.x+b.s.dx)}px,${Math.round(p.y+b.s.dy)}px)`; }
-function bubLay(){ clearTimeout(BUBT); let box=$('#detbubs'); if(!bubOk()){ if(box) box.innerHTML=''; BUBS=[]; return; }
+function bubLay(){ clearTimeout(BUBT); dockLay(); if(!dockPhone()&&bubOk()&&!$('#rateBadge')) rateBadge(); // desktop: the pill comes back once the tutorial is over
+ let box=$('#detbubs'); if(!bubOk()){ if(box) box.innerHTML=''; BUBS=[]; return; }
   const all=detailsPending(), z=bubSnz(), left=all.filter(x=>!z[x.k]), max=Math.max(0,bubMax()-(all.length-left.length)); if(!max||!left.length){ if(box) box.innerHTML=''; BUBS=[]; return; }
   if(!box){ box=document.createElement('div'); box.id='detbubs'; $('#globe').appendChild(box); }
   const c=G.getContainer(), W=c.clientWidth, H=c.clientHeight, no=bubBlocks(), was=new Map(BUBS.map(b=>[b.k,b])), out=[];
@@ -2077,6 +2078,29 @@ function bubMove(){ if(!BUBS.length) return; const c=G.getContainer(), W=c.clien
 function bubGo(){ setTimeout(()=>{ bubLay(); if(!bubOk()||BUBS.length) return; const z=bubSnz(), all=detailsPending(), left=all.filter(x=>!z[x.k]); if(!left.length||all.length-left.length>=bubMax()) return; const at=bubAt(left[0].k); if(at) G.easeTo({center:[at.lng,at.lat],duration:900}); },700); }
 { let was=''; addEventListener('hashchange',()=>{ const d=/^#\/start\/[lv]d\//.test(was), h=was=location.hash; bubLay(); if(d&&!h.replace(/^#\/?/,'')) bubGo(); else bubSoon(500); }); }
 addEventListener('resize',()=>bubSoon(250)); addEventListener('visibilitychange',()=>bubSoon(300)); new MutationObserver(()=>bubSoon()).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
+// ---------- phone map icons (Dec 30, Jeff): places to rate and countries to finish at the bottom left, friends under the gear. Each opens a small panel and closes again. Desktop keeps its pills. ----------
+const dockPhone=()=>innerWidth<600, dockOk=()=>dockPhone()&&bubOk()&&!RO();
+let DOCKP=''; // which panel is open: rate, det or grp
+const dockClose=()=>{ DOCKP=''; const p=$('#mdPop'); if(p) p.remove(); document.body.classList.remove('mdopen'); document.querySelectorAll('#mdock .mdi,#gmPill').forEach(b=>b.setAttribute('aria-expanded','false')); };
+function dockLay(){ let d=$('#mdock'); if(!dockPhone()){ if(d) d.remove(); if(DOCKP) dockClose(); return; } const ok=dockOk(), nr=ok?rateDue().length:0, nd=ok?detailsPending().length:0, sig=nr+'|'+nd;
+  if(DOCKP&&(!ok||(DOCKP==='rate'&&!nr)||(DOCKP==='det'&&!nd))) dockClose();
+  if(!d){ if(!nr&&!nd) return; d=document.createElement('div'); d.id='mdock'; document.body.appendChild(d); }
+  if(d.dataset.sig===sig) return; d.dataset.sig=sig; const n=x=>x>99?'99+':x;
+  d.innerHTML=(nr?`<button type="button" class="mdi" id="mdRate" aria-expanded="false" aria-label="${pl(nr,'place')} to rate">${window.ATLAS_RI?ATLAS_RI('star',22):''}<em>${n(nr)}</em></button>`:'')+(nd?`<button type="button" class="mdi" id="mdDet" aria-expanded="false" aria-label="${pl(nd,'country','countries')} to finish">${ico('globe',21,2.2)}<em>${n(nd)}</em></button>`:'');
+  const a=$('#mdRate'), b=$('#mdDet'); if(a) a.onclick=()=>dockOpen('rate'); if(b) b.onclick=()=>dockOpen('det'); if(DOCKP) dockOpen(DOCKP,1); bubSoon(); }
+function dockOpen(k,again){ if(DOCKP===k&&!again) return dockClose(); dockClose(); let h='', t='';
+  if(k==='rate'){ const L=rateDue(); if(!L.length) return; const cs=[...new Set(L.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))); t=pl(L.length,'place')+' to rate';
+    h=`<div class="mdl">${cs.map(c=>`<div class="mdc">${flagImg(c,16)}<b>${esc(cname(c))}</b></div>`+L.filter(x=>x.c===c).map(x=>`<button type="button" class="mdr" data-i="${L.indexOf(x)}"><img src="${esc(ratePic(x.c,x.n))}" alt="" loading="lazy"><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`).join('')).join('')}</div><button type="button" class="btn" id="mdAll">${L.length===1?'Rate it':'Rate all '+L.length}</button>`; }
+  else if(k==='det'){ const L=detailsPending(); if(!L.length) return; t=pl(L.length,'country','countries')+' to finish'; h=`<div class="mdl">${L.map((x,i)=>`<button type="button" class="mdr" data-i="${i}">${pkDot(x.k)}<span>${esc(x.name)}<small>${x.kind==='lived'?'Lived':'Visited'}</small></span><i>Add details ›</i></button>`).join('')}</div>`; }
+  else { const g=curG(), ms=gMembers(g); t=g.name||'Friends'; h=`<div class="gavs">${ms.map(u=>`<span class="gm"><span class="av" style="background:${avBg(u)};box-shadow:0 0 0 2.5px ${u.color}">${avIn(u)}</span><small>${esc(u.id===ME?'Me':u.name)}</small></span>`).join('')}<a class="gm mkgadd" href="#/invite" aria-label="Invite to ${esc(t)}"><span class="av ginv">${ico('userplus',18,2.2)}</span><small>Invite</small></a></div><a class="btn ghost" href="#/groups">Friend groups</a>`; }
+  const p=document.createElement('div'); p.id='mdPop'; p.className='mdp-'+k; p.setAttribute('role','dialog'); p.setAttribute('aria-label',t); p.innerHTML=`<div class="mdh"><b>${esc(t)}</b><button type="button" class="mdx" aria-label="Close">✕</button></div>${h}`; document.body.appendChild(p); DOCKP=k; document.body.classList.add('mdopen');
+  const src=$(k==='rate'?'#mdRate':k==='det'?'#mdDet':'#gmPill'); if(src) src.setAttribute('aria-expanded','true'); if(k==='grp'&&src) p.style.top=Math.round(src.getBoundingClientRect().bottom+8)+'px';
+  p.querySelector('.mdx').onclick=dockClose;
+  if(k==='rate'){ const L=rateDue(); p.querySelectorAll('.mdr').forEach(b=>b.onclick=()=>{ const x=L[+b.dataset.i]; dockClose(); openRateList([x]); }); $('#mdAll').onclick=()=>{ dockClose(); openRateQueue(); }; }
+  if(k==='det'){ const L=detailsPending(); p.querySelectorAll('.mdr').forEach(b=>b.onclick=()=>{ dockClose(); openDetails(L[+b.dataset.i]); }); } }
+document.addEventListener('click',e=>{ if(!e.target.closest) return; if(dockPhone()&&e.target.closest('#gmPill')){ e.preventDefault(); dockOpen('grp'); return; } if(DOCKP&&!e.target.closest('#mdPop,#mdock')) dockClose(); },true);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DOCKP) dockClose(); }); addEventListener('hashchange',()=>{ if(DOCKP) dockClose(); });
+addEventListener('resize',()=>setTimeout(()=>{ rateBadge(); dockLay(); },260));
 const tourAfterOnb=()=>{ if(!tourDone()){ tourSet(0); setTimeout(tourSync,700); } };
 const yrOpts = sel => `<option value="">Year you first went</option>${Array.from({length:new Date().getFullYear()-1939},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}"${y===+sel?' selected':''}>${y}</option>`).join('')}`;
 const yrV = v => { const y=Math.round(+v||0); return y>=1900&&y<=new Date().getFullYear()?String(y):''; }; // typed year box: anything outside 1900..this year is ignored
@@ -2198,19 +2222,24 @@ const rqLoad=()=>{ try{ return (JSON.parse(localStorage.getItem(RQK))||[]).filte
 function rqLive(){ if(!window.AtlasRate) return []; const sn=new Set(); return rqLoad().filter(x=>{ const id=x.c+'|'+canonOf(x.c,x.n); if(sn.has(id)) return false; sn.add(id); return true; }).filter(x=>!AtlasRate.get(x.c,x.n) && (x.k ? extraOf(x.c,x.k).has(x.n) : hasPlace(x.c, myPlaces(x.c, ME), x.n))); }
 // 'Ask me to rate' setting: 'each' (default) opens one deck of every unrated place right after logging; 'daily' asks once at the start of the day for what was logged before today.
 const RMK='atlas.rateMode', rateMode=()=>localStorage.getItem(RMK)==='daily'?'daily':'each';
-const rqAdd=(code,n,k)=>{ if(!window.AtlasRate || !n || AtlasRate.get(code,n)) return; const q=rqLoad(); if(!q.some(x=>x.c===code&&canonOf(code,x.n)===canonOf(code,n))){ q.push({c:code,n,k:k||'',d:today()}); rqSave(q); } };
+const rqAdd=(code,n,k,tap)=>{ if(!window.AtlasRate || !n || AtlasRate.get(code,n)) return; const q=rqLoad(), o=q.find(x=>x.c===code&&canonOf(code,x.n)===canonOf(code,n)); if(!o) q.push({c:code,n,k:k||'',d:today()}); else if(tap&&o.q) delete o.q; else return; rqSave(q); };
+// Dec 30 (Jeff): every place on my map without a rating belongs in the queue, however it got there (onboarding, a bubble card, a photo or Timeline import). Those join quietly (q:1): they raise the count, never a prompt.
+function rqSync(){ if(!window.AtlasRate||(typeof RO==='function'&&RO())||!localStorage.getItem('atlas.onb')||ratePicking()) return; const q=rqLoad(), have=new Set(q.map(x=>x.c+'|'+canonOf(x.c,x.n))), add=rateBacklog().filter(x=>!have.has(x.c+'|'+canonOf(x.c,x.n))); if(add.length) rqSave([...q,...add.map(x=>({c:x.c,n:x.n,k:x.k,d:today(),q:1}))]); }
 // Never prompt while the user is picking places/countries (onboarding picker, add/edit trip); 'Later' snoozes the prompt for 3 hours, then asks again.
 const RSK='atlas.rateSnooze', rateSnoozed=()=>Date.now() < (+localStorage.getItem(RSK)||0), ratePicking=()=>!!document.getElementById('onb') || ['start','add','edit'].includes(location.hash.replace(/^#\/?/,'').split('/')[0]);
-let RATET=null; const rateSoon=ms=>{ clearTimeout(RATET); RATET=setTimeout(()=>{ if(document.querySelector('#celebrate:not(.hidden)')) return rateSoon(1000); /* wait for the new-country celebration, it covers the prompt */ if(document.getElementById('rateDeck')||ratePicking()||rateSnoozed()) return rateBadge(); ratePrompt(); }, ms); };
-addEventListener('hashchange', ()=>{ const p=document.getElementById('ratePrompt'); if(p && ratePicking()) p.remove(); });
-function ratePrompt(){ if(ratePicking()||rateSnoozed()) return rateBadge(); const due=rateDue(); if(!due.length) return rateBadge(); let p=document.getElementById('ratePrompt'); if(!p){ p=document.createElement('div'); p.id='ratePrompt'; p.setAttribute('role','dialog'); document.body.appendChild(p); }
+// Dec 30 (Jeff): the prompt only ever shows on the bare map. Over a country menu, a card, onboarding, the celebration or the tutorial it is skipped, and the count icon is what stays.
+const rateBusy=()=>ratePicking()||tourGet()!==null||!sheet.classList.contains('hidden')||!!document.querySelector('#tour,#rateDeck,#mdPop,#celebrate:not(.hidden),#menu:not(.hidden),#cloudDlg,#globe .maplibregl-popup')||!tourHome();
+let RATET=null; const rateSoon=ms=>{ clearTimeout(RATET); RATET=setTimeout(()=>{ if(document.querySelector('#celebrate:not(.hidden)')) return rateSoon(1000); /* wait for the new-country celebration, it covers the prompt */ if(rateBusy()||rateSnoozed()) return rateBadge(); ratePrompt(); }, ms); };
+const ratePromptOff=()=>{ const p=document.getElementById('ratePrompt'); if(p && rateBusy()){ p.remove(); rateBadge(); } };
+addEventListener('hashchange', ()=>{ ratePromptOff(); setTimeout(ratePromptOff,60); }); new MutationObserver(ratePromptOff).observe(sheet,{attributes:true,attributeFilter:['class']});
+function ratePrompt(){ if(rateBusy()||rateSnoozed()) return rateBadge(); const due=rateDue().filter(x=>!x.q); if(!due.length) return rateBadge(); let p=document.getElementById('ratePrompt'); if(!p){ p=document.createElement('div'); p.id='ratePrompt'; p.setAttribute('role','dialog'); document.body.appendChild(p); }
   const n=due.length, last=due[due.length-1]; p.innerHTML=`<b>Rate ${n===1?esc(ptxt(last.n)):n+' places'} now?</b><div class="rpb"><button type="button" class="rpl">Later</button><button type="button" class="rpy">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate now</button></div>`;
-  const x=()=>{ p.remove(); rateBadge(); }; p.querySelector('.rpl').onclick=()=>{ localStorage.setItem(RSK, String(Date.now()+3*3600e3)); x(); rateSoon(3*3600e3+2000); }; /* Later: ask again in 3 hours */ p.querySelector('.rpy').onclick=()=>{ p.remove(); openRateQueue(); }; clearTimeout(p._t); p._t=setTimeout(()=>{ if(p.isConnected) x(); },9000); }
-function rateNew(code, n, k){ rqAdd(code,n,k); if(rateMode()==='each') rateSoon(5*60*1000); rateBadge(); } // Dec 26: ask 5 minutes after the last place marked (each new mark restarts the wait)
+  const x=()=>{ p.remove(); rateBadge(); }; p.querySelector('.rpl').onclick=()=>{ localStorage.setItem(RSK, String(Date.now()+3*3600e3)); x(); rateSoon(3*3600e3+2000); }; /* Later: ask again in 3 hours */ p.querySelector('.rpy').onclick=()=>{ p.remove(); openRateQueue(1); }; clearTimeout(p._t); p._t=setTimeout(()=>{ if(p.isConnected) x(); },9000); }
+function rateNew(code, n, k){ rqAdd(code,n,k,1); if(rateMode()==='each') rateSoon(5*60*1000); rateBadge(); } // Dec 26: ask 5 minutes after the last place marked (each new mark restarts the wait)
 function rateDue(){ if(rateMode()==='each') return rqLive(); const t=today(); return rqLive().filter(x=>x.d<t); }
-function rateBadge(){ let b=document.getElementById('rateBadge'); const due=(typeof RO==='function'&&RO())?[]:rateDue();
-  if(!due.length || document.getElementById('rateDeck') || document.getElementById('onb')){ if(b) b.remove(); return; }
-  if(!b){ b=document.createElement('button'); b.type='button'; b.id='rateBadge'; b.onclick=openRateQueue; document.body.appendChild(b); }
+function rateBadge(){ let b=document.getElementById('rateBadge'); rqSync(); dockLay(); if(dockPhone()){ if(b) b.remove(); return; } const due=(typeof RO==='function'&&RO())?[]:rateDue();
+  if(!due.length || ratePicking() || tourGet()!==null || document.querySelector('#rateDeck,#onb,#celebrate:not(.hidden)')){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement('button'); b.type='button'; b.id='rateBadge'; b.onclick=()=>openRateQueue(); document.body.appendChild(b); }
   b.innerHTML=`<span class="rbs">${(window.ATLAS_RI?ATLAS_RI('star',15):'')}</span>${due.length} place${due.length===1?'':'s'} to rate`; }
 const rateSym = t => { const k=t==='City'?'City':t==='UNESCO'?'UNESCO':'National park', c=(TYPES[t]||TYPES['Parks & nature']).c; return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="${c}"/><g transform="translate(5.5 5.5) scale(.54)" color="#fff">${SYM[k]}</g></svg>`); };
 // The place's own art: territory illustration, city badge, UNESCO / park badge. Never the parent country's banner.
@@ -2235,7 +2264,7 @@ const ratePic = (code,n) => terrFlagSrc(code,n) || (isTerrPlace(code,n)&&RATEFLA
 const ratePill = (grp,label) => { const t=grp==='City'||grp==='UNESCO'?grp:'Parks & nature', T=grp==='Territory'?TERRT:TYPES[t]; return `<span class="tsym" style="background:${T.c}">${symSvg(grp==='Territory'?'Territory':t,12)}</span>${esc(label)}`; };
 const rateH = () => ({pill:ratePill, typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, art:ratePic, sym:g=>g==='City'?rateSym('City'):g==='UNESCO'?rateSym('UNESCO'):g==='Nature'?rateSym('Parks & nature'):'', isTerr:isTerrPlace, terrFlag:terrFlagSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)});
 // One deck with every place waiting to be rated, across all countries.
-function openRateQueue(){ clearTimeout(RATET); const due=rateDue(); if(!due.length) return rateBadge();
+function openRateQueue(asked){ clearTimeout(RATET); const due=rateDue().filter(x=>!asked||!x.q); if(!due.length) return rateBadge();
   const b=document.getElementById('rateBadge'); if(b) b.remove();
   const cs=[...new Set(due.map(x=>x.c))], groups=cs.map(c=>{ const g=due.filter(x=>x.c===c); return {code:c, places:g.filter(x=>!x.k).map(x=>x.n), extras:g.filter(x=>x.k).map(x=>[x.n,x.k])}; });
   AtlasRate.open({groups, mode:'place', onClose:()=>rateBadge(), h:rateH()}); }
@@ -2255,17 +2284,17 @@ function rateMine(){ if(!window.AtlasRate) return []; const all=AtlasRate.all(),
 function showToRate(){ const R=window.AtlasRate, RH=rateH(), CC={}, cat=x=>CC[x.c+'|'+x.n]||(CC[x.c+'|'+x.n]=(R&&R.cat?R.cat(x.c,x.n,x.k,RH):'')||'Nature');
   const todoAll=rateBacklog(), doneAll=rateMine(), cats0=RTCATS.filter(([k])=>todoAll.concat(doneAll).some(x=>cat(x)===k));
   const cats=cats0.length?cats0:RTCATS.slice(0,1); if(!cats.some(([k])=>k===RTCAT)) RTCAT=cats[0][0]; // no All tab (Jeff 12-27)
-  const f=l=>RTCAT==='all'?l:l.filter(x=>cat(x)===RTCAT), l=f(todoAll), d=f(doneAll);
+  const f=l=>RTCAT==='all'?l:l.filter(x=>cat(x)===RTCAT), l=f(todoAll), d=f(doneAll), catN=(RTCATS.find(([k])=>k===RTCAT)||RTCATS[0])[1];
   const byC=(arr,row,sk)=>[...new Set(arr.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>{ const op=!!RTCO[sk+c]; return `<button type="button" class="trh trhc${op?' open':''}" data-co="${sk+c}" aria-expanded="${op}">${flagImg(c,18)} <span>${esc(cname(c))}</span><em>${arr.filter(x=>x.c===c).length}</em><span class="bsecchev">›</span></button>${op?arr.filter(x=>x.c===c).sort((a,b)=>ptxt(a.n).localeCompare(ptxt(b.n))).map(row).join(''):''}`; }).join('');
   const sec=(k,t,n,inner)=>`<button type="button" class="bsec bsect rtsec${RTOPEN[k]?' open':''}" data-s="${k}" aria-expanded="${!!RTOPEN[k]}"><span>${t} <em>${n}</em></span><span class="bsecchev">›</span></button>${RTOPEN[k]?`<div class="rtbody">${inner}</div>`:''}`;
   const todoRow=x=>`<button type="button" class="trrow" data-c="${x.c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(ratePic(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`;
   const V=['love','rec','neutral','no'], id=x=>x.c+'|'+x.n;
   const doneRow=x=>{ const ed=RTEDIT===id(x); return `<div class="rtdone${ed?' ed':''}"><button type="button" class="trrow rtr" data-id="${esc(id(x))}" aria-expanded="${ed}"><img src="${esc(ratePic(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i class="rtv rtv-${x.v} rtpillv">${R.ICO[x.v]||''} ${R.LBL[x.v]||''}</i></button>${ed?`<div class="rtpick">${V.map(v=>`<button type="button" class="${v===x.v?'on':''}" data-id="${esc(id(x))}" data-v="${v}">${R.ICO[v]}<small>${R.LBL[v]}</small></button>`).join('')}</div>`:''}</div>`; };
   const sc=body&&body.scrollTop;
-  openSheet(`<h2>Rate</h2><div class="sub">${todoAll.length?`${pl(todoAll.length,'place')} to rate.`:'Nothing left to rate.'} Tap a past rating to change it.</div>
-   <div class="seg rtcat">${cats.map(([k,t])=>`<button type="button" data-k="${k}" class="${RTCAT===k?'on':''}">${t}</button>`).join('')}</div>
-   ${sec('todo','To rate',l.length,l.length?`<button class="btn" id="trAll">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate all ${l.length}</button><div class="trlist">${byC(l,todoRow,'t')}</div>`:`<div class="sub rtnone">${todoAll.length?'Nothing to rate in this category.':'Nothing left to rate. New places land here until you rate them.'}</div>`)}
-   ${sec('done','Your ratings',d.length,d.length?`<div class="trlist">${byC(d,doneRow,'d')}</div>`:`<div class="sub rtnone">No ratings in this category.</div>`)}`,'full');
+  openSheet(`<h2>Rate</h2><div class="sub"><b class="rttot">${pl(doneAll.length,'place')} rated</b> · ${todoAll.length?`${todoAll.length} to rate`:'nothing left to rate'}. Tap a past rating to change it.</div>
+   <div class="seg rtcat">${cats.map(([k,t])=>`<button type="button" data-k="${k}" class="${RTCAT===k?'on':''}">${t} <em>${todoAll.concat(doneAll).filter(x=>cat(x)===k).length}</em></button>`).join('')}</div>
+   ${sec('todo','To rate · '+catN,l.length,l.length?`<button class="btn" id="trAll">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate all ${l.length}</button><div class="trlist">${byC(l,todoRow,'t')}</div>`:`<div class="sub rtnone">${todoAll.length?'Nothing to rate in this category.':'Nothing left to rate. New places land here until you rate them.'}</div>`)}
+   ${sec('done','Your ratings · '+catN,d.length,d.length?`<div class="trlist">${byC(d,doneRow,'d')}</div>`:`<div class="sub rtnone">No ratings in this category.</div>`)}`,'full');
   if(sc) body.scrollTop=sc;
   body.querySelectorAll('.rtcat button').forEach(b=>b.onclick=()=>{ RTCAT=b.dataset.k; RTEDIT=''; showToRate(); });
   body.querySelectorAll('.rtsec').forEach(b=>b.onclick=()=>{ RTOPEN[b.dataset.s]=!RTOPEN[b.dataset.s]; showToRate(); });
@@ -2277,7 +2306,7 @@ function showToRate(){ const R=window.AtlasRate, RH=rateH(), CC={}, cat=x=>CC[x.
   body.querySelectorAll('.rtpick button').forEach(p=>p.onclick=()=>{ const k=p.dataset.id, i=k.indexOf('|'); R.set(k.slice(0,i),k.slice(i+1),p.dataset.v); RTEDIT=''; toast('Rating updated'); showToRate(); syncToRate(); rateBadge(); }); }
 addEventListener('hashchange',()=>setTimeout(syncToRate,300)); setTimeout(syncToRate,2600);
 // Once a day: at the start of the day, open the deck for everything logged before today.
-function rateDaily(){ if(rateMode()!=='daily' || ratePicking() || rateSnoozed() || document.getElementById('rateDeck')) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().length) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(); }
+function rateDaily(){ if(rateMode()!=='daily' || rateBusy() || rateSnoozed()) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().some(x=>!x.q)) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(1); }
 addEventListener('hashchange',()=>setTimeout(rateBadge,300)); setTimeout(rateBadge,2500); setTimeout(rateDaily,3000); setInterval(()=>{ rateBadge(); rateDaily(); },60000);
 function rateAfterSave(code, places, start){ if(!window.AtlasRate) return; (places||[]).forEach(n=>rqAdd(code,n)); ['np','nat'].forEach(k=>extraOf(code,k).forEach(n=>rqAdd(code,n,k)));
   if(rateMode()==='each') rateSoon(600); else rateBadge(); }
@@ -2618,7 +2647,9 @@ const XB_GROUPS=[[['ARG','Iguazú'],['ARG','Iguazu National Park'],['BRA','Igua�
 let XBM=null; function xbMap(){ if(XBM) return XBM; const m={}; (window.WHC||[]).forEach(r=>{ if(r[1]&&r[1].length>1) r[1].forEach(c=>m[normCode(c)+'|'+r[0]]='XB|'+r[0]); }); XB_GROUPS.forEach(g=>g.forEach(([c,n])=>m[c+'|'+n]='XB|'+g[0][1])); return XBM=m; }
 const xbOf = (code, n) => { const m=xbMap(); return m[code+'|'+n] || m[code+'|'+canonOf(code,n)] || null; };
 const xbMembers = k => Object.keys(xbMap()).filter(x=>XBM[x]===k).map(x=>{ const i=x.indexOf('|'); return [x.slice(0,i), x.slice(i+1)]; });
-window.ATLAS_CANON = { of:canonOf, group:canonGroup, xb:xbOf, xbMembers };
+// A linked place is stored once under 'XB|name'. For lists and counts it goes under the country where I have it.
+const xbHome = k => { const l=xbMembers(k); return l.find(([c,n])=>S.trips.some(t=>t.user===ME&&t.country===c&&(t.places||[]).includes(n))) || l.find(([c])=>S.trips.some(t=>t.user===ME&&t.country===c)) || l[0] || null; };
+window.ATLAS_CANON = { of:canonOf, group:canonGroup, xb:xbOf, xbMembers, xbHome };
 if(window.AtlasRate && AtlasRate.migrate) setTimeout(()=>{ AtlasRate.migrate(); }, 0);
 // a park that is also a UNESCO site counts for both badges
 function badgeEarned(uid){ const npSel = extraOf('USA','np',uid), np = new Set(), un = new Set();

@@ -1901,3 +1901,28 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
 .detbub i{position:absolute;left:var(--tx,50%);bottom:-8px;width:12px;height:12px;margin-left:-8px;background:#fff;border:solid var(--jeff,#f0705f);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
 .detbub.dn i{bottom:auto;top:-8px;border-width:2px 0 0 2px}
 .detbub>span,.detbub>button{position:relative;z-index:1}
+
+/* Dec 30: phone map icons (places to rate, countries to finish, friends) and the panel each one opens */
+.sheet.onbcards #sheetBack{display:none!important}
+#mdock{display:none}
+.rtcat em{font-style:normal;opacity:.65;margin-left:2px}.rttot{color:var(--ink)}
+@media (max-width:599px){
+  #mdock{position:fixed;left:20px;bottom:calc(var(--mapb,170px) + 20px);z-index:20;display:flex;gap:10px;pointer-events:none}
+  .mdi{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 10px rgba(80,60,30,.22);cursor:pointer;pointer-events:auto}
+  .mdi em{position:absolute;top:-5px;right:-6px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:999px;border:2px solid #fff;background:var(--jeff,#f0705f);color:#fff;font:800 11px/16px Nunito,sans-serif;text-align:center}
+  .mdi[aria-expanded=true]{box-shadow:0 0 0 2px var(--ink),0 2px 10px rgba(80,60,30,.22)}
+  #gmPill{width:38px;height:38px;padding:0;border:0;border-radius:50%;box-sizing:border-box;justify-content:center;background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(80,60,30,.18)}
+  #gmPill span{display:none}#gmPill .ico{width:19px;height:19px}#gmPill[aria-expanded=true]{box-shadow:0 0 0 2px var(--ink),0 2px 10px rgba(80,60,30,.18)}
+  #mdPop{position:fixed;left:16px;right:16px;bottom:calc(var(--mapb,170px) + 74px);z-index:45;background:#fff;color:var(--ink);border-radius:20px;padding:12px 14px 14px;box-shadow:0 8px 28px rgba(80,60,30,.26);display:flex;flex-direction:column;max-height:min(46vh,380px);box-sizing:border-box;animation:rpIn2 .16s ease-out}
+  #mdPop.mdp-grp{bottom:auto;right:auto;width:min(300px,calc(100vw - 32px))}
+  @keyframes rpIn2{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .mdh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}.mdh b{font:600 17px Fredoka,sans-serif;overflow-wrap:anywhere}
+  .mdx{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:#f4efe6;color:var(--ink);font:900 13px Nunito,sans-serif;cursor:pointer}
+  .mdl{overflow-y:auto;min-height:0;margin-top:6px;overscroll-behavior:contain}
+  .mdc{display:flex;align-items:center;gap:6px;font:800 12px Nunito,sans-serif;color:var(--soft);padding:8px 2px 2px}
+  .mdr{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:5px 2px;border:0;border-bottom:1px solid var(--line,#eee);background:none;color:var(--ink);font:800 14px Nunito,sans-serif;text-align:left;cursor:pointer}
+  .mdr>img,.mdr>.pfc{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover}.mdr>span:not(.pfc){flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+  .mdr small{display:block;font:700 11.5px Nunito,sans-serif;color:var(--soft)}.mdr i{flex:none;font-style:normal;font-size:12.5px;color:var(--soft)}
+  #mdPop .btn{flex:none;margin:10px 0 0;width:100%;box-sizing:border-box;text-align:center;text-decoration:none}
+  #mdPop .gavs{margin-top:10px;overflow-y:auto;min-height:0}
+}
