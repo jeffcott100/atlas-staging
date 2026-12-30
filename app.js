@@ -1897,14 +1897,14 @@ function showVisitedMap(){ if(localStorage.getItem('atlas.onb')) return location
 const OVTR=[], OVHM={}; let OVREV=null, OVNEW=[];
 const ovLive=()=>{ const t=ovTaken(); return OVTR.filter(x=>OVIS.has(x.k)||t.has(x.k)); }; // a country taken off the list again can be imported again
 const ovTrips=()=>OVTR.length?ovLive().map(x=>({user:ME, country:pkCode(x.k), start:x.a, weeks:x.days/7, places:pkTerr(x.k)?[pkTerr(x.k)]:[], ...(pkTerr(x.k)?{terr:pkTerr(x.k)}:{})})):[];
-const ovImpHTML=()=>`<div class="ovimp"><label class="scanbox" for="ovPh"><span>${ico('cam',18,2.2)}</span><b>Camera roll</b></label><label class="scanbox" for="ovTl"><span>${ico('map',18,2.2)}</span><b>Google Timeline</b></label></div>
+const ovImpHTML=()=>`${achNote(1)}<div class="ovimp"><label class="scanbox" for="ovPh"><span>${ico('cam',18,2.2)}</span><b>Camera roll</b></label><label class="scanbox" for="ovTl"><span>${ico('map',18,2.2)}</span><b>Google Timeline</b></label></div>
    <input type="file" id="ovPh" accept="${PHACC}" multiple class="hidden"><input type="file" id="ovTl" accept=".json,application/json" class="hidden">
    <div class="sub ovpriv">${ico('lock',14,2.2)} Read on this device only, never uploaded.</div>${TL_HOW}`;
 function ovImpBind(){ const P=$('#ovPh'), T=$('#ovTl'), sp=impBox(P), st=impBox(T), open=(r,foot,from)=>{ OVREV={r,foot,from}; location.hash='#/start/vi'; };
-  P.onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; if(!files.length) return; const nm=pl(files.length,'photo'); sp.start(nm,'Starting…');
-    let r; try{ r=await photoRead(files,(m,p)=>sp.say(m,p)); }catch(x){ if(!sp.gone) sp.fail('Those photos could not be read. Try again with fewer photos, or pick countries on the map.',nm); return; } if(sp.gone) return;
-    if(!r.trips.length){ sp.fail(photoNone(r).replace(/add (the trip|it) manually/,'pick the country on the map'),nm); return; }
-    const sk=r.noGps+r.outside+r.noDate+r.air; open(r, sk?`Skipped ${pl(sk,'photo')}: ${photoSkips(r)}.`:'', 'your photos'); };
+  P.onchange=e=>go([...e.target.files]); const go=async files=>{ if(!files.length) return; const nm=pl(files.length,'photo'); sp.start(nm,'Starting…');
+    let r; try{ r=await photoRead(files,(m,p)=>sp.say(m,p)); }catch(x){ console.warn('photos',x); if(!sp.gone) sp.fail(photoErr(x,files.length,'pick countries on the map'),nm,()=>go(files)); return; } if(sp.gone) return;
+    if(!r.trips.length){ sp.fail(photoNone(r).replace(/add (the trip|it) manually/,'pick the country on the map'),nm,r.bad?()=>go(files):null); return; }
+    const sk=r.noGps+r.outside+r.noDate+r.air+r.bad; open(r, sk?`Skipped ${pl(sk,'photo')}: ${photoSkips(r)}.`:'', 'your photos'); };
   T.onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const mb=f.size/1e6; st.start(f.name, mb<1?'Opening the file…':`Opening the file, ${Math.round(mb)} MB…`);
     const r=await tlRead(f,(m,p)=>st.say(m,p)); if(st.gone) return; if(r.err||!r.trips.length){ st.fail(r.err||'No trips found inside any country.',f.name); return; }
     open(r, r.outside?`Skipped ${pl(r.outside,'point')} outside any country.`:'', 'Google Timeline'); }; }
@@ -2477,42 +2477,59 @@ const impPace = say => { let t=performance.now(); const go=async(m,p)=>{ if(say)
 // Android browsers open the system photo picker when a file input asks for images only. It stops at 100 photos and hides their location from the browser.
 // One extra type that is not an image makes Chrome open the file chooser instead (SelectFileDialog.java). No file has this type. iPhone and desktop keep the plain list.
 const ANDROID = /Android/i.test(navigator.userAgent);
+// Android removes the location from photos it hands to a browser. The Atlas app reads the originals itself; it is a WebView ("; wv)") with the Capacitor bridge.
+const INAPP = /;\s*wv\)/.test(navigator.userAgent) || !!window.Capacitor, ACHROME = ANDROID && !INAPP && /Chrome\/\d/.test(navigator.userAgent) && !/SamsungBrowser|EdgA|OPR\/|Firefox|DuckDuckGo|YaBrowser|UCBrowser/.test(navigator.userAgent);
+const achNote = onb => ACHROME ? `<div class="achnote">${ico('warn',18,2.2)}<div><b>Chrome can't see where photos were taken</b><span>Android hides it. Scanning photos needs the Atlas app. Here, ${onb?'use Google Timeline or tap countries on the map.':'try one of these:'}</span>${onb?'':'<div class="achgo"><button type="button" data-ach="tl">Google Timeline</button><button type="button" data-ach="map">Tap the map</button></div>'}</div></div>` : '';
 const PHACC = ANDROID ? 'image/*,image/heic,image/heif,application/x-atlas-photos' : 'image/*,.heic,.heif,image/heic,image/heif';
 // The upload box itself shows what is happening, so it can never be off screen: reading, a problem, or done.
 function impBox(inp){ const box=$(`label[for="${inp.id}"]`), idle=box.innerHTML, show=(cls,h)=>{ box.className='scanbox '+cls; box.innerHTML=h; inp.disabled=cls==='busy'; };
   box.setAttribute('aria-live','polite'); inp.addEventListener('cancel',()=>{ if(!inp.disabled&&!box.classList.contains('done')) show('',idle+'<div class="impmsg">No file was chosen. Tap to try again.</div>'); });
+  // From the tap until the browser hands the files over, nothing else runs. If they never come, or the browser reloads the page meanwhile (low memory), say so.
+  const PKK='atlas.picking', many=inp.multiple, what=many?'photos':'file', fewer=many?' Try again with fewer at a time.':' Tap to try again.'; let waiting=0, t1=0, t2=0;
+  const got=()=>{ waiting=0; clearTimeout(t1); clearTimeout(t2); try{ sessionStorage.removeItem(PKK); }catch(e){} }, note=m=>show('',idle+`<div class="impmsg">${m}</div>`);
+  const back=()=>{ if(!waiting||document.visibilityState!=='visible') return; clearTimeout(t1); clearTimeout(t2); if(!inp.isConnected) return;
+    t1=setTimeout(()=>{ if(waiting) note(`Waiting for your browser to hand over the ${what}…`); },2500); t2=setTimeout(()=>{ if(waiting){ got(); note(`Your browser did not hand over the ${what}.${fewer}`); } },45000); };
+  inp.addEventListener('click',()=>{ inp.value=''; waiting=1; try{ sessionStorage.setItem(PKK,JSON.stringify({i:inp.id,t:Date.now()})); }catch(e){} });
+  inp.addEventListener('change',()=>{ got(); if(!inp.files.length) note(`Your browser handed over no ${what}.${fewer}`); }); inp.addEventListener('cancel',got); addEventListener('focus',back); document.addEventListener('visibilitychange',back);
+  try{ const k=JSON.parse(sessionStorage.getItem(PKK)); if(k&&k.i===inp.id){ sessionStorage.removeItem(PKK); if(Date.now()-k.t<6e5&&performance.timeOrigin>k.t) note(`Your browser reloaded Atlas while you were choosing.${fewer}`); } }catch(e){}
   return { start(name,sub){ show('busy',`<b>Reading ${esc(name)}</b><div class="sub impsub">${esc(sub)}</div><div class="impbar"><i></i></div>`); box.scrollIntoView({block:'nearest'}); },
     say(m,p){ if(this.gone) throw new Error('left'); const t=box.querySelector('.impsub'), b=box.querySelector('.impbar i'); if(t&&t.textContent!==m) t.textContent=m; if(b) b.style.width=Math.round(p*100)+'%'; },
-    fail(m,name){ show('bad',`<div class="impic">${ico('warn',32)}</div><b>${esc(m)}</b><div class="sub" style="margin-top:4px">${esc(name)} · Tap to choose again</div>`); box.scrollIntoView({block:'nearest'}); },
+    fail(m,name,again){ show('bad',`<div class="impic">${ico('warn',32)}</div><b>${esc(m)}</b><div class="sub" style="margin-top:4px">${esc(name)} · Tap to choose again</div>${again?'<button type="button" class="impre">Try these again</button>':''}`); if(again) box.querySelector('.impre').onclick=e=>{ e.preventDefault(); e.stopPropagation(); again(); }; box.scrollIntoView({block:'nearest'}); },
     done(name,sub,out){ show('done',`<b>✓ ${esc(name)}</b><div class="sub">${esc(sub)} · Tap to choose again</div>`); out.scrollIntoView({block:'start'}); },
     get gone(){ return !box.getClientRects().length; } }; } // another tab or page, or the sheet was closed: stop reading
 // Reads photos and returns the trips in them, same shape as tlRead: {trips, first, outside, total, noGps, noDate, air}
-async function photoRead(files, say){ files=[...files]; const pace=impPace(say); await geoLoad(); let nth=0; const at=geoCache(), ev=[]; let noGps=0, outside=0, noDate=0, air=0;
-  for(const f of files){ nth++; if(pace.due()) await pace(`Photo ${nth} of ${files.length}`,nth/files.length); let d=null; try{ d = await exifr.parse(f, {gps:true, reviveValues:false, pick:['DateTimeOriginal','CreateDate','OffsetTimeOriginal','OffsetTimeDigitized','GPSSpeed','GPSSpeedRef','latitude','longitude','GPSLatitude','GPSLongitude','GPSLatitudeRef','GPSLongitudeRef']}); }catch(err){}
+async function photoRead(files, say){ files=[...files]; const pace=impPace(say); await geoLoad(); let nth=0; const at=geoCache(), ev=[]; let noGps=0, outside=0, noDate=0, air=0, bad=0, hung=0; const cap=p=>{ let t; return Promise.race([p,new Promise((_,no)=>{ t=setTimeout(()=>no(new Error('hung')),PHWAIT); })]).finally(()=>clearTimeout(t)); }; const probe=async f=>{ if(!(await cap(f.slice(0,16).arrayBuffer())).byteLength) throw new Error('empty'); };
+  for(const f of files){ nth++; if(pace.due()) await pace(`Photo ${nth} of ${files.length}`,nth/files.length); let d=null, x=null; try{ d = await cap(exifr.parse(f, {gps:true, reviveValues:false, pick:['DateTimeOriginal','CreateDate','OffsetTimeOriginal','OffsetTimeDigitized','GPSSpeed','GPSSpeedRef','latitude','longitude','GPSLatitude','GPSLongitude','GPSLatitudeRef','GPSLongitudeRef']})); if(!d||!Number.isFinite(d.latitude)) await probe(f); }catch(err){ x=err; if(err.message!=='hung') try{ await probe(f); x=null; }catch(e2){ x=e2; } }
+    if(x){ bad++; hung=x.message==='hung'?hung+1:0; if(hung>2){ const e=new Error('stuck'); e.at=nth-hung; throw e; } continue; } hung=0; // the browser could not open this one, which is not the same as having no location
     const la=d&&d.latitude, ln=d&&d.longitude; if(!Number.isFinite(la)||!Number.isFinite(ln)||(la===0&&ln===0)||Math.abs(la)>90||Math.abs(ln)>180){ noGps++; continue; }
     if((+d.GPSSpeed||0)*({M:1.609,N:1.852}[String(d.GPSSpeedRef||'').trim()[0]]||1)>250){ air++; continue; } // out of a plane window
     const g=at(la,ln); if(!g){ outside++; continue; }
     const w=exifWhen(d.DateTimeOriginal,d.OffsetTimeOriginal,ln)||exifWhen(d.CreateDate,d.OffsetTimeDigitized||d.OffsetTimeOriginal,ln); if(!w){ noDate++; continue; }
     ev.push({lat:la,lng:ln,t:w.t,e:w.t,a:w.day,b:w.day,c:g.c,k:g.k}); }
   const trips=impTrips(ev); trips.forEach(t=>{ t.photos=t.n; }); await impPlaces(trips, pace);
-  return {trips, first:impFirst(trips), outside, total:files.length, noGps, noDate, air}; }
-const photoSkips = r => [r.noGps?r.noGps+' with no GPS':'', r.outside?r.outside+' outside any country':'', r.noDate?r.noDate+' with no date':'', r.air?r.air+' taken in flight':''].filter(Boolean).join(', ');
+  return {trips, first:impFirst(trips), outside, total:files.length, noGps, noDate, air, bad}; }
+const PHWAIT = 12000;
+const photoErr = (e,n,alt) => e&&e.message==='stuck' ? `Your browser stopped handing over photos after ${e.at} of ${n}. Try again with fewer at a time.` : `Those photos could not be read. Try again with fewer photos, or ${alt}.`;
+const photoSkips = r => [r.noGps?r.noGps+' with no GPS':'', r.outside?r.outside+' outside any country':'', r.noDate?r.noDate+' with no date':'', r.air?r.air+' taken in flight':'', r.bad?r.bad+' could not be opened':''].filter(Boolean).join(', ');
 function photoNone(r){ const all=`${r.total} photo(s)`; // nothing to list: say which of the reasons it was
-  return r.noGps===r.total ? (ANDROID ? 'No location in these photos. Try again and choose from Files, not Google Photos.' : 'No location in these photos. Try the originals from your camera roll.')
+  return r.bad===r.total ? `Your browser could not open ${r.total===1?'this photo':'any of these photos'}. Try again with fewer at a time, or choose photos saved on this device.`
+    : r.noGps===r.total ? (ACHROME ? 'Chrome can\'t see where these photos were taken, because Android hides it. Use the Atlas app, Google Timeline, or add the trip manually.' : ANDROID ? 'No location in these photos. Try again and choose from Files, not Google Photos.' : 'No location in these photos. Try the originals from your camera roll.')
     : r.outside===r.total ? `Your ${all} have a location, but it is outside any country, for example out at sea. You can add the trip manually.`
     : r.noDate===r.total ? `Your ${all} have a location but no date taken, so we can't tell when the trip was. You can add it manually.`
     : r.air===r.total ? `Your ${all} were taken in flight, so there is no trip to add.`
     : `No trips found in ${all}: ${photoSkips(r)}. You can add the trip manually.`; }
 function scanForm(){
   const box = $('#addBody');
-  box.innerHTML = `<label class="scanbox" for="fFiles"><div class="impic">${ico('cam',32)}</div><b>Choose photos from a trip</b><div class="sub" style="margin-top:4px">${ico('lock',14,2.2)} Photos stay on your phone. Only GPS + date are read, right here; nothing is uploaded.</div></label>
+  box.innerHTML = `${achNote()}<label class="scanbox" for="fFiles"><div class="impic">${ico('cam',32)}</div><b>Choose photos from a trip</b><div class="sub" style="margin-top:4px">${ico('lock',14,2.2)} Photos stay on your phone. Only GPS + date are read, right here; nothing is uploaded.</div></label>
    <input type="file" id="fFiles" accept="${PHACC}" multiple class="hidden"><div id="scanOut"></div>`;
   const st = impBox($('#fFiles'));
-  $('#fFiles').onchange = async e => {
-    const files = [...e.target.files], out = $('#scanOut'); e.target.value=''; if(!files.length) return; const nm=pl(files.length,'photo'); out.innerHTML=''; st.start(nm,'Starting…');
-    let r; try{ r = await photoRead(files,(m,p)=>st.say(m,p)); }catch(err){ if(!st.gone) st.fail('Those photos could not be read. Try again with fewer photos, or add the trip manually.',nm); return; } if(st.gone) return;
-    const trips = r.trips, sk = r.noGps+r.outside+r.noDate+r.air;
-    if(!trips.length){ st.fail(photoNone(r),nm); return; }
+  box.querySelectorAll('[data-ach]').forEach(b=>b.onclick=()=>{ if(b.dataset.ach==='map') return void(location.hash='#/'); const t=document.querySelector('#sheetBody [data-m="tl"]'); if(t) t.click(); });
+  $('#fFiles').onchange = e => go([...e.target.files]);
+  const go = async files => {
+    const out = $('#scanOut'); if(!files.length||!out) return; const nm=pl(files.length,'photo'); out.innerHTML=''; st.start(nm,'Starting…');
+    let r; try{ r = await photoRead(files,(m,p)=>st.say(m,p)); }catch(err){ console.warn('photos',err); if(!st.gone) st.fail(photoErr(err,files.length,'add the trip manually'),nm,()=>go(files)); return; } if(st.gone) return;
+    const trips = r.trips, sk = r.noGps+r.outside+r.noDate+r.air+r.bad;
+    if(!trips.length){ st.fail(photoNone(r),nm,r.bad?()=>go(files):null); return; }
     out.innerHTML = tlReviewHTML(r, sk?`Skipped ${pl(sk,'photo')}: ${photoSkips(r)}.`:'') + `<button class="btn" id="scanSave">Add selected trips</button>`; tlBind(out); st.done(nm,'Found '+pl(trips.length,'trip'),out);
     $('#scanSave').onclick = () => impSave(out, r, 's');
   };
