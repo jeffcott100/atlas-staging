@@ -785,7 +785,7 @@ function countryAt(lat,lng){
 // ---------- sheet / routing ----------
 const sheet = $('#sheet'), body = $('#sheetBody');
 let MAP = null;
-function openSheet(html, mode){ const st0=(sheet.dataset.h===location.hash&&!sheet.classList.contains('hidden'))?sheet.scrollTop:0; if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); body.style.removeProperty('--uc'); const keep=sheet.classList.contains('mini') && /country/.test(mode) && sheet.dataset.h===location.hash; body.innerHTML = html; sheet.className = 'sheet '+mode+(keep?' mini':'')+(keep&&sheet.classList.contains('tiny')?' tiny':''); sheet.dataset.h=location.hash; sheet.scrollTop = st0; }
+function openSheet(html, mode){ const st0=(sheet.dataset.h===location.hash&&!sheet.classList.contains('hidden'))?sheet.scrollTop:0; if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); body.style.removeProperty('--uc'); const keep=sheet.classList.contains('mini') && /country/.test(mode) && sheet.dataset.h===location.hash; body.innerHTML = html; sheet.className = 'sheet '+mode+(keep?' mini':'')+(keep&&sheet.classList.contains('tiny')?' tiny':''); if(sheet.dataset.h!==location.hash||!/onbmapsheet/.test(mode)) obSheet.reset(); sheet.dataset.h=location.hash; sheet.scrollTop = st0; obSheet(); }
 // Mobile: country panel grip — tap toggles minimised, drag down minimises, drag up expands.
 (function(){ let y0=null, moved=false;
   const ok=e=>innerWidth<600 && sheet.classList.contains('country') && sheet.classList.contains('half') && e.target.closest && e.target.closest('.sheethead') && !e.target.closest('button,a,input,select');
@@ -796,7 +796,23 @@ function openSheet(html, mode){ const st0=(sheet.dataset.h===location.hash&&!she
   sheet.addEventListener('pointermove',e=>{ if(y0==null) return; const d=e.clientY-y0; if(Math.abs(d)>30){ moved=true; const l=lvl(); set(d>0?Math.min(2,l+1):Math.max(0,l-1)); y0=e.clientY; } });
   sheet.addEventListener('pointerup',()=>{ if(y0!=null && !moved) set(lvl()?0:1); y0=null; });
   sheet.addEventListener('pointercancel',()=>{ y0=null; }); })();
-function closeSheet(){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); sheet.className = 'sheet hidden'; }
+// Phones, onboarding (Dec 30, Jeff): the sheet is dragged by its top strip or title. Only the part above Back / Next shrinks or scrolls, so the buttons always stay.
+function obSheet(){ const ft=body.querySelector('.onbft'); if(!sheet.classList.contains('onbmapsheet')||!ft) return; const s=document.createElement('div'); s.className='obscroll'; while(body.firstChild!==ft) s.appendChild(body.firstChild); body.insertBefore(s,ft); }
+(function(){ let d=null, dragged=0; const grab=sheet.querySelector('.grab'), on=()=>innerWidth<900&&sheet.classList.contains('onbmapsheet');
+  const free=()=>{ sheet.style.height=''; sheet.classList.remove('obdrag','oblow'); }; obSheet.reset=free;
+  const lim=()=>{ const s=body.querySelector('.obscroll'), now=sheet.style.height, sc=s.scrollTop, was=sheet.classList.contains('obdrag'); sheet.style.height=''; sheet.classList.remove('obdrag'); const nat=sheet.offsetHeight, more=s.scrollHeight-s.clientHeight; sheet.style.height=now; sheet.classList.toggle('obdrag',was); s.scrollTop=sc; // nat = the height the step opens with
+    return {lo:grab.offsetHeight+body.querySelector('.onbft').offsetHeight+16, nat, hi:Math.max(nat,Math.min(innerHeight*.82,nat+more))}; };
+  const put=(h,L)=>{ sheet.style.height=Math.round(h)+'px'; sheet.classList.add('obdrag'); sheet.classList.toggle('oblow',h<L.lo+30); };
+  sheet.addEventListener('pointerdown',e=>{ if(!on()||d||!e.isPrimary||!e.target.closest('.grab,.pkstep,.obscroll h2')||e.target.closest('button,a,input,select')) return; d={id:e.pointerId,y:e.clientY,h:sheet.offsetHeight,L:lim()}; });
+  sheet.addEventListener('pointermove',e=>{ if(!d||e.pointerId!==d.id) return; const m=d.y-e.clientY; if(!d.mv){ if(Math.abs(m)<5) return; d.mv=1; try{ sheet.setPointerCapture(e.pointerId); }catch(x){} } put(Math.max(d.L.lo,Math.min(d.L.hi,d.h+m)),d.L); });
+  const end=e=>{ if(!d||e.pointerId!==d.id) return; const q=d; d=null; const h=sheet.offsetHeight; if(!q.mv) return; dragged=Date.now();
+    if(Math.abs(h-q.L.nat)<20) free(); else if(h<q.L.lo+40) put(q.L.lo,q.L); };
+  sheet.addEventListener('pointerup',end); sheet.addEventListener('pointercancel',end);
+  // a tap on the strip folds the sheet, another one opens it. On click, not on finger up: by then the tap is over, so it can never land on what the opened sheet puts under the finger
+  grab.addEventListener('click',()=>{ if(!on()||Date.now()-dragged<300) return; const L=lim(); if(sheet.offsetHeight<L.nat-8) free(); else put(L.lo,L); });
+  sheet.addEventListener('focusin',e=>{ if(on()&&!d&&sheet.classList.contains('obdrag')&&e.target.closest('.obscroll')&&sheet.offsetHeight<lim().nat) free(); }); // typing needs the whole sheet
+  addEventListener('resize',()=>{ if(!on()) free(); }); })();
+function closeSheet(){ obSheet.reset(); if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); sheet.className = 'sheet hidden'; }
 $('#sheetClose').onclick = () => location.hash = '#/';
 (()=>{ const sb=document.createElement('button'); sb.id='sheetBack'; sb.className='back'; sb.setAttribute('aria-label','Back'); sb.innerHTML='‹ Back'; sb.onclick=()=>{ if(/^#\/recap/.test(location.hash)){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.replace('#/profile'); return; } goBack(); }; { const sh=$('#sheet'), hd=document.createElement('div'); hd.className='sheethead'; sh.insertBefore(hd, sh.firstChild); hd.appendChild(sb); hd.appendChild($('#sheetClose')); }
   const mb=document.createElement('button'); mb.id='mapBack'; mb.className='back'; mb.setAttribute('aria-label','Back'); mb.innerHTML='‹ Back'; mb.onclick=goBack; document.body.appendChild(mb);
@@ -817,7 +833,7 @@ function route(){
   document.body.classList.toggle('onbing', onbing && h[0]==='start');
   if(onbing && h[0]!=='start'){ location.replace('#/start'); return; }
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (['unesco','parks'].includes(h[0])?'home':(h[0]||'home')) )); // UNESCO / Parks are map layers: keep Map highlighted
-  if(h[0]!=='start' || /^(color|avatar)$/.test(h[1]||'')) olMapOff(); // any step or screen without the onboarding map drops its layout, incl. Back to avatar
+  if(h[0]!=='start' || (olWide() && /^(color|avatar)$/.test(h[1]||''))) olMapOff(); // any step or screen without the onboarding map drops its layout, incl. Back to avatar
   closeMenu();
   if(window.MKROUTE && (navState(h), document.body.classList.remove('sheetroot','lbsheet'), window.MKROUTE(h))) return; // social routes (#/place, #/friend…) need a history depth too, or Back jumps to the world map
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
@@ -1685,21 +1701,23 @@ const ONBS='atlas.onbStyle', ONBC='atlas.onbColor';
 // Only onboarding steps 1-2 (color, avatar) and the per-country lived cards lock map clicks. Bare #/start is Add countries fast, where a map tap must pick.
 function onbMapLock(){ return /^#\/?start\/(color|avatar|vi|(lv|vc)(\/\d*)?)\/?$/.test(location.hash||''); }
 ['click','dblclick'].forEach(t=>window.addEventListener(t,e=>{ if(onbMapLock() && e.target.closest && e.target.closest('#globe')){ e.stopPropagation(); e.preventDefault(); } },true));
-function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
+// Dec 30 (Jeff): on phones steps 1 and 2 sit on the same map as the later steps (birth country lit on the way Back). Desktop keeps its centered card.
+function showOnbStyle(step){ const ph=!olWide(); if(ph){ const m=ALLU.find(x=>x.id===ME)||{}; PICK=new Set(m.born?[bornKey(m)]:[]); olMapOn(); pickLayer(); olGold(); } else { olMapOff(); if(PICK) endPick(); }
+  const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
   const theme=c=>document.documentElement.style.setProperty('--jeff', LT(c));
   if(step==='color'){
     openSheet(`<div class="pkstep">Step 1 of 5</div><h2>Welcome to Atlas!<br>Pick your theme</h2><div class="sub">Change it anytime in Profile.</div>
      <div class="swatches onbsw2">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${localStorage.getItem(ONBC)&&u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}></button>`; }).join('')}</div>
-     ${onbFoot('Next',{noBack:1,noSkip:1})}`,'full onb1 onbdeck');
+     ${onbFoot('Next',{noBack:1,noSkip:1})}`,ph?'half pick onbmapsheet onbst':'full onb1 onbdeck');
     const gate=()=>{ $('#onbNext').disabled=!localStorage.getItem(ONBC); }; gate();
-    body.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; localStorage.setItem(ONBC,'1'); theme(b.dataset.c); save(); try{ refresh(); }catch(e){} body.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); gate(); });
+    body.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; localStorage.setItem(ONBC,'1'); theme(b.dataset.c); save(); try{ refresh(); }catch(e){} if(OLMAP) olGold(); body.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); gate(); });
     $('#onbNext').onclick=()=>{ if(!localStorage.getItem(ONBC)) return; location.hash='#/start/avatar'; }; return; }
   if(!localStorage.getItem(ONBC)){ location.replace('#/start/color'); return; }
   const cur=localStorage.getItem('atlas.avatar')||'';
   openSheet(`<div class="pkstep">Step 2 of 5</div><h2>Pick your avatar</h2><div class="sub">How friends see you on Atlas.</div>
    <div class="pfav"><div class="av" style="background:${avBg(u)}">${avIn(u,0)}</div></div>
    <div class="avpick">${[...AVATARS,...AVICONS].map(k=>`<button class="avo${cur===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:#eef0f3" alt="${k}"></button>`).join('')}</div>
-   ${onbFoot('Next',{noSkip:1})}`,'full onbdeck');
+   ${onbFoot('Next',{noSkip:1})}`,ph?'half pick onbmapsheet onbst':'full onbdeck');
   const gate=()=>{ $('#onbNext').disabled=!(localStorage.getItem(ONBC)&&localStorage.getItem('atlas.avatar')); }; gate();
   body.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ localStorage.setItem('atlas.avatar',b.dataset.a); gate(); if(typeof preAv==='function') preAv(); body.querySelectorAll('.avo').forEach(x=>x.classList.toggle('on',x===b)); const pa=body.querySelector('.pfav'); if(pa) pa.innerHTML=`<div class="av" style="background:${avBg(user(ME))}">${avIn(user(ME),0)}</div>`; });
   $('#onbBack').onclick=()=>{ location.hash='#/start/color'; };
@@ -1743,12 +1761,16 @@ function olFit(full){ const cl=document.body.classList, had=cl.contains('onbmap'
   const my=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360))/(2*Math.PI), a=my(-48), b=my(72);
   // Dec 29 (Jeff): desktop fits the whole world left of the 460px panel (180° sits just before it), so Australia and New Zealand are never behind it.
   if(olWide() && !full){ const R=innerWidth-16-460-10, ws=Math.max(R-r.left-8, r.height+1), m=Math.min((a+b)/2, (ws-r.height)/2/ws-1e-4); return {c:[0,Math.atan(Math.sinh(Math.max(0,m)*2*Math.PI))*180/Math.PI], z:Math.log2(ws/512), x:R-ws/2, y:r.top+r.height/2}; }
-  const z=Math.log2(Math.min((r.width-16)/(340/360),(r.height-16)/(b-a))/512);
-  return {c:[5,Math.atan(Math.sinh((a+b)*Math.PI))*180/Math.PI], z:Math.max(G.getMinZoom(),z), x:r.left+r.width/2, y:r.top+r.height/2}; }
-function olPlace(v){ if(!G||!G.resize) return; G.resize(); if(PROJ==='globe'){ if(!v) G.fitBounds([[-165,-48],[175,72]],{padding:8,animate:false}); return; }
+  const H=olWide()?r.height:Math.min(r.height,Math.max(270,innerHeight-OLSEE-r.top)); // phones: the map runs on behind the sheet, the world sits in the part above it
+  const z=Math.log2(Math.min((r.width-16)/(340/360),(H-16)/(b-a))/512);
+  return {c:[5,Math.atan(Math.sinh((a+b)*Math.PI))*180/Math.PI], z:Math.max(G.getMinZoom(),z), x:r.left+r.width/2, y:r.top+H/2}; }
+const OLSEE=450; // phones: px at the bottom of the screen the sheet usually covers
+// The world is shorter than the phone's tall map box; without this the map would zoom in to fill it.
+function olFree(on){ if(!G||!G.setTransformConstrain||!!olFree.on===on) return; olFree.on=on; G.setTransformConstrain(on?(c,z)=>({center:new maplibregl.LngLat(c.lng,Math.max(-84,Math.min(60,c.lat))), zoom:Math.min(G.getMaxZoom(),Math.max(G.getMinZoom(),z))}):null); }
+function olPlace(v){ if(!G||!G.resize) return; olFree(!olWide()&&PROJ!=='globe'); G.resize(); if(PROJ==='globe'){ if(!v) G.fitBounds([[-165,-48],[175,72]],{padding:olWide()?8:{top:8,left:8,right:8,bottom:Math.max(8,$('#globe').getBoundingClientRect().bottom-innerHeight+OLSEE)},animate:false}); return; }
   v=v||olFit(); if(olWide()&&v.z<G.getMinZoom()) G.setMinZoom(v.z); const r=G.getContainer().getBoundingClientRect(); G.easeTo({center:v.c, zoom:v.z, offset:[v.x-r.left-r.width/2, v.y-r.top-r.height/2], animate:false}); }
 function olLeave(){ if(!G||!olWide()||PROJ==='globe') return; G.setMinZoom(0.8); const v=olLeave.v||olFit(true); olLeave.v=null; G.jumpTo({center:v.c, zoom:v.z}); } // back to the view from before add countries, or the full width world after onboarding
-function olMapOff(){ if(!OLMAP) return; OLMAP=false; document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')){ G.setPaintProperty('pickfill','fill-color',user(ME).color); G.setPaintProperty('pickfill','fill-opacity',.85); G.setPaintProperty('pickline','line-color','#fff'); G.setPaintProperty('pickline','line-width',1.2); applyBase(); } endPick(); }
+function olMapOff(){ if(!OLMAP) return; OLMAP=false; olFree(false); document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')){ G.setPaintProperty('pickfill','fill-color',user(ME).color); G.setPaintProperty('pickfill','fill-opacity',.85); G.setPaintProperty('pickline','line-color','#fff'); G.setPaintProperty('pickline','line-width',1.2); applyBase(); } endPick(); }
 function olCtr(c){ const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[])[0]:FEATURES.find(x=>codeOf(x)===c); if(!f) return null; let a=[180,90,-180,-90]; const walk=p=>typeof p[0]==='number'?(a=[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])]):p.forEach(walk);
   const g=f.geometry; if(g.type==='MultiPolygon'){ let best=null,bs=-1; g.coordinates.forEach(pl=>{ if(pl[0].length>bs){bs=pl[0].length;best=pl;} }); walk(best); } else walk(g.coordinates); return [(a[0]+a[2])/2,(a[1]+a[3])/2]; }
 function olPop(c){ const n=$('#oCnt'); if(n){ n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
@@ -1764,10 +1786,10 @@ function olGlide(el){ if(!el||!el._from||!el.getClientRects().length) return; co
 function olDraw(){ const el=$('#pkSel'); if(!el) return; const l=[...(PICK===OVIS?OVIS:OLIV)].filter(c=>!OVNEW.includes(c)).sort((a,b)=>pkName(a).localeCompare(pkName(b))), has=new Set(l); // A to Z
   el._from=el._from||olPos(el)||el._pos||new Map(); // the box is hidden while search results show: glide from where the pills were last seen
   const old=new Map(); [...el.children].forEach(c=>{ if(c.dataset.c&&has.has(c.dataset.c)) old.set(c.dataset.c,c); else c.remove(); });
-  let at=el.firstElementChild; l.forEach(c=>{ const o=old.get(c); if(o){ if(o===at) at=at.nextElementSibling; else el.insertBefore(o,at); return; }
-    const b=document.createElement('button'); b.type='button'; b.className='onbchip'; b.dataset.c=c; b.title='Remove '+pkName(c); b.innerHTML=`${pkDot(c)}<span>${esc(pkName(c))}</span><i>✕</i>`; b.onclick=()=>pickToggle(c); el.insertBefore(b,at); });
+  let fresh=null; let at=el.firstElementChild; l.forEach(c=>{ const o=old.get(c); if(o){ if(o===at) at=at.nextElementSibling; else el.insertBefore(o,at); return; }
+    const b=document.createElement('button'); b.type='button'; b.className='onbchip'; b.dataset.c=c; b.title='Remove '+pkName(c); b.innerHTML=`${pkDot(c)}<span>${esc(pkName(c))}</span><i>✕</i>`; b.onclick=()=>pickToggle(c); el.insertBefore(b,at); fresh=b; });
   if(!l.length) el.innerHTML='<div class="sub">Nothing yet. Tap the map or search.</div>';
-  olGlide(el);
+  olGlide(el); if(fresh&&el.scrollWidth>el.clientWidth+1&&getComputedStyle(el).flexWrap==='nowrap') el.scrollLeft=fresh.offsetLeft-el.offsetLeft-20;
   const n=$('#oCnt'); if(n) n.querySelector('b').textContent=l.length; const nx=$('#onbNext'); if(nx) nx.textContent=l.length?`Next (${l.length})`:'Next'; }
 let BNSET=null;
 function setBorn(u,k){ u.born=pkCode(k)||undefined; if(pkTerr(k)) u.bornTerr=pkTerr(k); else delete u.bornTerr; }
@@ -1807,9 +1829,9 @@ function showLivedCard(i){ olInit(); const l=[...OLIV]; if(!l.length){ location.
    <div class="onbprog"><span><b>${i+1} of ${l.length}</b></span><div class="pbar2"><i style="width:${(i+1)/l.length*100}%"></i></div></div>
    <div class="onbcard tledit-wrap" data-c="${esc(c)}"><div class="row tlehd">${pkDot(c)}<b>${esc(pkName(c))}</b></div>
     <div class="tle" data-m="l"><div class="fcard tlsec tllv"><div class="tlh">🏠 <b>Lived</b></div>
-     <label class="tll1">Year you moved there</label>${tlYr('oly',d.y,'Select a year')}
+     <label class="tll1">First Year You Visited or Moved There</label>${tlYr('oly',d.y,'Select a year')}
      <label class="fcheck tlcurl"><input type="checkbox" class="ocur"${d.now?' checked':''}><span class="box">✓</span><span><b>Current home</b><small>You still live here${ch?` · replaces ${esc(pkName(ch))}`:''}</small></span></label>
-     <label class="tll1">Total time lived</label><div class="obnote">Include all time living and visiting.</div><div class="frow lvym"><input type="number" class="pkn oyrs" min="0" max="99" step="1" value="${d.yrs}" placeholder="0" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn omos" min="0" max="11" step="1" value="${d.mos}" placeholder="0" inputmode="numeric" aria-label="Months lived"><span>months</span></div>
+     <label class="tll1">Total Time Spent</label><div class="obnote">Include all time living and visiting in your life.</div><div class="frow lvym"><input type="number" class="pkn oyrs" min="0" max="99" step="1" value="${d.yrs}" placeholder="0" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn omos" min="0" max="11" step="1" value="${d.mos}" placeholder="0" inputmode="numeric" aria-label="Months lived"><span>months</span></div>
      <label class="tll1" for="oOut"># of trips taken, excluding time lived there</label>${obStep('oout',+d.out||0,0,200,'# of trips taken, excluding time lived there','oOut')}</div></div></div>
    ${onbFoot(i<l.length-1?'Next':'Finish')}`,'half pick onbmapsheet onbcards');
   const q=s=>body.querySelector('.onbcard '+s);
@@ -1838,7 +1860,7 @@ const OVTR=[], OVHM={}; let OVREV=null, OVNEW=[];
 const ovLive=()=>{ const t=ovTaken(); return OVTR.filter(x=>OVIS.has(x.k)||t.has(x.k)); }; // a country taken off the list again can be imported again
 const ovTrips=()=>OVTR.length?ovLive().map(x=>({user:ME, country:pkCode(x.k), start:x.a, weeks:x.days/7, places:pkTerr(x.k)?[pkTerr(x.k)]:[], ...(pkTerr(x.k)?{terr:pkTerr(x.k)}:{})})):[];
 const ovImpHTML=()=>`<div class="ovimp"><label class="scanbox" for="ovPh"><span>📷</span><b>Camera roll</b></label><label class="scanbox" for="ovTl"><span>🗺️</span><b>Google Timeline</b></label></div>
-   <input type="file" id="ovPh" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden"><input type="file" id="ovTl" accept=".json,application/json" class="hidden">
+   <input type="file" id="ovPh" accept="${PHACC}" multiple class="hidden"><input type="file" id="ovTl" accept=".json,application/json" class="hidden">
    <div class="sub ovpriv">🔒 Read on this device only, never uploaded.</div>${TL_HOW}`;
 function ovImpBind(){ const P=$('#ovPh'), T=$('#ovTl'), sp=impBox(P), st=impBox(T), open=(r,foot,from)=>{ OVREV={r,foot,from}; location.hash='#/start/vi'; };
   P.onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; if(!files.length) return; const nm=pl(files.length,'photo'); sp.start(nm,'Starting…');
@@ -2041,9 +2063,9 @@ const tlHTML = P => `<div class="tle" data-m="${P.m}">
     <label class="tll1">Number of trips</label><div class="frow ftimes tlstep"><button type="button" class="ftb" data-d="-1" aria-label="One fewer trip">−</button><span class="tlmid"><input type="number" class="tlvn" min="1" max="200" step="1" value="${P.vn}" inputmode="numeric" aria-label="Number of trips"><span class="ftl">${+P.vn===1?'trip':'trips'}</span></span><button type="button" class="ftb" data-d="1" aria-label="One more trip">+</button></div>
     <label class="tll1">Total time across all trips</label><div class="frow"><input type="number" class="pkn tlvt" min="1" step="1" value="${P.vt}" inputmode="numeric" aria-label="Total time across all trips"><select class="pku tlvu" aria-label="Unit">${TLU.map(([k,t])=>`<option value="${k}"${k===P.vu?' selected':''}>${t}</option>`).join('')}</select></div></div>
   <div class="fcard tlsec tllv"><div class="tlh">🏠 <b>Lived</b></div><div class="tlnote">Lived time counts separately from trips. Don't count it again as trips.</div>
-    <label class="tll1">Year you moved there</label>${tlYr('tlly',P.ly,'Select a year')}
+    <label class="tll1"><span class="lvo">First Year You Visited or Moved There</span><span class="lvb">Year you moved there</span></label>${tlYr('tlly',P.ly,'Select a year')}
     <label class="fcheck tlcurl"><input type="checkbox" class="tlcur"${P.cur?' checked':''}><span class="box">✓</span><span><b>Current home</b><small>You still live here</small></span></label>
-    <div class="tlym"><label class="tll1">Total time lived</label><div class="frow lvym"><input type="number" class="pkn tlyy" min="0" max="99" step="1" value="${P.lyy}" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn tlmm" min="0" max="11" step="1" value="${P.lmm}" inputmode="numeric" aria-label="Months lived"><span>months</span></div></div></div>
+    <div class="tlym"><label class="tll1"><span class="lvo">Total Time Spent</span><span class="lvb">Total time lived</span></label><div class="obnote lvo">Include all time living and visiting in your life.</div><div class="frow lvym"><input type="number" class="pkn tlyy" min="0" max="99" step="1" value="${P.lyy}" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn tlmm" min="0" max="11" step="1" value="${P.lmm}" inputmode="numeric" aria-label="Months lived"><span>months</span></div></div></div>
   <div class="tlerr" hidden></div></div>`;
 function teBind(root){ root.querySelectorAll('.tle').forEach(el=>{ const q=s=>el.querySelector(s);
   el.querySelectorAll('.tlseg button').forEach(b=>b.onclick=()=>{ el.dataset.m=b.dataset.m; el.querySelectorAll('.tlseg button').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b); }); q('.tlerr').hidden=true; });
@@ -2341,6 +2363,10 @@ const impRec = (t, id, names) => ({id, user:ME, country:t.c, start:t.from, weeks
 const impDone = (n, home, stay) => { save(); refresh(); toast([n||!stay?pl(n,'trip')+' added':'', stay?(home?pl(home,'place')+' from home marked explored':'Your places at home were already explored'):''].filter(Boolean).join(' · ')); location.hash = '#/profile'; };
 // Long reads hand the screen back about every 30 ms. pace(text, 0..1) reports progress; pace.due() says when it is time to call it.
 const impPace = say => { let t=performance.now(); const go=async(m,p)=>{ if(say) say(m,p); await new Promise(r=>{ const c=new MessageChannel(); c.port1.onmessage=()=>{ c.port1.close(); r(); }; c.port2.postMessage(0); }); t=performance.now(); }; go.due=()=>performance.now()-t>30; return go; };
+// Android browsers open the system photo picker when a file input asks for images only. It stops at 100 photos and hides their location from the browser.
+// One extra type that is not an image makes Chrome open the file chooser instead (SelectFileDialog.java). No file has this type. iPhone and desktop keep the plain list.
+const ANDROID = /Android/i.test(navigator.userAgent);
+const PHACC = ANDROID ? 'image/*,image/heic,image/heif,application/x-atlas-photos' : 'image/*,.heic,.heif,image/heic,image/heif';
 // The upload box itself shows what is happening, so it can never be off screen: reading, a problem, or done.
 function impBox(inp){ const box=$(`label[for="${inp.id}"]`), idle=box.innerHTML, show=(cls,h)=>{ box.className='scanbox '+cls; box.innerHTML=h; inp.disabled=cls==='busy'; };
   box.setAttribute('aria-live','polite'); inp.addEventListener('cancel',()=>{ if(!inp.disabled&&!box.classList.contains('done')) show('',idle+'<div class="impmsg">No file was chosen. Tap to try again.</div>'); });
@@ -2361,7 +2387,7 @@ async function photoRead(files, say){ files=[...files]; const pace=impPace(say);
   return {trips, first:impFirst(trips), outside, total:files.length, noGps, noDate, air}; }
 const photoSkips = r => [r.noGps?r.noGps+' with no GPS':'', r.outside?r.outside+' outside any country':'', r.noDate?r.noDate+' with no date':'', r.air?r.air+' taken in flight':''].filter(Boolean).join(', ');
 function photoNone(r){ const all=`${r.total} photo(s)`; // nothing to list: say which of the reasons it was
-  return r.noGps===r.total ? `No location data found in ${all}. Many apps strip GPS when sharing; try originals from your camera roll, or add the trip manually.`
+  return r.noGps===r.total ? (ANDROID ? 'No location in these photos. Try again and choose from Files, not Google Photos.' : 'No location in these photos. Try the originals from your camera roll.')
     : r.outside===r.total ? `Your ${all} have a location, but it is outside any country, for example out at sea. You can add the trip manually.`
     : r.noDate===r.total ? `Your ${all} have a location but no date taken, so we can't tell when the trip was. You can add it manually.`
     : r.air===r.total ? `Your ${all} were taken in flight, so there is no trip to add.`
@@ -2369,7 +2395,7 @@ function photoNone(r){ const all=`${r.total} photo(s)`; // nothing to list: say 
 function scanForm(){
   const box = $('#addBody');
   box.innerHTML = `<label class="scanbox" for="fFiles"><div style="font-size:30px">📷</div><b>Choose photos from a trip</b><div class="sub" style="margin-top:4px">🔒 Photos stay on your phone. Only GPS + date are read, right here; nothing is uploaded.</div></label>
-   <input type="file" id="fFiles" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden"><div id="scanOut"></div>`;
+   <input type="file" id="fFiles" accept="${PHACC}" multiple class="hidden"><div id="scanOut"></div>`;
   const st = impBox($('#fFiles'));
   $('#fFiles').onchange = async e => {
     const files = [...e.target.files], out = $('#scanOut'); e.target.value=''; if(!files.length) return; const nm=pl(files.length,'photo'); out.innerHTML=''; st.start(nm,'Starting…');

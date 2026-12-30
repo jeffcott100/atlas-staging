@@ -1832,7 +1832,7 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .onbcards .onbcard{gap:0;margin:0;padding:0 2px 2px}
 .onbcards .onbcard .tlehd{margin:0 2px 4px}
 .onbcards .onbcard .tle{margin-top:0}.onbcards .onbcard .fcard.tlsec{margin:6px 0 4px}
-.onbcard .obnote{font:600 12px/1.35 Nunito,sans-serif;color:var(--soft);margin:-2px 0 6px}
+.tle .obnote{font:600 12px/1.35 Nunito,sans-serif;color:var(--soft);margin:-2px 0 6px}
 @media (min-width:900px){ .onbmapsheet .onbsel{scrollbar-gutter:stable} } /* a scrollbar showing up never rewraps the pills */
 
 /* Dec 29: 8-step tour. The map's own controls keep working behind it, everything else waits. */
@@ -1856,3 +1856,33 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
 .onbmapsheet:has(.onbres2:not(:empty)) :is(.ovimp,.ovpriv,.tlhow){display:none}
 .onbrev .ovrv{flex:1 1 auto;display:block;overflow-y:auto;min-height:0;padding-bottom:8px}.onbrev .ovrv h3{margin-top:6px}
 @media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbvis{max-height:78dvh;overflow-y:auto} body.onbmap #sheet.onbmapsheet.onbrev{max-height:82dvh} }
+
+/* Dec 30 (Jeff): phone onboarding. One tall map behind every step, short sheets that drag down, Back / Next always in reach */
+.obscroll{display:contents}
+.tle[data-m=b] .lvo,.tle:not([data-m=b]) .lvb{display:none}
+@media (max-width:899px){
+ body.onbmap #globe{bottom:calc(var(--nav) + 10px)!important}
+ body.onbmap #sheet.onbmapsheet:is(*,.onbcards,.onbvis,.onbrev,:has(.onbsel)){height:auto;min-height:0;max-height:66dvh;overflow:hidden;padding:0 14px 12px}
+ body.onbmap #sheet.onbmapsheet.onbst{max-height:58dvh}
+ .onbmapsheet .grab{display:block;flex:none;width:100%;height:20px;margin:0;background:none;border-radius:0;position:relative;cursor:grab;touch-action:none}
+ .onbmapsheet .grab::before{content:'';position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#cfc6b6}
+ .onbmapsheet :is(.pkstep,h2){touch-action:none;user-select:none;-webkit-user-select:none}
+ .onbmapsheet .obscroll{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ .onbmapsheet .obscroll>*{flex:none}
+ .onbmapsheet.obdrag .obscroll{flex:1 1 0}
+ .onbmapsheet.oblow .obscroll{visibility:hidden}
+ .onbmapsheet .onbft{flex:none}
+ .onbcards .obscroll .onbcard,.onbrev .obscroll .ovrv{flex:none;overflow:visible}
+ .onbcards .obscroll .onbprog{position:sticky;top:0;z-index:2;background:var(--bg);margin:0;padding:2px 0 6px}
+ body.onbmap #sheet.onbmapsheet.onbborn:has(.cddp:not(.hidden)),.onbborn:has(.cddp:not(.hidden)) .obscroll{overflow:visible}
+ .onbmapsheet:not(.onbvis) .onbsel{flex-wrap:nowrap;height:38px;margin:8px 0 0;padding:2px 2px 6px;overflow-x:auto;overflow-y:hidden;align-items:center}
+ .onbmapsheet:not(.onbvis) .onbchip{flex:none;max-width:200px}
+ .onbst .pfav{margin:6px 0 8px}.onbst .pfav .av{width:64px;height:64px;font-size:26px}
+ .onbcards .tllv .tll1{margin:9px 0 5px}.onbcards .onbcard .fcard.tllv{padding:12px 16px 14px}.onbcards .onbcard .tlehd{margin-bottom:0}
+ /* Lived box: Current home sits in the top right corner */
+ .tle .tllv{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px}
+ .tle .tllv>*{grid-column:1/-1;min-width:0}
+ .tle .tllv>.tlh{grid-column:1;grid-row:1;align-self:center;margin:0}
+ .tle .tllv>.fcheck.tlcurl{grid-column:2;grid-row:1;justify-self:end;margin:0!important;gap:8px}
+ .tle .tllv .tlcurl b{font-size:13.5px}.tle .tllv .tlcurl small{font-size:11px;line-height:1.25}
+}
