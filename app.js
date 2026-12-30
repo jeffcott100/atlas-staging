@@ -185,6 +185,7 @@ const ICO = {
   pen:'<path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 013 3L8 18.5z"/><path d="M14 6.5l3 3"/>',
   gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9"/><circle cx="12" cy="12" r="6.6"/>',
   trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
+  chat:'<path d="M20.5 11.5a8 8 0 01-11.8 7L4 20l1.4-4.4A8 8 0 1120.5 11.5z"/><path d="M9 10h7M9 13.5h4.5"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   tree:'<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
   mtn:'<path d="M3 19l6-10 4 6 2-3 6 7z"/><path d="M7.5 11.5l1.5 1 1.5-1"/>',
@@ -849,6 +850,7 @@ function route(){
   if(h[0]==='recap') return showRecap(h[1]);
   if(h[0]==='torate') return showToRate();
   if(h[0]==='settings') return showSettings();
+  if(h[0]==='feedback') return showFeedback();
   if(h[0]==='privacy') return showPrivacy();
   if(h[0]==='deleteaccount') return showDeleteAccount();
   if(h[0]==='editprofile') return showEditProfile();
@@ -2649,11 +2651,9 @@ function showSettings(){
    <label for="setEmail">Email</label><input id="setEmail" type="email" value="${esc(em)}" autocomplete="email">
    <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password"><button type="button" class="linkbtn" id="setForgot" style="background:none;border:0;padding:4px 0;color:var(--jeff,inherit);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer">Forgot password?</button>
    <div class="acmsg" id="setMsg" role="status"></div><button class="btn" id="setSave">Save changes</button>${window.ATLAS_REAL?'<button class="btn ghost" id="setOut">Sign out</button>':''}
-   ${window.ATLAS_REAL?`<h3 class="lbl">Feedback</h3><div id="fbBox"></div>`:''}
    <h3 class="lbl">Privacy and data</h3><div class="mlist"><a class="mitem" href="#/privacy"><span class="mic">${ico('lock',18,2.2)}</span><span class="mtx2"><b>Privacy</b><small>What’s stored and who can see it</small></span>${ico('chev',16,2.4)}</a>${window.ATLAS_REAL?`<a class="mitem" href="#/deleteaccount"><span class="mic">${ico('trash',18,2.2)}</span><span class="mtx2"><b>Delete account</b><small>Remove your account and all your data</small></span>${ico('chev',16,2.4)}</a>`:''}</div>
    <button class="btn ghost" id="setBack">‹ Back to profile</button>`,'full');
   $('#setBack').onclick=()=>{ location.hash='#/editprofile'; };
-  if(window.ATLAS_REAL) feedbackForm();
   $('#setSave').onclick=async()=>{ const un2=$('#setUser').value.trim(), em2=$('#setEmail').value.trim(), pw=$('#setPw').value, b=$('#setSave'); if(b.disabled) return; localStorage.setItem('pp_user',un2);
     if(!window.ATLAS_REAL){ localStorage.setItem('pp_email',em2); $('#setPw').value=''; toast('Account updated'); return; }
     const ch={}; if(pw) ch.password=pw; if(em2.toLowerCase()!==acctEmail().toLowerCase()) ch.email=em2;
@@ -2666,6 +2666,8 @@ function showSettings(){
   if($('#setOut')) $('#setOut').onclick=()=>window.ATLAS_SIGNOUT();
 }
 // Feedback: the database takes the message for the signed-in person only, with its own length and rate limits. A failed send keeps the text.
+function showFeedback(){ if(!window.ATLAS_REAL){ location.replace('#/'); return; }
+  openSheet(`<h2>Feedback</h2><div class="sub" style="margin-bottom:14px">Your message goes straight to the person who runs Atlas.</div><div id="fbBox"></div>`,'full'); feedbackForm(); }
 function feedbackForm(){ const MAX=1000, b=$('#fbBox'); b.innerHTML=`<form class="fbf" novalidate><label for="fbMsg">What’s working, and what isn’t?</label><textarea id="fbMsg" rows="4" maxlength="${MAX}" placeholder="Tell us in a few words"></textarea>
    <div class="fbrow"><span class="fberr" id="fbErr" role="alert"></span><span class="fbn" id="fbN">0/${MAX}</span></div><button class="btn" id="fbSend" type="submit" disabled>Send feedback</button></form>`;
   const t=$('#fbMsg'), go=$('#fbSend'), er=$('#fbErr'); let busy=false;
@@ -2695,7 +2697,7 @@ function drawMenu(){
   const cur = (x=>x==='settings'?'editprofile':x)(location.hash.split('/')[1]||'');
   const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
   mb.innerHTML = `<h3 class="mlbl">You</h3><div class="mlist">${it('#/editprofile',ico('user',18,2.2),'Profile','Picture, name, settings')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/lived',ico('house',18,2.2),'Places I lived',pl(livedList().length,'place'))}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length+(()=>{ try{ return (JSON.parse(localStorage.getItem('atlas.wishp'))||[]).length; }catch(e){ return 0; } })(),'place'))}</div>
-   <div class="mlist mfg">${it('#/groups',ico('user',18,2.2),'Friend groups',pl(GRPS.length,'group'))}</div>`;
+   <div class="mlist mfg">${it('#/groups',ico('user',18,2.2),'Friend groups',pl(GRPS.length,'group'))}</div>${window.ATLAS_REAL?`<h3 class="mlbl">Feedback</h3><div class="mlist">${it('#/feedback',ico('chat',18,2.2),'Send feedback','Share ideas or problems')}</div>`:''}`;
 }
 $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuBg').onclick = closeMenu;
 $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu(); });
