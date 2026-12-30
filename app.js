@@ -836,6 +836,7 @@ $('#sheetClose').onclick = () => location.hash = '#/';
   const syncBack=()=>document.body.classList.toggle('incountry', /^#\/country\//.test(location.hash)); addEventListener('hashchange',syncBack); syncBack();
   const ls=document.createElement('div'); ls.id='layers'; ls.innerHTML=`<a href="#/" data-l="">${ico('globe',14,2.2)} Countries</a><a href="#/unesco" data-l="unesco">${ico('temple',14,2.2)} UNESCO</a><a href="#/parks" data-l="parks">${ico('tree',14,2.2)} US National Parks</a>`; document.body.appendChild(ls); })();
 function toast(m,ic){ const t=$('#toast'); t.textContent=m; if(ic) t.insertAdjacentHTML('afterbegin',ico(ic,16,2.2)+' '); t.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hidden'),2200); }
+const toastOff=()=>{ clearTimeout(toast.t); $('#toast').classList.add('hidden'); };
 
 function navState(){ const st=history.state; if(!st || st.d==null){ history.replaceState({d:navState.last==null?0:navState.last+1, player:PLAYER, pe:PEPOCH}, '', location.hash||'#/'); } navState.last=history.state.d; updateBack(); }
 function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco'||hh==='parks') && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
@@ -1856,9 +1857,9 @@ function showLivedCard(c){ const t=S.trips.find(x=>x.user===ME&&(x.nd||(DETD[c]|
   obBind(body.querySelector('.onbcard'),keep);
   $('#onbBack').onclick=()=>{ keep(); location.hash='#/'; };
   $('#onbNext').onclick=()=>{ keep(); const mo=(+d.yrs||0)*12+(+d.mos||0); if(mo<LIVED_MIN&&!(d.now&&!mo&&d.y)){ toast(d.now?'Add the first year or the total time':'Add at least 2 months total'); return; }
-    olPut([olRow(c,{...d,id:t.id})]); save(); refresh(); d.saved=1; location.hash='#/start/lp/'+encodeURIComponent(c); };
+    olPut([olRow(c,{...d,id:t.id})]); save(); refresh(); d.saved=1; toastOff(); location.hash='#/start/lp/'+encodeURIComponent(c); };
 }
-// Dec 30 (Jeff): Next saved the details; the same card now takes the places (#/start/lp/KEY, #/start/vp/KEY). Ticks stay in the draft until Done.
+// Dec 30 (Jeff): Next saved the details; the same card now takes the places (#/start/lp/KEY, #/start/vp/KEY). Each tick is saved as it is made; Done only finishes.
 const detPlNow=c=>{ const k=pkCode(c), own=ovTerrs(k); return {p:[...myPlaces(k)].filter(n=>!own.includes(n)), np:[...extraOf(k,'np')], nat:[...extraOf(k,'nat')]}; };
 function showPlacesCard(c,lived){ const d=DETD[c]; if(!d||!d.saved) return location.replace('#/'); detOpen(c); const det=`#/start/${lived?'ld':'vd'}/${encodeURIComponent(c)}`, terr=pkTerr(c), own=terr?[]:ovTerrs(c);
   if(!terr&&!d.sel) d.sel=detPlNow(c);
@@ -1869,10 +1870,11 @@ function showPlacesCard(c,lived){ const d=DETD[c]; if(!d||!d.saved) return locat
    ${onbFoot('Done',{noSkip:1})}`,'half pick onbmapsheet onbcards');
     const fp=$('#ovPl'); if(fp){ const on=(q,a)=>[...new Set([...fp.querySelectorAll('.pcard.on:not([data-mir])'+q)].map(b=>b.dataset[a]))];
       const tg=ch=>{ if(own.includes(ch.dataset.p)&&ch.classList.contains('on')){ toast(ch.dataset.p+' is picked on its own, remove it on the map'); return; } ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); mirrorChip(fp,c,ch); syncGroupCounts(fp);
-        d.sel={p:on(':not(.xch)','p').filter(n=>!own.includes(n)), np:on('.xch[data-k="np"]','x'), nat:on('.xch[data-k="nat"]','x')}; };
+        d.sel={p:on(':not(.xch)','p').filter(n=>!own.includes(n)), np:on('.xch[data-k="np"]','x'), nat:on('.xch[data-k="nat"]','x')};
+        detPlSave(c,d.sel,lived); save(); clearTimeout(showPlacesCard.t); showPlacesCard.t=setTimeout(refresh,350); }; // every tick is saved as it is made
       fp.querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch)); bindCitySearch(fp,c,(r,cc,el)=>tg(el)); bindTopSearch(fp); syncGroupCounts(fp); }
     $('#onbBack').onclick=()=>{ if(d.fwd){ d.fwd=0; history.back(); } else location.replace(det); };
-    $('#onbNext').onclick=()=>{ if(!terr) detPlSave(c,d.sel,lived); save(); refresh(); delete DETD[c]; toast('Saved'); location.hash='#/'; rateBadge(); }; };
+    $('#onbNext').onclick=()=>{ clearTimeout(showPlacesCard.t); if(!terr) detPlSave(c,d.sel,lived); save(); refresh(); delete DETD[c]; toast('Saved'); location.hash='#/'; rateBadge(); }; };
   d.fwd=1; draw(); if(!terr&&!CITYDATA[c]) loadCities(c).then(()=>{ if(location.hash===det.replace(/([lv])d\//,'$1p/')&&DETD[c]===d) draw(); }); } // the full city list, once it is here
 // Only what changed is written: places already there keep their record, removed ones go under both of their names.
 function detPlSave(c,sel,lived){ const now=detPlNow(c), al=aliasOf(c), has=new Set(now.p), t=S.trips.find(x=>x.user===ME&&livedKey(x)===c&&(+x.lived>0)===!!lived)||S.trips.find(x=>x.user===ME&&livedKey(x)===c);
@@ -1959,7 +1961,7 @@ function showVisitedCard(c){ const t=S.trips.find(x=>x.user===ME&&(x.nd||(DETD[c
   const keep=()=>{ d.y=q('.oly').value; d.n=Math.max(1,Math.min(200,Math.round(+q('.ovn').value||1))); d.t=Math.max(1,Math.round(+q('.ovt').value||1)); d.u=q('.ovu').value;};
   obBind(body.querySelector('.onbcard'),keep);
   $('#onbBack').onclick=()=>{ keep(); location.hash='#/'; };
-  $('#onbNext').onclick=()=>{ keep(); if(!d.y){ toast('Pick the year of your first trip'); return; } if(pkTerr(c)) S.trips=S.trips.filter(x=>x!==t); else { const o=detPlNow(c); d.p=o.p; d.x={np:o.np,nat:o.nat}; } const r=ovPut(c,d); S.trips.push(...r); save(); refresh(); d.saved=1; location.hash='#/start/vp/'+encodeURIComponent(c); };
+  $('#onbNext').onclick=()=>{ keep(); if(!d.y){ toast('Pick the year of your first trip'); return; } if(pkTerr(c)) S.trips=S.trips.filter(x=>x!==t); else { const o=detPlNow(c); d.p=o.p; d.x={np:o.np,nat:o.nat}; } const r=ovPut(c,d); S.trips.push(...r); save(); refresh(); d.saved=1; toastOff(); location.hash='#/start/vp/'+encodeURIComponent(c); };
 }
 // Same records as quick add: one trip record per country {n: trips, weeks: total time, year: first trip}. A skipped card still puts the country on the map as one trip.
 // No year yet (picked, not imported) = details still to add: the record is marked nd and carries no date.
