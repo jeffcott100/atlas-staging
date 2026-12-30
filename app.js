@@ -325,6 +325,12 @@ function stats(uid, code){
 }
 // cloud.js calls this when it has newer member data
 window.ATLAS_PEOPLE_CHANGED = () => { const own=S.trips.filter(t=>t.user===ME), me=ALLU.find(u=>u.id===ME); S.users=[me]; S.trips=own; addPeople(); const mg=Object.getPrototypeOf(S.cgeo); (window.ATLAS_PEOPLE||[]).forEach(p=>Object.assign(mg,p.cgeo)); ALLU=S.users; realGroups(); canonPlaces(); uniqueColors(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); if(/^#\/leaderboard/.test(location.hash)) showLeaderboard(); };
+// cloud.js calls this when another device or tab changed the saved data. false = not now: someone is in the middle of an edit here (saving still merges, see cloud.js)
+window.ATLAS_ADOPT = () => { const h=location.hash.replace(/^#\/?/,'').split('/')[0], a=document.activeElement;
+  if(!window.ATLAS_REAL||PICK||OLMAP||/^(start|add|edit|editprofile|settings|feedback|deleteaccount)$/.test(h)||$('#rateDeck')||$('#invite')||document.querySelector('.scanbox.busy')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return false;
+  const N=JSON.parse(localStorage.getItem(KEY)); if(!N||!N.users||!N.users.some(u=>u.id===ME)) return false; const more=Object.getPrototypeOf(S.cgeo), top=sheet.scrollTop;
+  S={...N, users:N.users.filter(u=>u.id===ME), trips:(N.trips||[]).filter(t=>t.user===ME)}; S.cgeo=Object.assign(Object.create(more),N.cgeo||{}); ALLU=S.users; TSNAP=null;
+  try{ WISH=JSON.parse(localStorage.getItem('atlas.wish'))||[]; }catch(e){ WISH=[]; } preAv(); window.ATLAS_PEOPLE_CHANGED(); document.documentElement.style.setProperty('--jeff',LT(user(ME).color)); if(typeof rateBadge==='function') rateBadge(); if(h&&!sheet.classList.contains('hidden')){ route(); sheet.scrollTop=top; } return true; };
 window.ATLAS_S=()=>S; window.ATLAS_STATS=(u,c)=>stats(u,c); window.ATLAS_ALLC=()=>allCountries();
 function board(code){ return S.users.map(u=>stats(u.id,code)).filter(Boolean).sort((a,b)=>b.score-a.score); }
 function allCountries(){ return [...new Set(S.trips.map(t=>t.country).concat(BORNOFF ? [] : S.users.filter(u=>u.born).map(u=>normCode(u.born))))]; }

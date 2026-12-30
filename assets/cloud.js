@@ -12,31 +12,66 @@ const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co'
 window.ATLAS_SB=SB;
 const TABKEYS=['atlas.rl','atlas.detNudge','atlasRecovery']; // belong to one tab (sessionStorage), never saved to the account
 const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !TABKEYS.includes(k) && k!=='atlas.rateAsked';
-const APPS=['app.js?v=20261230175811','assets/social.js?v=20261230175811','assets/dropdown.js?v=20261230175811'];
+const APPS=['app.js?v=20261230181926','assets/social.js?v=20261230181926','assets/dropdown.js?v=20261230181926'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
-const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=localStorage.getItem(k); } return o; };
-async function push(){ if(!uid) return; const st=snapshot(), was=localStorage.getItem('atlasDirty'); if(!st['passport.v2']) return; let P={}; try{ P=JSON.parse(st['passport.v2']||'{}'); }catch(e){}
+const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=_get(k); } return o; };
+// ---- several devices ----
+// localStorage holds this browser's data. atlasBase holds what it last had in common with the server: {u: account, rev: the server row's updated_at, base: that state, tried: a save whose answer never came}.
+// A save only goes through if the server row is still the one we know. If another device saved in between, the two are merged (merge.js) and the result is saved.
+const AM=window.ATLAS_MERGE, DKEY='atlasDirty', at=v=>Date.parse(v)||0; let sent=[], behind=false; // behind: the open page has not picked up merged data yet
+const getMeta=()=>{ try{ const m=JSON.parse(_get('atlasBase')); return m&&m.u===uid?m:null; }catch(e){ return null; } }, setMeta=m=>{ try{ _set('atlasBase',JSON.stringify({...m,u:uid})); }catch(e){ _rm('atlasBase'); } };
+const mine=()=>{ const o=_get('atlasOwner'); return (!o||o===uid)&&!_get('atlasGuest')&&!!_get('passport.v2'); }; // another tab may have signed out or switched account
+const tried=(t,L)=>{ sent=[...sent.slice(-3),{rev:t,base:L}]; const m=getMeta(); if(m) setMeta({...m,tried:sent[sent.length-1]}); };
+const row=()=>SB.from('app_state').select('state,updated_at').eq('user_id',uid).maybeSingle();
+function absorb(d){ const m=getMeta(), L=snapshot(), hit=[...sent,...(m&&m.tried?[m.tried]:[])].find(x=>at(x.rev)===at(d.updated_at)), base=hit?hit.base:m&&m.base, lw=(+_get(DKEY)||0)>=at(d.updated_at); const R=Object.fromEntries(Object.entries(d.state).filter(([k])=>SYNC(k)));
+  const M=!base&&!_get(DKEY)?R:AM.state(base||{},L,R,lw); let ch=false; new Set([...Object.keys(L),...Object.keys(M)]).forEach(k=>{ if(M[k]===L[k]) return; ch=true; M[k]===undefined?_rm(k):_set(k,M[k]); });
+  sent=[]; setMeta({rev:d.updated_at,base:R}); if(ch){ behind=true; adopt(); } if(AM.same(M,R)) _rm(DKEY); else if(!_get(DKEY)) _set(DKEY,String(Date.now())); }
+// The open page takes over merged data when nobody is in the middle of editing on it; until then setItem below merges whatever it saves
+const adopt=()=>{ if(behind&&uid&&mine()&&window.ATLAS_ADOPT){ const old=seen[PV]; delete seen[PV]; let ok=false; try{ ok=ATLAS_ADOPT(); }catch(e){ console.warn('adopt',e); } if(ok) behind=false; else if(old!==undefined) seen[PV]=old; } };
+async function mirror(st){ let P={}; try{ P=JSON.parse(st['passport.v2']||'{}'); }catch(e){}
   const me=(P.users||[]).find(u=>u.id==='jeff')||{};
-  const r1=await SB.from('app_state').upsert({user_id:uid,state:st,updated_at:new Date().toISOString()});
   const r2=await SB.from('profiles').upsert({id:uid,display_name:me.name||null,username:st.pp_user||null,avatar:st['atlas.avatar']||null,home_country:me.born||null,color:me.color||null,updated_at:new Date().toISOString()});
   const mine=(P.trips||[]).filter(t=>t.user==='jeff').map(t=>({id:String(t.id),user_id:uid,country:t.country,start_month:t.start?String(t.start):null,weeks:+t.weeks||null,year:t.year?+t.year:null,places:t.places||[],lived:t.lived||null,data:t,updated_at:new Date().toISOString()}));
   const ids=mine.map(t=>t.id);
   if(mine.length) await SB.from('trips').upsert(mine);
-  const del=SB.from('trips').delete().eq('user_id',uid); await (ids.length?del.not('id','in','('+ids.map(i=>'"'+i+'"').join(',')+')'):del);
-  const err=r1.error||r2.error; if(!r1.error&&localStorage.getItem('atlasDirty')===was) _rm('atlasDirty'); /* an edit made while this was saving is still unsaved */ window.ATLAS_LAST_SYNC=err?('error: '+err.message):new Date().toISOString(); }
+  const del=SB.from('trips').delete().eq('user_id',uid); await (ids.length?del.not('id','in','('+ids.map(i=>'"'+i+'"').join(',')+')'):del); return r2.error; }
+const synced=e=>{ window.ATLAS_LAST_SYNC=e?('error: '+(e.message||e)):new Date().toISOString(); };
+async function push1(){ const me=uid; if(!uid||!ready||!mine()) return; try{
+  for(let i=0;i<6;i++){ const L=snapshot(), was=_get(DKEY), m=getMeta(), t=new Date().toISOString(), saved=()=>{ if(_get(DKEY)===was) _rm(DKEY); /* an edit made while this was saving is still unsaved */ };
+    if(m&&m.rev&&!m.tried&&!sent.length&&AM.same(L,m.base)){ /* with a save still unanswered, the server may not match the base: ask it */ saved(); return synced(); }
+    if(!m||!m.rev){ const g=await row(); if(uid!==me) return; if(g.error) return synced(g.error); if(g.data){ absorb(g.data); continue; }
+      const a=await SB.from('app_state').insert({user_id:uid,state:L,updated_at:t}).select('updated_at'); if(uid!==me) return; if(a.error&&a.error.code==='23505') continue; if(a.error) return synced(a.error);
+      sent=[]; setMeta({rev:a.data[0].updated_at,base:L}); saved(); return synced(await mirror(L)); }
+    tried(t,L); const a=await SB.from('app_state').update({state:L,updated_at:t}).eq('user_id',uid).eq('updated_at',m.rev).select('updated_at'); if(uid!==me) return; if(a.error) return synced(a.error);
+    if(a.data.length){ sent=[]; setMeta({rev:a.data[0].updated_at,base:L}); saved(); return synced(await mirror(L)); }
+    const g=await row(); if(uid!==me) return; if(g.error) return synced(g.error); if(!g.data) return synced('no saved row'); absorb(g.data); } // someone else saved first: merge, then try again
+  synced('busy'); }catch(x){ synced(x); } }
+let chain=Promise.resolve(); const push=()=>chain=chain.then(push1), sync=()=>chain=chain.then(sync1);
+// Back on this screen, or back online: take the newest, then save what is still unsaved here
+async function sync1(){ const me=uid; if(!uid||!ready) return; if(!mine()){ location.reload(); return; } try{
+  const h=await SB.from('app_state').select('updated_at').eq('user_id',uid).maybeSingle(); if(uid!==me||h.error||!h.data||!mine()) return; const m=getMeta();
+  if(!m||at(h.data.updated_at)!==at(m.rev)){ const g=await row(); if(uid!==me||g.error||!g.data||!mine()) return; absorb(g.data); }
+  if(_get(DKEY)&&!timer) await push1(); adopt(); }catch(e){ console.warn('sync',e); } }
+let syncAt=0; const wake=()=>{ if(document.visibilityState!=='visible'||Date.now()-syncAt<1500) return; syncAt=Date.now(); sync(); };
+addEventListener('focus',wake); addEventListener('pageshow',wake); addEventListener('visibilitychange',wake); addEventListener('online',()=>{ syncAt=0; wake(); }); setInterval(wake,60000); addEventListener('hashchange',()=>setTimeout(adopt,0)); setInterval(adopt,3000);
+addEventListener('storage',e=>{ if(uid&&ready&&e.storageArea===localStorage&&e.key&&SYNC(e.key)&&mine()){ behind=true; setTimeout(adopt,150); } }); // another tab of this browser saved
 const SBURL='https://zmisajxjslnntptvtlqz.supabase.co', SBKEY='sb_publishable_Wr83wupk9MrKXt2MuCIUPg_wg3GkTXy'; let tok=null;
 SB.auth.onAuthStateChange((e,s)=>{ tok=s&&s.access_token||null; });
 // synchronous flush for pagehide / version reload: keepalive fetch survives unload
-function flush(){ if(!uid||!tok) return; const st=snapshot(); if(!st['passport.v2']) return;
-  try{ fetch(SBURL+'/rest/v1/app_state?on_conflict=user_id',{method:'POST',keepalive:true,headers:{'apikey':SBKEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,state:st,updated_at:new Date().toISOString()})}).catch(()=>{}); }catch(e){} }
+function flush(){ if(!uid||!tok||!mine()) return; const m=getMeta(); if(!m||!m.rev) return; const L=snapshot(), t=new Date().toISOString(), body=JSON.stringify({state:L,updated_at:t}); tried(t,L); // same rule as push1: only if nobody saved in between. The unsaved mark stays, so the next look at the server settles it
+  try{ fetch(SBURL+'/rest/v1/app_state?user_id=eq.'+uid+'&updated_at=eq.'+encodeURIComponent(m.rev),{method:'PATCH',keepalive:body.length<60000,headers:{'apikey':SBKEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'return=minimal'},body}).catch(()=>{}); }catch(e){} }
 window.ATLAS_FLUSH=()=>{ if(timer){ clearTimeout(timer); timer=null; flush(); } };
 const queue=()=>{ if(!uid||!ready) return; _set('atlasDirty',String(Date.now())); clearTimeout(timer); timer=setTimeout(push,1200); };
 // _set/_rm always write to localStorage, without syncing. The overrides keep whichever store they were called on: sessionStorage stays in sessionStorage.
-const RAWSET=Storage.prototype.setItem, RAWRM=Storage.prototype.removeItem, _set=(k,v)=>RAWSET.call(localStorage,k,v), _rm=k=>RAWRM.call(localStorage,k);
+const RAWGET=Storage.prototype.getItem, RAWSET=Storage.prototype.setItem, RAWRM=Storage.prototype.removeItem, _set=(k,v)=>RAWSET.call(localStorage,k,v), _rm=k=>RAWRM.call(localStorage,k), _get=k=>RAWGET.call(localStorage,k);
 TABKEYS.forEach(k=>{ try{ _rm(k); }catch(e){} }); // left in localStorage by older builds
-Storage.prototype.setItem=function(k,v){ RAWSET.call(this,k,v); if(this===localStorage&&SYNC(k)) queue(); };
-Storage.prototype.removeItem=function(k){ RAWRM.call(this,k); if(this===localStorage&&SYNC(k)) queue(); };
+// seen: what this page last read or wrote per key. If the stored value moved on since (another device or tab), a save from this page is merged into it instead of replacing it.
+const PV='passport.v2', seen={};
+Storage.prototype.getItem=function(k){ const v=RAWGET.call(this,k); if(this===localStorage&&SYNC(k)&&!(k===PV&&k in seen)) seen[k]=v; return v; }; // the travels live in the page's memory: only adopt() moves them on
+Storage.prototype.setItem=function(k,v){ if(this!==localStorage||!SYNC(k)) return RAWSET.call(this,k,v); v=String(v); const cur=_get(k); let w=v; if(uid&&ready&&k in seen&&cur!==null&&cur!==seen[k]){ try{ w=AM.value(k,seen[k]===null?undefined:seen[k],v,cur,true); }catch(e){ console.warn('merge',e); } }
+  RAWSET.call(this,k,w); seen[k]=v; if(w!==v) behind=true; queue(); };
+Storage.prototype.removeItem=function(k){ RAWRM.call(this,k); if(this===localStorage) delete seen[k]; if(this===localStorage&&SYNC(k)) queue(); };
 addEventListener('pagehide',()=>window.ATLAS_FLUSH());
 addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') window.ATLAS_FLUSH(); });
 // ---- invite groups: the code waits here through sign-up, email confirmation or sign-in, then join_group() checks it on the server ----
@@ -75,9 +110,9 @@ const FRESH=name=>{ const users=JSON.parse(JSON.stringify(window.SEED_USERS)); c
   return JSON.stringify({users,trips,pal:4,lv:1}); };
 const wipeAll=()=>{ Object.keys(localStorage).filter(k=>k!==IKEY&&/^(sb-|passport\.|atlas|pp_)/.test(k)).forEach(k=>_rm(k)); try{ sessionStorage.clear(); }catch(e){} };
 // ---- signed out on a device that was signed in: an empty map, never the last account's travels or the demo friends ----
-const ownTrips=()=>{ try{ return JSON.parse(localStorage.getItem('passport.v2')).trips.some(t=>t.user==='jeff'); }catch(e){ return false; } };
+const ownTrips=()=>{ try{ return JSON.parse(_get('passport.v2')).trips.some(t=>t.user==='jeff'); }catch(e){ return false; } };
 const PARK='atlasParked:'; // edits that never reached the server wait here for the same account to come back
-function guest(){ if(!localStorage.getItem('atlasGuest')){ const o=localStorage.getItem('atlasOwner'), t=+localStorage.getItem('atlasDirty')||0; if(o&&t) _set(PARK+o,JSON.stringify({t,s:snapshot()}));
+function guest(){ if(!localStorage.getItem('atlasGuest')){ const o=localStorage.getItem('atlasOwner'), t=+localStorage.getItem('atlasDirty')||0; if(o&&t) _set(PARK+o,JSON.stringify({t,s:snapshot()})); else _rm('atlasBase');
     clearLocal(); _rm('atlasDirty'); _set('atlasGuest','1'); _set('atlas.onb','1'); _set('atlas.tourSeen','1'); history.replaceState(null,'',HOME+'#/'); _set('passport.v2',JSON.stringify({users:[{id:'jeff',name:'You',color:'#f08a7e'}],trips:[],pal:4,lv:1})); }
   if(!ownTrips()) openDlg('in'); }
 function unpark(id){ try{ const p=JSON.parse(localStorage.getItem(PARK+id)); if(!p) return; clearLocal(); Object.entries(p.s).forEach(([k,v])=>_set(k,v)); _set('atlasDirty',String(p.t)); _rm(PARK+id); }catch(e){} }
@@ -96,7 +131,7 @@ function inviteScreen(first){ const F=(window.SEED_USERS||[]).filter(u=>u.id!=='
       if(r.error){ msg.style.color='#a00'; msg.textContent=r.error.message; return; }
       if(!r.data.session){ d.innerHTML='<div class="ivc"><div class="logo" role="img" aria-label="Atlas"><span aria-hidden="true">Atl<svg class="la"><use href="#lgA"/></svg>s</span></div><h1>Check your email</h1><p>We sent a confirmation link to <b>'+esc(email)+'</b>. You’ll be redirected to set up your map!</p></div>'; return; }
       uid=r.data.user.id; tok=r.data.session.access_token; const had=await SB.from('app_state').select('user_id').eq('user_id',uid).maybeSingle();
-      if(!had.data){ _set('passport.v2',FRESH(name)); ready=true; await push(); } location.replace(HOME+(had.data?'#/':'#/start/color')); location.reload(); }; };
+      if(!had.data){ _set('atlasOwner',uid); _rm('atlasGuest'); _set('passport.v2',FRESH(name)); ready=true; await push(); } location.replace(HOME+(had.data?'#/':'#/start/color')); location.reload(); }; };
   first==='in'?form('in'):land(); }
 // ---- forgot password: ask for a link, then choose a new password from the email link ----
 const EYE='<button type="button" class="ivEye" aria-label="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>';
@@ -153,9 +188,9 @@ function chip(email){ const row=(a,ic,b,sm)=>'<a class="mitem acct" href="#" dat
   document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-acct]'); if(!a) return; e.preventDefault(); const m=a.dataset.acct; m==='out'?signOutAsk():openDlg(m); },true); }
 async function signOutAsk(){ if(!confirm('Sign out? Your travels stay saved in your account.')) return;
   const stuck=()=>{ if(uid) queue(); alert('Could not sign out. Check your connection, then try again.'); };
-  if(timer){ clearTimeout(timer); timer=null; try{ await push(); }catch(x){ return stuck(); } if(/^error/.test(window.ATLAS_LAST_SYNC||'')) return stuck(); }
+  if(timer||_get('atlasDirty')){ clearTimeout(timer); timer=null; try{ await push(); }catch(x){ return stuck(); } if(/^error/.test(window.ATLAS_LAST_SYNC||'')) return stuck(); }
   let e; try{ e=(await SB.auth.signOut()).error; if(e&&!offline(e)) e=(await SB.auth.signOut({scope:'local'})).error; }catch(x){ e=x; } if(e) return stuck(); // still signed in: keep everything
-  uid=null; tok=null; ready=false; clearLocal(); _rm(IKEY); location.reload(); }
+  uid=null; tok=null; ready=false; clearLocal(); _rm(IKEY); _rm('atlasBase'); location.reload(); }
 window.ATLAS_SIGNOUT=signOutAsk;
 // ---- feedback and delete account: both return what to tell the person, or nothing when it worked ----
 const trouble=e=>e.status===401||e.code==='PGRST301'||e.code==='PGRST303'?'Your sign in has expired. Sign in again, then try once more.':'Something went wrong. Try again in a few minutes.';
@@ -183,7 +218,7 @@ function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; 
     if(!r.data.session){ msg.style.color='#060'; msg.textContent='Check your email to confirm, then sign in.'; return; }
     const had=await SB.from('app_state').select('user_id').eq('user_id',r.data.user.id).maybeSingle();
     if(had.error){ msg.style.color='#a00'; msg.textContent='Could not load your travels. Check your connection, then try again.'; return; }
-    if(!had.data&&ownTrips()){ uid=r.data.user.id; ready=true; await push(); } else { clearLocal(); _rm('atlasDirty'); history.replaceState(null,'',HOME); } _rm('atlasGuest'); location.reload(); };
+    if(!had.data&&ownTrips()){ uid=r.data.user.id; _set('atlasOwner',uid); _rm('atlasGuest'); ready=true; await push(); } else { clearLocal(); _rm('atlasDirty'); history.replaceState(null,'',HOME); } _rm('atlasGuest'); location.reload(); };
   if(mode==='in'){ const fg=document.createElement('a'); fg.href='#'; fg.textContent='Forgot password?'; fg.className='cdf'; fg.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const v=f.ce.value.trim(); d.remove(); window.ATLAS_RESET(v); }; msg.before(fg); const bs=f.querySelectorAll('button[data-m]'); bs[0].textContent='Sign in'; bs[0].dataset.m='in'; bs[1].textContent='New here? Create account'; bs[1].dataset.m='up'; }
   f.onsubmit=e=>{ e.preventDefault(); go(f.querySelector('button[type=submit]').dataset.m); }; f.querySelectorAll('button[type=button][data-m]').forEach(b=>b.onclick=()=>go(b.dataset.m)); }
 (async()=>{ let email=null;
@@ -196,12 +231,12 @@ function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; 
   try{ const {data:{session},error:serr}=await SB.auth.getSession(); const out=!session&&!serr;
     if(!session&&!localStorage.getItem('passport.v2')){ wipeAll(); const go=()=>inviteScreen(); document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); return; } // brand-new visitor: start at the welcome/sign-up flow, not demo data
     if(out){ const g=()=>guest(); document.readyState==='loading'?document.addEventListener('DOMContentLoaded',g):g(); }
-    if(session){ unpark(session.user.id); _set('atlasOwner',session.user.id); _rm('atlasGuest'); window.ATLAS_REAL=true; uid=session.user.id; email=acct=session.user.email; tok=session.access_token; try{ await joinPending(session.user); }catch(e){ console.warn('join',e); }
+    if(session){ const own0=_get('atlasOwner'), guest0=_get('atlasGuest'); if(own0&&own0!==session.user.id&&!guest0&&_get('atlasDirty')&&_get('passport.v2')) _set(PARK+own0,JSON.stringify({t:+_get('atlasDirty'),s:snapshot()})); if(own0&&own0!==session.user.id) _rm('atlasDirty'); unpark(session.user.id); _set('atlasOwner',session.user.id); _rm('atlasGuest'); window.ATLAS_REAL=true; uid=session.user.id; email=acct=session.user.email; tok=session.access_token; try{ await joinPending(session.user); }catch(e){ console.warn('join',e); }
       const people=loadPeople().then(()=>{ if(window.MK) { stale=true; showPeople(); } },e=>console.warn('members',e)); await Promise.race([people,new Promise(r=>setTimeout(r,6000))]);
       const {data,error}=await SB.from('app_state').select('state,updated_at').eq('user_id',uid).maybeSingle();
-      const dirty=+localStorage.getItem('atlasDirty')||0, localNewer=dirty&&data&&localStorage.getItem('passport.v2')&&dirty>Date.parse(data.updated_at||0);
+      const unsaved=!!_get('atlasDirty')&&!!_get('passport.v2'); // edits from last time that never reached the server
       if(!error&&!data){ const g=(await SB.auth.getUser()).error; if(g&&(g.code==='user_not_found'||g.name==='AuthSessionMissingError')){ try{ await SB.auth.signOut({scope:'local'}); }catch(x){} leave(); return; } } // deleted from another device: clear this one too
-      if(!error){ if(localNewer){ ready=true; queue(); } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>{ if(!TABKEYS.includes(k)) _set(k,v); }); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(FROM_CONFIRM||!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)||FROM_CONFIRM) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } } }catch(e){ console.warn('cloud',e); }
+      if(!error){ if(unsaved&&data&&data.state){ absorb(data); behind=false; if(_get('atlasDirty')){ ready=true; timer=setTimeout(push,1200); } } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>{ if(!TABKEYS.includes(k)) _set(k,v); }); _rm('atlasDirty'); setMeta({rev:data.updated_at,base:snapshot()}); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(FROM_CONFIRM||!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)||FROM_CONFIRM) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } else if(getMeta()&&_get('passport.v2')) ready=true; /* could not reach the server: edits here still count, and are saved once it answers */ } }catch(e){ console.warn('cloud',e); }
   if(FROM_CONFIRM&&uid&&/[?&]welcome=1/.test(location.search)) history.replaceState(null,'',HOME+(/access_token/.test(location.hash)?'#/':location.hash));
   const start=()=>{ chip(email); boot(); showNotice(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
 })();
