@@ -1926,3 +1926,13 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
   #mdPop .btn{flex:none;margin:10px 0 0;width:100%;box-sizing:border-box;text-align:center;text-decoration:none}
   #mdPop .gavs{margin:6px -4px 4px;padding:4px;overflow-y:auto;min-height:0}
 }
+
+/* Dec 30: line icons instead of emoji. They take the text colour: white on dark or coloured, ink on light */
+.rico{color:var(--ink)}.btn .rico,.pcard .rico,.rpy .rico{color:inherit}
+#layers a{display:inline-flex;align-items:center;gap:5px}
+.toure{color:#fff}
+.impic{line-height:0;margin-bottom:6px;color:var(--ink)}.scanbox>span .ico{color:var(--ink);display:block}
+.wcr{line-height:0;color:var(--ink)}.lvrow .lvic{color:var(--ink)}
+.onbgh h3 .ico,.mksth h3 .ico,h3.mkplh .ico,h3 .gpill>span>.ico,.gsw button[data-b] .ico,.ovpriv .ico,.scanbox .sub .ico{color:var(--ink)}
+h3.lbl>.ico{align-self:center}
+.bsearch .bsi{top:0;bottom:0;display:flex;align-items:center;color:var(--ink)}

@@ -115,3 +115,6 @@
 /* Dec 26: gesture pills laid out by direction: double tap top, left/right on their sides, down below */
 #rateDeck .glg{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"t t" "l r" "d d";justify-items:center;gap:4px 8px}
 #rateDeck .glg .gt{grid-area:t}#rateDeck .glg .gl{grid-area:l;justify-self:end}#rateDeck .glg .gr{grid-area:r;justify-self:start}#rateDeck .glg .gd{grid-area:d}
+/* Dec 30: line icons (hands point the way each swipe goes) */
+#rateDeck .hd{display:inline-block;line-height:0;font-style:normal}#rateDeck .hd.r{transform:rotate(90deg)}#rateDeck .hd.l{transform:rotate(-90deg)}#rateDeck .hd.d{transform:rotate(180deg)}
+#rateDeck .glg .ico,#rateDeck .tm .ico,#rateDeck .big .ico{color:var(--ink)}#rateDeck .big{line-height:0}#rateDeck .tm .tf{line-height:0}#rateDeck .tm .tf .ico path{fill:#fff}

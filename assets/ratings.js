@@ -1,4 +1,4 @@
-// Trip ratings swipe deck: after a trip is saved, rate each place once (❤️ / 👍 / 🆗 / 👎). localStorage only, never scored.
+// Trip ratings swipe deck: after a trip is saved, rate each place once (loved / liked / okay / not for me). localStorage only, never scored.
 (function(){
 const RK='atlas.ratings';
 // App-style line icons for ratings + the rate star (replace native emoji so they match the deck's icon set). Shared via window.ATLAS_RI.
@@ -7,8 +7,8 @@ const RIP={love:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.2a4.3 4.3 0 
   no:'<g transform="rotate(180 12 12)"><path d="M7.5 11v9h-3.5v-9zM7.5 11l3.8-7c1.5 0 2.5 1.2 2.1 2.7L12.6 10h5.6a2 2 0 012 2.3l-1.2 5.9a2.2 2.2 0 01-2.2 1.8H7.5"/></g>',
   neutral:'<circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.6h6.8"/><circle cx="9.2" cy="9.8" r=".6" fill="currentColor"/><circle cx="14.8" cy="9.8" r=".6" fill="currentColor"/>',
   star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="currentColor" fill-opacity=".25"/>'};
-const RIC={love:'#d9534f',rec:'#2c8a45',neutral:'#8a8494',no:'#6a6480',star:'#d9a520'};
-const RI=(k,sz=20,col)=>RIP[k]?`<svg class="rico rico-${k}" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:${col||RIC[k]};vertical-align:middle;flex:none" aria-hidden="true">${RIP[k]}</svg>`:'';
+const AI=(k,sz,sw)=>window.ATLAS_ICO?window.ATLAS_ICO(k,sz,sw||2.2):''; // the app's shared icon set
+const RI=(k,sz=20)=>RIP[k]?`<svg class="rico rico-${k}" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;flex:none" aria-hidden="true">${RIP[k]}</svg>`:'';
 window.ATLAS_RI=RI;
 const load=()=>{ try{ return JSON.parse(localStorage.getItem(RK))||{}; }catch(e){ return {}; } };
 const CN=()=>window.ATLAS_CANON, cof=(c,n)=>CN()?CN().of(c,n):n, grp=(c,n)=>CN()?CN().group(c,n):[n];
@@ -56,17 +56,17 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
   root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&!(+ak.slice(1)>=24&&+ak.slice(1)<=29))?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${pl(mp,'place','places')} · ${pl(mc,'country','countries')}</small></div></div>${head('')}</div>
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
-    <div class="bar"><i></i></div><div class="glg" aria-label="Gestures"><span class="gt">👆👆 <b>Double tap</b> Love</span><span class="gl">👈 <b>Left</b> Not for me</span><span class="gr">👉 <b>Right</b> Liked</span><span class="gd">👇 <b>Down</b> Okay</span></div>
+    <div class="bar"><i></i></div><div class="glg" aria-label="Gestures"><span class="gt">${AI('hand',14)}${AI('hand',14)} <b>Double tap</b> Love</span><span class="gl"><i class="hd l">${AI('hand',14)}</i> <b>Left</b> Not for me</span><span class="gr"><i class="hd r">${AI('hand',14)}</i> <b>Right</b> Liked</span><span class="gd"><i class="hd d">${AI('hand',14)}</i> <b>Down</b> Okay</span></div>
     <div class="deck"></div>
     <div class="acts"><button class="n" data-a="left" aria-label="Not for me">${RI('no',28)}</button><button class="s" data-a="neutral" aria-label="Okay">${RI('neutral',24)}</button><button class="y" data-a="right" aria-label="Liked">${RI('rec',28)}</button><button class="lv" data-a="love" aria-label="Loved">${RI('love',30)}</button></div>
 
     <div class="tut" role="dialog" aria-label="How to rate"><div class="tbox"><h2>How to rate</h2><p>Swipe the card, or use the buttons below it.</p>
-     <div class="tg"><div class="tr"><div class="tm"><i class="tc sr"></i><em class="tf">👉</em></div><div><b>Swipe right</b><span>${RI('rec',16)} Liked it</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc sl"></i><em class="tf">👈</em></div><div><b>Swipe left</b><span>${RI('no',16)} Not for me</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc sd"></i><em class="tf">👇</em></div><div><b>Swipe down</b><span>${RI('neutral',16)} Okay</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc dt"></i><em class="tf tap">👆</em><em class="th">${RI('love',22)}</em></div><div><b>Double tap photo</b><span>${RI('love',16)} Loved it</span></div></div></div>
+     <div class="tg"><div class="tr"><div class="tm"><i class="tc sr"></i><em class="tf"><i class="hd r">${AI('hand',22)}</i></em></div><div><b>Swipe right</b><span>${RI('rec',16)} Liked it</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc sl"></i><em class="tf"><i class="hd l">${AI('hand',22)}</i></em></div><div><b>Swipe left</b><span>${RI('no',16)} Not for me</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc sd"></i><em class="tf"><i class="hd d">${AI('hand',22)}</i></em></div><div><b>Swipe down</b><span>${RI('neutral',16)} Okay</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc dt"></i><em class="tf tap">${AI('hand',22)}</em><em class="th">${RI('love',22)}</em></div><div><b>Double tap photo</b><span>${RI('love',16)} Loved it</span></div></div></div>
      <button class="cta" data-a="tutok">Got it</button><label class="tno"><input type="checkbox"> Don't show again</label></div></div>
-    <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Rate ${N} place${N===1?'':'s'}. Saved as you go.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
+    <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">${AI('check',54,1.8)}</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Rate ${N} place${N===1?'':'s'}. Saved as you go.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
   if(localStorage.getItem('atlas.rateTutOff')==='1') root.querySelector('.tut').remove();
@@ -93,7 +93,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
   function finish(){ const dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
-    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>${PM?'Thanks for rating!':'Trip rated!'}</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]} <small>${LBL[R[k]]}</small></button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
+    dn.innerHTML=`${head('ptrip')}<div class="big">${AI('party',54,1.8)}</div><h2>${PM?'Thanks for rating!':'Trip rated!'}</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]} <small>${LBL[R[k]]}</small></button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
     dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'neutral',neutral:'no',no:'love'}[R[k]]||'love'; R[k]=nx; store(P[k].c,P[k].n,nx); b.innerHTML=ICO[nx]+' <small>'+LBL[nx]+'</small>'; });
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;

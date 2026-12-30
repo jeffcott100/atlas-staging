@@ -1,6 +1,7 @@
 /* Social: friend invites, For you recommendations, friends' rankings per place. Friend ratings are fictional demo data. Hooks into the app shell via window.MK. */
 (function(){
 const M=()=>window.MK, $=s=>document.querySelector(s);
+const AI=(k,z)=>window.ATLAS_ICO?window.ATLAS_ICO(k,z||16,2.2):'';
 const RI=(k,z)=>window.ATLAS_RI?window.ATLAS_RI(k,z||14):'';
 const RT={love:[RI('love'),'Loved',4],rec:[RI('rec'),'Liked',3],neutral:[RI('neutral'),'Okay',2],no:[RI('no'),'Not for me',1]};
 const hsh=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
@@ -8,7 +9,7 @@ const WHC=()=>{ if(!WHC.s) WHC.s=new Set((window.WHC||[]).map(r=>r[0])); return 
 function typeOf(c,n){ if(M().isTerr&&M().isTerr(c,n)) return 'territory'; const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(P.site||[]).includes(n)) return 'site'; if((P.nature||P.nat||[]).includes(n)) return 'nature';
   // anything unlisted (searched / scanned cities like Washington, D.C.) uses the app's own category instead of defaulting to nature
   const a=M().ptype?M().ptype(c,n):'City'; return a==='UNESCO'?'site':a==='Parks & nature'?'nature':'city'; }
-const TL={territory:'Territory',country:'Country',city:'City',site:'UNESCO',nature:'Nature'}, TI={territory:'🏝️',country:'🌍',city:'🏙️',site:'🏛️',nature:'🌲'};
+const TL={territory:'Territory',country:'Country',city:'City',site:'UNESCO',nature:'Nature'};
 // fictional swipe ratings derived from each friend's real demo trips
 function ratingsOf(uid){ const m=M(), out=[], seen=new Set();
   m.S.trips.filter(t=>t.user===uid).forEach(t=>{ if(!seen.has(t.country)){ seen.add(t.country); out.push({c:t.country,n:null,t:'country'}); }
@@ -74,7 +75,7 @@ function injectEntries(r){ const m=M(), b=m.body();
   // groups: invite icon is rendered by app.js showGroups (batch4: no top Invite button)
   if(r==='profile'){ // Invite friends lives under Share my map (rendered by app.js)
   }
-  if(r==='otherprofile'){ const vm=b.querySelector('#viewMap'); const uid=location.hash.split('/')[2]; if(vm&&!b.querySelector('.mkfr')) vm.insertAdjacentHTML('afterend',`<button class="btn ghost mkfr" onclick="location.hash='#/friend/${uid}'">🏅 ${m.esc(m.user(uid).name)}'s rankings</button>`); }
+  if(r==='otherprofile'){ const vm=b.querySelector('#viewMap'); const uid=location.hash.split('/')[2]; if(vm&&!b.querySelector('.mkfr')) vm.insertAdjacentHTML('afterend',`<button class="btn ghost mkfr" onclick="location.hash='#/friend/${uid}'">${AI('medal',18)} ${m.esc(m.user(uid).name)}'s rankings</button>`); }
 }
 // ---------- 2) for you ----------
 let FYT='country';
@@ -86,7 +87,7 @@ function toggleWish(c,n){ const on=!isWished(c,n); if(n){ const l=WP().filter(k=
 window.MKWISH={is:(c,n)=>isWished(c,n),toggle:(c,n)=>toggleWish(c,n)};
 function beenThere(c,n){ const m=M(); if(n){ if(!m.hasMine(c,n)) m.cityToggle(c,n,true); m.toast(`✓ ${n} added to To rate`); } else location.hash='#/country/'+c; }
 window.MKWISHP=()=>{ const m=M(), l=WP().map(k=>{ const [c,n]=k.split('|'); return {c,n,t:typeOf(c,n)}; }); if(!l.length) return '';
-  return `<h3>${TI.city} Places <em class="cnt">${l.length}</em></h3><div class="wlist">${l.map(x=>`<a class="card wrow" href="${placeHref(x)}"><div class="row">${art(x)}<div style="flex:1;min-width:0"><b>${m.esc(x.n)}</b><div class="sub">${subl(x)}</div></div><button class="wx" data-unwishp="${m.esc(wkey(x.c,x.n))}" aria-label="Remove" onclick="event.preventDefault();event.stopPropagation();localStorage.setItem('atlas.wishp',JSON.stringify((JSON.parse(localStorage.getItem('atlas.wishp'))||[]).filter(k=>k!==this.dataset.unwishp)));this.closest('.wrow').remove()">✕</button></div></a>`).join('')}</div>`; };
+  return `<h3 class="mkplh">${AI('city',16)} Places <em class="cnt">${l.length}</em></h3><div class="wlist">${l.map(x=>`<a class="card wrow" href="${placeHref(x)}"><div class="row">${art(x)}<div style="flex:1;min-width:0"><b>${m.esc(x.n)}</b><div class="sub">${subl(x)}</div></div><button class="wx" data-unwishp="${m.esc(wkey(x.c,x.n))}" aria-label="Remove" onclick="event.preventDefault();event.stopPropagation();localStorage.setItem('atlas.wishp',JSON.stringify((JSON.parse(localStorage.getItem('atlas.wishp'))||[]).filter(k=>k!==this.dataset.unwishp)));this.closest('.wrow').remove()">✕</button></div></a>`).join('')}</div>`; };
 // friend ratings strip on map place cards (avatar + emoji)
 window.MKFR=(c,n)=>{ const m=M(); if(!c||!n) return ''; const l=m.S.users.map(u=>({u,x:ratingsC(u.id).find(y=>y.n&&(y.n===n||(y.n.length>4&&n.includes(y.n))))})).filter(r=>r.x).sort((a,b)=>b.x.sc-a.x.sc); if(!l.length) return '';
   return `<div class="sxl">Friends' ratings</div><a class="mkfrs" href="${placeHref({c:l[0].x.c,n:l[0].x.n})}">${l.slice(0,6).map(r=>`<span class="mkfr1" title="${m.esc(r.u.id===M().ME?'Me':r.u.name)}: ${RT[r.x.v][1]}">${av(r.u)}<i>${RT[r.x.v][0]}</i></span>`).join('')}<em>See all ›</em></a>`; };
@@ -120,7 +121,7 @@ function recs(){ const m=M(), mine=ratingsC(M().ME), seen=new Set(mine.map(x=>x.
 // compact swipeable strip (Explored page)
 function recStrip(){ const m=M(), R=recs(), A=R.filter(r=>r.src==='friends'), B=R.filter(r=>r.src!=='friends'), L=[]; for(let i=0;i<Math.max(A.length,B.length);i++){ if(A[i]) L.push(A[i]); if(B[i]) L.push(B[i]); } const pick=[], seenT={}; L.forEach(r=>{ if(pick.length<10&&(seenT[r.c]||0)<2){ pick.push(r); seenT[r.c]=(seenT[r.c]||0)+1; } });
   if(!pick.length) return '';
-  return `<div class="mkstrip"><div class="mksth"><h3>✨ Recommended for you</h3><a href="#/foryou">See all ›</a></div><div class="mkrow">${pick.map(r=>`<a class="card mkmini${r.t==='nature'?' mknat':''}" href="${placeHref(r)}">${art(r,1)}<b>${m.esc(nm(r))}</b><span class="sub">${r.n?m.esc(m.cname(r.c))+' · ':''}${TL[r.t]}</span><span class="mkpct">${r.score}% match</span><small class="mkwhy1">${r.by.length?stack((r.love.length?r.love:r.by).map(b=>b.u)):''}${m.esc(r.why[0])}</small><span class="mkacts">${r.n?`<button type="button" class="mkbeen" data-c="${r.c}" data-n="${m.esc(r.n)}">✓ Explored</button>`:''}<button type="button" class="mkwish${isWished(r.c,r.n)?' on':''}" data-c="${r.c}" data-n="${m.esc(r.n||'')}">${isWished(r.c,r.n)?'★':'☆'} Wish</button></span></a>`).join('')}</div></div>`; }
+  return `<div class="mkstrip"><div class="mksth"><h3>${AI('spark',18)} Recommended for you</h3><a href="#/foryou">See all ›</a></div><div class="mkrow">${pick.map(r=>`<a class="card mkmini${r.t==='nature'?' mknat':''}" href="${placeHref(r)}">${art(r,1)}<b>${m.esc(nm(r))}</b><span class="sub">${r.n?m.esc(m.cname(r.c))+' · ':''}${TL[r.t]}</span><span class="mkpct">${r.score}% match</span><small class="mkwhy1">${r.by.length?stack((r.love.length?r.love:r.by).map(b=>b.u)):''}${m.esc(r.why[0])}</small><span class="mkacts">${r.n?`<button type="button" class="mkbeen" data-c="${r.c}" data-n="${m.esc(r.n)}">✓ Explored</button>`:''}<button type="button" class="mkwish${isWished(r.c,r.n)?' on':''}" data-c="${r.c}" data-n="${m.esc(r.n||'')}">${isWished(r.c,r.n)?'★':'☆'} Wish</button></span></a>`).join('')}</div></div>`; }
 function wireActs(root,again){ root.querySelectorAll('.mkwish[data-c]').forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=toggleWish(b.dataset.c,b.dataset.n||null); b.classList.toggle('on',on); b.innerHTML=(on?'★':'☆')+(b.classList.contains('mkwishsm')?'':b.textContent.includes('list')?' Wish list':' Wish'); });
   root.querySelectorAll('.mkbeen').forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); beenThere(b.dataset.c,b.dataset.n); if(again) setTimeout(again,350); }); }
 function showForYou(){ const m=M(), all=recs(), L=all.filter(r=>r.t===FYT);
