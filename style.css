@@ -1944,13 +1944,14 @@ h3.lbl>.ico{align-self:center}
  .onbmapsheet .onbmh{touch-action:none}
 }
 .detnone{font:700 14px/1.45 Nunito,sans-serif;color:var(--soft)}
-/* Dec 30 (Jeff): country panel on phones: no empty strip beside the close button, the photo runs to the top and the grip and button float on it */
-@media (max-width:599px){
- .sheet.half.country:has(.chero):not(.mini) .sheethead{background:none;margin-bottom:-44px;height:44px;min-height:44px;padding:10px 32px 0}
- .sheet.half.country:has(.chero):not(.mini) .sheethead::before{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
- .sheet.half.country:has(.chero):not(.mini) .sheethead :is(.close,.back){box-shadow:0 2px 8px rgba(60,50,40,.22)}
- .sheet.half.country:has(.chero):not(.mini) .chero .wishstar{top:54px}
+/* Dec 30 (Jeff): country panel on phones: the X sits on the panel's own strip above the photo, never on it. The strip is sticky, so X and grip stay in reach; star and medal keep the photo's top right */
+@media (max-width:899px){
+ .sheet.half.country:has(.chero) .sheethead{min-height:48px;padding:4px 12px 4px 20px;margin-bottom:4px}
+ .sheet.half.country .sheethead .close{width:40px;height:40px}
+ .sheet.half.country .chero .wishstar{width:40px;height:40px}
+ .sheet.half.country .chero .mkcbtn{width:40px;height:40px;right:58px}
 }
+@media (max-width:599px){ .sheet.half.country.mini.tiny{max-height:48px} }
 /* Android Chrome: photo locations are hidden from the browser */
 .achnote{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--goldsoft);color:var(--ink);border-radius:16px;padding:11px 13px;margin:0 0 10px;font-size:13.5px;line-height:1.35}
 .achnote>.ico{flex:none;margin-top:1px}.achnote b,.achnote span{display:block}.achnote b{font-weight:900}.achnote span{margin-top:2px;font-weight:700}
