@@ -1669,8 +1669,9 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .tledit-wrap select,.tledit-wrap input[type=number]{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;font-family:'Nunito',sans-serif}
 .tledit-wrap select:focus,.tledit-wrap input:focus{outline:none;border-color:var(--jeff);box-shadow:0 0 0 3px rgba(240,138,126,.18)}
 .tledit-wrap .tle .tlmid input.tlvn{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
-.tlpanel .tlunv{display:block;width:100%;margin-top:10px;padding:11px 14px;border:1.5px solid #f1d4cf;border-radius:14px;background:#fff;color:#c0392b;font:800 14px Nunito,sans-serif;cursor:pointer}
-.tlpanel .tlunv:hover{background:#fdf1ef}
+.tlpanel .tlunv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-top:10px;padding:14px;border:0;border-radius:20px;background:var(--jeff);color:#fff;font:900 16px Nunito,sans-serif;cursor:pointer}
+.tlpanel .tlunv:hover{filter:brightness(.96)}.tlpanel :is(.tlunv,.tledit) svg{flex:none}
+.tlpanel .tledit{display:flex;align-items:center;justify-content:center;gap:8px}
 .spop .ptype{display:block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;margin-bottom:1px}
 #gmPill{position:fixed;z-index:20;max-width:180px}#gmPill[hidden]{display:none!important}
 #pkSel .pkdet{flex:1 1 100%;width:100%;min-width:0}#pkSel .pkd{width:100%;box-sizing:border-box}
@@ -1936,3 +1937,17 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
 .onbgh h3 .ico,.mksth h3 .ico,h3.mkplh .ico,h3 .gpill>span>.ico,.gsw button[data-b] .ico,.ovpriv .ico,.scanbox .sub .ico{color:var(--ink)}
 h3.lbl>.ico{align-self:center}
 .bsearch .bsi{top:0;bottom:0;display:flex;align-items:center;color:var(--ink)}
+
+/* Dec 30 (Jeff): lived step on phones, pulled up: every picked country, wrapped and scrolling, instead of one row */
+@media (max-width:899px){
+ .onbmapsheet.obtall:not(.onbvis) .onbsel{flex-wrap:wrap;height:auto;overflow:visible;align-content:flex-start}
+ .onbmapsheet .onbmh{touch-action:none}
+}
+.detnone{font:700 14px/1.45 Nunito,sans-serif;color:var(--soft)}
+/* Dec 30 (Jeff): country panel on phones: no empty strip beside the close button, the photo runs to the top and the grip and button float on it */
+@media (max-width:599px){
+ .sheet.half.country:has(.chero):not(.mini) .sheethead{background:none;margin-bottom:-44px;height:44px;min-height:44px;padding:10px 32px 0}
+ .sheet.half.country:has(.chero):not(.mini) .sheethead::before{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+ .sheet.half.country:has(.chero):not(.mini) .sheethead :is(.close,.back){box-shadow:0 2px 8px rgba(60,50,40,.22)}
+ .sheet.half.country:has(.chero):not(.mini) .chero .wishstar{top:54px}
+}
