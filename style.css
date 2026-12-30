@@ -738,6 +738,7 @@ body.picking #hint{display:none}
 /* map key overlay, shown while a country panel is open */
 #cmapKey{display:none;position:fixed;z-index:6;left:24px;top:calc(154px + env(safe-area-inset-top));background:rgba(255,253,247,.95);border-radius:16px;padding:5px 6px;box-shadow:0 2px 10px rgba(80,60,30,.14)}
 body.incountry #cmapKey,body.detmap #cmapKey{display:block}
+@media(min-width:900px){body.formmap #cmapKey{display:block}} /* beside a trip form too: its map is the same country map */
 #cmapKey .fchips{flex-wrap:wrap;gap:4px;margin:0;padding:0;max-width:none;overflow:visible}
 #cmapKey .fchip{padding:2px 8px 2px 4px;font-size:11px;border-width:1.5px;font-weight:800}
 @media(max-width:899px){#cmapKey{left:12px;right:12px;top:calc(48vh - 112px);padding:4px;overflow-x:auto;scrollbar-width:none}#cmapKey .fchips{flex-wrap:nowrap;width:max-content}#cmapKey .fchip{font-size:10.5px;white-space:nowrap}}
@@ -1657,7 +1658,7 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .gavs .mkgadd .av.ginv{background:#fff!important;border:1.5px solid var(--line,#e6dfd3)!important;color:var(--ink)!important;display:flex;align-items:center;justify-content:center;box-shadow:none!important}
 .gavs .mkgadd{text-decoration:none;color:inherit}
 /* batch4 item 14: current friend group pill on the map, next to All/Me */
-.gmpill{display:flex;align-items:center;gap:5px;font:800 11.5px Nunito,sans-serif;color:var(--soft,#8a8494);background:#ffffffd9;padding:4px 10px;border-radius:999px;border:1.5px solid transparent;box-shadow:0 2px 6px rgba(80,60,30,.08);text-decoration:none;max-width:150px;white-space:nowrap}
+.gmpill{display:flex;align-items:center;gap:5px;font:800 11.5px Nunito,sans-serif;color:#111;background:#fff;padding:4px 10px;border-radius:999px;border:1.5px solid transparent;box-shadow:0 2px 10px rgba(80,60,30,.18);text-decoration:none;max-width:150px;white-space:nowrap}
 .gmpill span{overflow:hidden;text-overflow:ellipsis}
 .gmpill .ico{flex:none}
 .pfc,.lvsr>.pfc{flex:0 0 22px!important;width:22px!important;height:22px!important;min-width:22px;padding:0!important;margin:0}
@@ -1943,7 +1944,6 @@ h3.lbl>.ico{align-self:center}
  .onbmapsheet.obtall:not(.onbvis) .onbsel{flex-wrap:wrap;height:auto;overflow:visible;align-content:flex-start}
  .onbmapsheet .onbmh{touch-action:none}
 }
-.detnone{font:700 14px/1.45 Nunito,sans-serif;color:var(--soft)}
 /* Dec 30 (Jeff): country panel on phones: the X sits on the panel's own strip above the photo, never on it. The strip is sticky, so X and grip stay in reach; star and medal keep the photo's top right */
 @media (max-width:899px){
  .sheet.half.country:has(.chero) .sheethead{min-height:48px;padding:4px 12px 4px 20px;margin-bottom:4px}
@@ -1962,7 +1962,7 @@ h3.lbl>.ico{align-self:center}
 .scanbox .impic{margin-bottom:14px}.ovimp .scanbox .impic{margin-bottom:6px}
 
 /* Dec 30 (Jeff): finalizing a country keeps its map in view. The card stays lower on a phone (drag it up for more) and its dots are easy to see */
-@media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard[data-c]){max-height:max(56dvh,calc(100dvh - var(--nav) - 156px))} body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard.detpl){max-height:50dvh} body.onbmap #sheet.onbmapsheet.onbcards.obdrag:has(.onbcard[data-c]){max-height:82dvh} }
+@media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard[data-c]){max-height:max(56dvh,calc(100dvh - var(--nav) - 156px))} body.onbmap #sheet.onbmapsheet.onbcards.obdrag:has(.onbcard[data-c]){max-height:82dvh} }
 
 /* Dec 30 (Jeff): Finalize steps: the app's X at the panel's top right, and the country map's own filter */
 body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute;top:0;right:0;left:auto;margin:0;padding:0;min-height:0;background:none;z-index:30}
@@ -1980,4 +1980,19 @@ body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute
 /* number and "trips" centered as one group */
 .tle .tlmid input.tlvn,#addBody .tle .tlmid input.tlvn,.tledit-wrap .tle .tlmid input.tlvn{text-align:center;min-width:0;margin:0}
 /* Finalize step 1 on shorter phones: a little tighter, so nothing scrolls and the map filter stays clear */
-@media (max-width:899px) and (max-height:780px){ .onbfin .onbcard:not(.detpl) .tll1{margin:5px 0 3px} .onbfin .onbcards .onbcard .fcard.tlsec,.onbfin.onbcards .onbcard .fcard.tlsec{padding:8px 14px 10px;margin:3px 0 2px} }
+@media (max-width:899px) and (max-height:780px){ .onbfin .onbcard .tll1{margin:5px 0 3px} .onbfin .onbcards .onbcard .fcard.tlsec,.onbfin.onbcards .onbcard .fcard.tlsec{padding:8px 14px 10px;margin:3px 0 2px} }
+/* Dec 30 (Jeff): flipping Visited / Lived moves nothing. Both boxes share one spot, so it is always as tall as the taller one, and their rows line up */
+.tle:has(>.tlseg){display:grid;grid-template-columns:minmax(0,1fr)}
+.tle:has(>.tlseg)>*{grid-column:1;min-width:0}
+.tle:has(>.tlseg)[data-m=v]>.tlsec,.tle:has(>.tlseg)[data-m=l]>.tlsec{display:block;grid-row:3}
+.tle:has(>.tlseg)[data-m=v]>.tllv,.tle:has(>.tlseg)[data-m=l]>.tlv{visibility:hidden;pointer-events:none}
+.tle:has(>.tlseg):not([data-m=b])>.tlerr{grid-row:4}
+.tle:has(>.tlseg):not([data-m=b]) .tlh{height:24px;margin:0 0 2px;display:flex;align-items:center;gap:6px}
+.tle:has(>.tlseg):not([data-m=b]) .tll1{height:16px;line-height:16px;white-space:nowrap}
+.tle:has(>.tlseg):not([data-m=b]) .fcheck.tlcurl{height:66px;margin:12px 0 0!important;box-sizing:border-box}
+.tle:has(>.tlseg):not([data-m=b]) .tlym:not([hidden]){display:flex;flex-direction:column}
+.tle:has(>.tlseg):not([data-m=b]) .tlym .obnote{order:3;margin:8px 0 0}
+.tle:has(>.tlseg):not([data-m=b]) :is(.tlv>.frow:last-child,.lvym){min-height:48px;margin:0}
+@media(max-width:480px){.tle:has(>.tlseg):not([data-m=b]) .tll1{font-size:11px;letter-spacing:.2px}}
+/* Finalize on a computer: the map keeps the country page's frame, so opening it and Next move nothing */
+@media(min-width:900px){ body.onbmap.detmap #globe{top:calc(92px + env(safe-area-inset-top));left:12px;right:12px;bottom:calc(var(--nav) + 10px)!important;border-radius:22px} }
