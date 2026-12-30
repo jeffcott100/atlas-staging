@@ -882,7 +882,7 @@ function route(){
   if(h[0]==='wishlist') return showWishlist();
   if((h[0]==='add'||h[0]==='edit') && RO()) setPlayer(null, true);
   if(h[0]!=='start'){ olMapOff(); if(PICK) endPick(); } // leaving onboarding always restores the normal map
-  if(h[0]==='start'){ showStart(h[1]); if(olStep()) olPlace(olV); return; }
+  if(h[0]==='start'){ showStart(h[1]); if(DETK&&/^(ld|vd|lp|vp)$/.test(h[1]||'')) detShow(DETK); else if(olStep()) olPlace(olV); return; }
   if(h[0]==='add'){ EDIT=null; return h[1] && BYCODE[normCode(h[1])] ? countryEdit(normCode(h[1])) : showAdd(); }
   if(h[0]==='edit'){ const t=S.trips.find(x=>x.id===h[1]); if(!t){ location.replace('#/'); return; } EDIT=null; return countryEdit(t.country); }
   if(h[0]==='compare'){ let oid=h[1]; if(!user(oid)||oid===ME){ const f=S.users.find(u=>u.id!==ME); oid=f&&f.id; } if(PLAYER){ PLAYER=null; renderLegend(); } closeSheet(); setH2H(oid); return; }
@@ -1726,8 +1726,8 @@ function bornNag(){ const pb=$('#pkBorn'); toast('Pick your birth country first'
 // First-run onboarding: 1) pick your color (themes the rest of onboarding + app) 2) pick an avatar (built-in set, no upload) 3) countries 4) details. Saved to the profile.
 const ONBS='atlas.onbStyle', ONBC='atlas.onbColor';
 // Only onboarding steps 1-2 (color, avatar) and the per-country lived cards lock map clicks. Bare #/start is Add countries fast, where a map tap must pick.
-function onbMapLock(){ return /^#\/?start\/(color|avatar|vi|(ld|vd)\/.*)\/?$/.test(location.hash||''); }
-['click','dblclick'].forEach(t=>window.addEventListener(t,e=>{ if(onbMapLock() && e.target.closest && e.target.closest('#globe')){ e.stopPropagation(); e.preventDefault(); } },true));
+function onbMapLock(){ return /^#\/?start\/(color|avatar|vi|(ld|vd|lp|vp)\/.*)\/?$/.test(location.hash||''); }
+['click','dblclick'].forEach(t=>window.addEventListener(t,e=>{ if(onbMapLock() && e.target.closest && e.target.closest('#globe')){ if(e.target.closest('.maplibregl-ctrl')) return; e.stopPropagation(); e.preventDefault(); if(t==='click') detTap(e); } },true));
 // Dec 30 (Jeff): on phones steps 1 and 2 sit on the same map as the later steps (birth country lit on the way Back). Desktop keeps its centered card.
 function showOnbStyle(step){ const ph=!olWide(); if(ph){ const m=ALLU.find(x=>x.id===ME)||{}; PICK=new Set(m.born?[bornKey(m)]:[]); olMapOn(); pickLayer(); olGold(); } else { olMapOff(); if(PICK) endPick(); }
   const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
@@ -1793,11 +1793,11 @@ function olFit(full){ const cl=document.body.classList, had=cl.contains('onbmap'
   return {c:[5,Math.atan(Math.sinh((a+b)*Math.PI))*180/Math.PI], z:Math.max(G.getMinZoom(),z), x:r.left+r.width/2, y:r.top+H/2}; }
 const OLSEE=450; // phones: px at the bottom of the screen the sheet usually covers
 // The world is shorter than the phone's tall map box; without this the map would zoom in to fill it.
-function olFree(on){ if(!G||!G.setTransformConstrain||!!olFree.on===on) return; olFree.on=on; G.setTransformConstrain(on?(c,z)=>({center:new maplibregl.LngLat(c.lng,Math.max(-84,Math.min(60,c.lat))), zoom:Math.min(G.getMaxZoom(),Math.max(G.getMinZoom(),z))}):null); }
+function olFree(on){ if(!G||!G.setTransformConstrain||!!olFree.on===on) return; olFree.on=on; G.setTransformConstrain(on?(c,z)=>({center:new maplibregl.LngLat(c.lng,Math.max(-84,Math.min(DETK?84:60,c.lat))), zoom:Math.min(G.getMaxZoom(),Math.max(G.getMinZoom(),z))}):null); }
 function olPlace(v){ if(!G||!G.resize) return; olFree(!olWide()&&PROJ!=='globe'); G.resize(); if(PROJ==='globe'){ if(!v) G.fitBounds([[-165,-48],[175,72]],{padding:olWide()?8:{top:8,left:8,right:8,bottom:Math.max(8,$('#globe').getBoundingClientRect().bottom-innerHeight+OLSEE)},animate:false}); return; }
   v=v||olFit(); if(olWide()&&v.z<G.getMinZoom()) G.setMinZoom(v.z); const r=G.getContainer().getBoundingClientRect(); G.easeTo({center:v.c, zoom:v.z, offset:[v.x-r.left-r.width/2, v.y-r.top-r.height/2], animate:false}); }
-function olLeave(){ if(!G||!olWide()||PROJ==='globe') return; G.setMinZoom(0.8); const v=olLeave.v||olFit(true); olLeave.v=null; G.jumpTo({center:v.c, zoom:v.z}); } // back to the view from before add countries, or the full width world after onboarding
-function olMapOff(){ if(!OLMAP) return; OLMAP=false; olFree(false); document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')){ G.setPaintProperty('pickfill','fill-color',user(ME).color); G.setPaintProperty('pickfill','fill-opacity',.85); G.setPaintProperty('pickline','line-color','#fff'); G.setPaintProperty('pickline','line-width',1.2); applyBase(); } endPick(); }
+function olLeave(){ if(G&&PROJ==='globe'&&detShow.g){ G.jumpTo(detShow.g); detShow.g=null; } if(!G||!olWide()||PROJ==='globe') return; G.setMinZoom(0.8); const v=olLeave.v||olFit(true); olLeave.v=null; G.jumpTo({center:v.c, zoom:v.z}); } // back to the view from before add countries, or the full width world after onboarding
+function olMapOff(){ detClear(); if(!OLMAP) return; OLMAP=false; olFree(false); document.body.classList.remove('onbmap'); if(G&&G.getLayer&&G.getLayer('pickfill')){ G.setPaintProperty('pickfill','fill-color',user(ME).color); G.setPaintProperty('pickfill','fill-opacity',.85); G.setPaintProperty('pickline','line-color','#fff'); G.setPaintProperty('pickline','line-width',1.2); applyBase(); } endPick(); }
 function olCtr(c){ const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[])[0]:FEATURES.find(x=>codeOf(x)===c); if(!f) return null; let a=[180,90,-180,-90]; const walk=p=>typeof p[0]==='number'?(a=[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])]):p.forEach(walk);
   const g=f.geometry; if(g.type==='MultiPolygon'){ let best=null,bs=-1; g.coordinates.forEach(pl=>{ if(pl[0].length>bs){bs=pl[0].length;best=pl;} }); walk(best); } else walk(g.coordinates); return [(a[0]+a[2])/2,(a[1]+a[3])/2]; }
 function olPop(c){ const n=$('#oCnt'); if(n){ n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
@@ -1850,7 +1850,7 @@ function obBind(card, keep){ const n=card.querySelector('.tlvn'), lo=+n.min, hi=
   card.addEventListener('input',()=>{ lab(); keep(); }); card.addEventListener('change',()=>{ lab(); keep(); }); }
 // Dec 30 (Jeff): the lived and visited cards left onboarding. They open one country at a time from its bubble on the map (#/start/ld/KEY, #/start/vd/KEY).
 const DETD={}; // answers typed but not saved yet, by pick key
-function detOpen(k){ DETK=k; PICK=onMapKeys(); olMapOn(); pickLayer(); olGold(); onbLabels(true); }
+function detOpen(k){ if(DETK!==k||!detDots.k) detClear(); DETK=k; PICK=onMapKeys(); olMapOn(); pickLayer(); olGold(); onbLabels(true); }
 function showLivedCard(c){ const t=S.trips.find(x=>x.user===ME&&(detPend(x)||(DETD[c]||{}).saved)&&+x.lived>0&&livedKey(x)===c); if(!t) return location.replace('#/');
   detOpen(c); const d=DETD[c]=DETD[c]||{y:'',yrs:'',mos:'',now:!!t.current,out:olTripN(olTrips(c))||''}, ch=livedList().find(x=>x!==t&&x.current);
   openSheet(`<div class="pkstep">Where you lived</div>
@@ -1871,20 +1871,44 @@ function showLivedCard(c){ const t=S.trips.find(x=>x.user===ME&&(detPend(x)||(DE
 // Dec 30 (Jeff): Next saved the details; the same card now takes the places (#/start/lp/KEY, #/start/vp/KEY). Each tick is saved as it is made; Done only finishes.
 const detPlNow=c=>{ const k=pkCode(c), own=ovTerrs(k); return {p:[...myPlaces(k)].filter(n=>!own.includes(n)), np:[...extraOf(k,'np')], nat:[...extraOf(k,'nat')]}; };
 function showPlacesCard(c,lived){ const d=DETD[c]; if(!d||!d.saved) return location.replace('#/'); detOpen(c); const det=`#/start/${lived?'ld':'vd'}/${encodeURIComponent(c)}`, terr=pkTerr(c), own=terr?[]:ovTerrs(c);
-  if(!terr&&!d.sel) d.sel=detPlNow(c);
+  if(!terr&&!d.sel) d.sel=detPlNow(c); showPlacesCard.draw=()=>draw();
   const draw=()=>{ const PL=terr?'':ovPlaces(c,{p:d.sel.p,x:d.sel}), any=/class="pcard/.test(PL)||(CITYDATA[c]||[]).length>0;
     openSheet(`<div class="pkstep">${lived?'Where you lived':'Where you visited'}</div>
    <div class="onbcard tledit-wrap detpl" data-c="${esc(c)}"><div class="row tlehd">${pkDot(c)}<b>${esc(pkName(c))}</b></div>
     ${any?`<div id="ovBody"><div class="fcard fpl"><label>Places visited</label><div id="ovPl">${PL}</div></div></div>`:`<div class="fcard tlsec detnone">No places to add for ${esc(pkName(c))} yet. Tap Done to finish.</div>`}</div>
    ${onbFoot('Done',{noSkip:1})}`,'half pick onbmapsheet onbcards');
-    const fp=$('#ovPl'); if(fp){ const on=(q,a)=>[...new Set([...fp.querySelectorAll('.pcard.on:not([data-mir])'+q)].map(b=>b.dataset[a]))];
-      const tg=ch=>{ if(own.includes(ch.dataset.p)&&ch.classList.contains('on')){ toast(ch.dataset.p+' is picked on its own, remove it on the map'); return; } ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); mirrorChip(fp,c,ch); syncGroupCounts(fp);
-        d.sel={p:on(':not(.xch)','p').filter(n=>!own.includes(n)), np:on('.xch[data-k="np"]','x'), nat:on('.xch[data-k="nat"]','x')};
-        detPlSave(c,d.sel,lived); save(); clearTimeout(showPlacesCard.t); showPlacesCard.t=setTimeout(refresh,350); }; // every tick is saved as it is made
+    const fp=$('#ovPl'); if(fp){ const tg=ch=>{ if(detTick(fp,c,d,lived,ch)) detDots(); };
       fp.querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch)); bindCitySearch(fp,c,(r,cc,el)=>tg(el)); bindTopSearch(fp); syncGroupCounts(fp); }
     $('#onbBack').onclick=()=>{ if(d.fwd){ d.fwd=0; history.back(); } else location.replace(det); };
     $('#onbNext').onclick=()=>{ clearTimeout(showPlacesCard.t); if(!terr) detPlSave(c,d.sel,lived); save(); refresh(); delete DETD[c]; toast('Saved'); location.hash='#/'; rateBadge(); }; };
-  d.fwd=1; draw(); if(!terr&&!CITYDATA[c]) loadCities(c).then(()=>{ if(location.hash===det.replace(/([lv])d\//,'$1p/')&&DETD[c]===d) draw(); }); } // the full city list, once it is here
+  d.fwd=1; draw(); if(!terr&&!CITYDATA[c]) loadCities(c).then(()=>{ if(location.hash===det.replace(/([lv])d\//,'$1p/')&&DETD[c]===d){ draw(); detShow(c); } }); } // the full city list, once it is here
+// Dec 30 (Jeff): the map goes to the country as its card opens, with every place it has as a dot in the part of the map the card leaves free.
+// A tap on a dot ticks the same chip as the card does, through the same code, so the two can never disagree. On the details step it is saved the same way.
+function detTick(fp,c,d,lived,ch){ const own=ovTerrs(c), on=(q,a)=>[...new Set([...fp.querySelectorAll('.pcard.on:not([data-mir])'+q)].map(b=>b.dataset[a]))];
+  if(own.includes(ch.dataset.p)&&ch.classList.contains('on')){ toast(ch.dataset.p+' is picked on its own, remove it on the map'); return false; }
+  ch.classList.toggle('on'); ch.classList.remove('pop'); if(ch.isConnected) void ch.offsetWidth; ch.classList.add('pop'); mirrorChip(fp,c,ch); syncGroupCounts(fp);
+  d.sel={p:on(':not(.xch)','p').filter(n=>!own.includes(n)), np:on('.xch[data-k="np"]','x'), nat:on('.xch[data-k="nat"]','x')};
+  detPlSave(c,d.sel,lived); save(); clearTimeout(showPlacesCard.t); showPlacesCard.t=setTimeout(refresh,350); return true; } // every tick is saved as it is made
+const detStep=()=>(/^#\/start\/([lv])([dp])\//.exec(location.hash||'')||[]);
+function detClear(){ (detDots.m||[]).forEach(x=>x.mk.remove()); detDots.m=[]; detDots.k=''; }
+function detDots(){ const c=DETK; if(!G||!c||pkTerr(c)||!detStep()[0]) return detClear(); const s=(DETD[c]||{}).sel||detPlNow(c), its=cmapItems(c,new Set(s.p),new Set(s.np),new Set(s.nat),true).filter(x=>x.g&&TYPES[x.t]).sort((a,b)=>a.me-b.me), k=c+'|'+its.map(x=>x.n).sort().join('|');
+  if(detDots.k!==k){ detClear(); detDots.k=k; detDots.m=its.map(({n,g,t})=>{ const el=document.createElement('div'); el.className='pmk'; el.dataset.n=n; el.dataset.tip=ptxt(n); el.style.setProperty('--c',TYPES[t].c); return {n,g,el,mk:new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).addTo(G)}; }); }
+  const me=new Set(its.filter(x=>x.me).map(x=>x.n)); detDots.m.forEach(x=>x.el.classList.toggle('v',me.has(x.n))); }
+function detShow(c){ if(!G||!G.resize) return; if(PROJ==='globe'&&!detShow.g) detShow.g={center:G.getCenter(),zoom:G.getZoom()}; olFree(!olWide()&&PROJ!=='globe'); G.resize(); detDots(); if(!pkTerr(c)&&!CITYDATA[c]) loadCities(c).then(()=>{ if(DETK===c) detDots(); });
+  const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[]):[BYCODE[c]].filter(Boolean); if(!f.length) return; const b=mainBounds({type:'MultiPolygon',coordinates:f.flatMap(x=>x.geometry.type==='Polygon'?[x.geometry.coordinates]:x.geometry.coordinates)});
+  const g=G.getContainer().getBoundingClientRect(), s=sheet.getBoundingClientRect(), wide=olWide(); // the free part: left of the card on a computer, above it on a phone
+  const pad=wide?{top:90,bottom:Math.max(60,g.bottom-($('#nav')?$('#nav').getBoundingClientRect().top:g.bottom)+20),left:40,right:Math.max(40,g.right-s.left+24)}:{top:34,left:22,right:22,bottom:Math.max(20,g.bottom-(innerHeight-parseFloat(getComputedStyle(sheet).bottom||0)-sheet.offsetHeight)+22)};
+  try{ G.fitBounds(b,{padding:pad,duration:900,maxZoom:wide?7:9}); }catch(e){} }
+{ let at=null; window.addEventListener('pointerdown',e=>{ at=[e.clientX,e.clientY]; },true);
+  // the dot nearest the finger, within 22px on a phone: small dots stay easy to hit and crowded ones never steal each other's tap
+  window.detTap=e=>{ const [,lv]=detStep(); if(!lv||!DETK||(at&&Math.hypot(e.clientX-at[0],e.clientY-at[1])>6)) return; const r=G.getContainer().getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=matchMedia('(hover: none)').matches?22:12;
+    (detDots.m||[]).forEach(m=>{ const p=G.project([m.g[1],m.g[0]]), D=Math.hypot(p.x-x,p.y-y); if(D<bd){ bd=D; best=m; } }); if(best) detFlip(best.n); }; }
+function detFlip(n){ const c=DETK, [,lv,st]=detStep(), lived=lv==='l', d=DETD[c]; if(!d) return; if(!d.sel) d.sel=detPlNow(c); const live=st==='p'&&$('#ovPl');
+  const fp=live||new DOMParser().parseFromString(`<div>${ovPlaces(c,{p:d.sel.p,x:d.sel})}</div>`,'text/html').body.firstChild, al=aliasOf(c), nm=[n,linkedName(c,n),al[n],...Object.keys(al).filter(k=>al[k]===n)].filter(Boolean);
+  const cs=nm.flatMap(q=>[...fp.querySelectorAll('.pcard')].filter(b=>(b.dataset.p||b.dataset.x)===q)), ch=cs.find(b=>b.classList.contains('on')&&!b.dataset.mir)||cs[0], was=(detDots.m.find(x=>x.n===n)||{el:{classList:{contains:()=>false}}}).el.classList.contains('v');
+  if(ch){ if(!detTick(fp,c,d,lived,ch)) return; }
+  else { d.sel={...d.sel,p:was?d.sel.p.filter(q=>!nm.includes(q)):[...d.sel.p,n]}; detPlSave(c,d.sel,lived); save(); clearTimeout(showPlacesCard.t); showPlacesCard.t=setTimeout(refresh,350); if(live) showPlacesCard.draw(); } // a place the card's list leaves out
+  detDots(); toast(was?`${ptxt(n)} removed`:`✓ ${ptxt(n)} added`); }
 // Only what changed is written: places already there keep their record, removed ones go under both of their names.
 function detPlSave(c,sel,lived){ const now=detPlNow(c), al=aliasOf(c), has=new Set(now.p), t=S.trips.find(x=>x.user===ME&&livedKey(x)===c&&(+x.lived>0)===!!lived)||S.trips.find(x=>x.user===ME&&livedKey(x)===c);
   now.p.filter(n=>!sel.p.some(q=>q===n||al[q]===n)).concat(now.np.filter(n=>!sel.np.includes(n)),now.nat.filter(n=>!sel.nat.includes(n))).forEach(n=>linkedOff(c,n));
@@ -1973,7 +1997,7 @@ function showVisitedCard(c){ const t=S.trips.find(x=>x.user===ME&&(detPend(x)||(
   const keep=()=>{ d.y=q('.oly').value; d.n=Math.max(1,Math.min(200,Math.round(+q('.ovn').value||1))); d.t=Math.max(1,Math.round(+q('.ovt').value||1)); d.u=q('.ovu').value;};
   obBind(body.querySelector('.onbcard'),keep);
   $('#onbBack').onclick=()=>{ keep(); location.hash='#/'; };
-  $('#onbNext').onclick=()=>{ keep(); if(!d.y){ toast('Pick the year of your first trip'); return; } const l=olTrips(c); if(d.was===detAns(d)) l.forEach(x=>{ delete x.imp; }); /* nothing changed: the trips stay exactly as saved */ else { if(pkTerr(c)) S.trips=S.trips.filter(x=>!l.includes(x)); else { const o=detPlNow(c); d.p=o.p; d.x={np:o.np,nat:o.nat}; } S.trips.push(...ovPut(c,d)); d.was=detAns(d); } save(); refresh(); d.saved=1; toastOff(); location.hash='#/start/vp/'+encodeURIComponent(c); };
+  $('#onbNext').onclick=()=>{ keep(); if(!d.y){ toast('Pick the year of your first trip'); return; } const l=olTrips(c); if(d.was===detAns(d)) l.forEach(x=>{ delete x.imp; }); /* nothing changed: the trips stay exactly as saved */ else { if(pkTerr(c)) S.trips=S.trips.filter(x=>!l.includes(x)); else { const o=detPlNow(c); d.p=o.p; d.x={np:o.np,nat:o.nat}; } const r=ovPut(c,d); S.trips.push(...r); /* ovPut swaps S.trips for a new list, so it has to run first */ d.was=detAns(d); } save(); refresh(); d.saved=1; toastOff(); location.hash='#/start/vp/'+encodeURIComponent(c); };
 }
 // Same records as quick add: one trip record per country {n: trips, weeks: total time, year: first trip}. A skipped card still puts the country on the map as one trip.
 // No year yet (picked, not imported) = details still to add: the record is marked nd and carries no date.
