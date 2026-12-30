@@ -1856,7 +1856,7 @@ function showLivedCard(c){ const t=S.trips.find(x=>x.user===ME&&(x.nd||(DETD[c]|
      <label class="tll1">First Year You Visited or Moved There</label>${tlYr('oly',d.y,'Select a year')}
      <label class="fcheck tlcurl"><input type="checkbox" class="ocur"${d.now?' checked':''}><span class="box">✓</span><span><b>Current home</b><small>You still live here${ch?` · replaces ${esc(pkName(livedKey(ch)))}`:''}</small></span></label>
      <label class="tll1">Total Time Spent</label><div class="obnote">Include all time living and visiting in your life.</div><div class="frow lvym"><input type="number" class="pkn oyrs" min="0" max="99" step="1" value="${d.yrs}" placeholder="0" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn omos" min="0" max="11" step="1" value="${d.mos}" placeholder="0" inputmode="numeric" aria-label="Months lived"><span>months</span></div>
-     <label class="tll1" for="oOut"># of trips taken, excluding time lived there</label>${obStep('oout',+d.out||0,0,200,'# of trips taken, excluding time lived there','oOut')}</div></div></div>
+     <label class="tll1" for="oOut"># trips taken, don't include lived as a trip</label>${obStep('oout',+d.out||0,0,200,"# trips taken, don't include lived as a trip",'oOut')}</div></div></div>
    ${onbFoot('Next',{noSkip:1})}`,'half pick onbmapsheet onbcards');
   const q=s=>body.querySelector('.onbcard '+s);
   const keep=()=>{ d.y=q('.oly').value; const nb=(c,hi)=>{ const v=q(c).value; return v===''?'':Math.max(0,Math.min(hi,Math.round(+v)||0)); }; d.yrs=nb('.oyrs',99); d.mos=nb('.omos',11); d.now=q('.ocur').checked; d.out=nb('.oout',200); };
