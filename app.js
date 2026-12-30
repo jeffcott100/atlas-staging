@@ -1896,13 +1896,13 @@ function detDots(){ const c=DETK; if(!G||!c||pkTerr(c)||!detStep()[0]) return de
   const me=new Set(its.filter(x=>x.me).map(x=>x.n)); detDots.m.forEach(x=>x.el.classList.toggle('v',me.has(x.n))); }
 function detShow(c){ if(!G||!G.resize) return; if(PROJ==='globe'&&!detShow.g) detShow.g={center:G.getCenter(),zoom:G.getZoom()}; olFree(!olWide()&&PROJ!=='globe'); G.resize(); detDots(); if(!pkTerr(c)&&!CITYDATA[c]) loadCities(c).then(()=>{ if(DETK===c) detDots(); });
   const f=pkTerr(c)?((terrPicks()[c]||{}).feats||[]):[BYCODE[c]].filter(Boolean); if(!f.length) return; const b=mainBounds({type:'MultiPolygon',coordinates:f.flatMap(x=>x.geometry.type==='Polygon'?[x.geometry.coordinates]:x.geometry.coordinates)});
-  { const [[x0,y0],[x1,y1]]=b, X=Math.max(1,(x1-x0)*.6), Y=Math.max(1,(y1-y0)*.6); (detDots.m||[]).forEach(({g:[la,lo]})=>{ if(x1>180&&lo<0) lo+=360; if(lo<x0-X||lo>x1+X||la<y0-Y||la>y1+Y) return; b[0][0]=Math.min(b[0][0],lo); b[1][0]=Math.max(b[1][0],lo); b[0][1]=Math.min(b[0][1],la); b[1][1]=Math.max(b[1][1],la); }); } // nearby islands with places (Sicily) are part of the view, far ones (Hawaii) are a drag away
+  { const [[x0,y0],[x1,y1]]=b, X=Math.max(1,(x1-x0)*.25), Y=Math.max(1,(y1-y0)*.25); (detDots.m||[]).forEach(({g:[la,lo]})=>{ if(x1>180&&lo<0) lo+=360; if(lo<x0-X||lo>x1+X||la<y0-Y||la>y1+Y) return; b[0][0]=Math.min(b[0][0],lo); b[1][0]=Math.max(b[1][0],lo); b[0][1]=Math.min(b[0][1],la); b[1][1]=Math.max(b[1][1],la); }); } // nearby islands with places (Sicily) are part of the view, far ones (Hawaii) are a drag away
   const g=G.getContainer().getBoundingClientRect(), s=sheet.getBoundingClientRect(), wide=olWide(); // the free part: left of the card on a computer, above it on a phone
-  const pad=wide?{top:90,bottom:Math.max(60,g.bottom-($('#nav')?$('#nav').getBoundingClientRect().top:g.bottom)+20),left:40,right:Math.max(40,g.right-s.left+24)}:{top:34,left:22,right:22,bottom:Math.max(20,g.bottom-(innerHeight-parseFloat(getComputedStyle(sheet).bottom||0)-sheet.offsetHeight)+22)};
+  const pad=wide?{top:90,bottom:Math.max(60,g.bottom-($('#nav')?$('#nav').getBoundingClientRect().top:g.bottom)+20),left:40,right:Math.max(40,g.right-s.left+24)}:{top:Math.max(34,($('#menuBtn')?$('#menuBtn').getBoundingClientRect().bottom:0)-g.top+10),left:22,right:22,bottom:Math.max(20,g.bottom-(innerHeight-parseFloat(getComputedStyle(sheet).bottom||0)-sheet.offsetHeight)+22)};
   try{ G.fitBounds(b,{padding:pad,duration:900,maxZoom:wide?7:9}); }catch(e){} }
-{ let at=null; window.addEventListener('pointerdown',e=>{ at=[e.clientX,e.clientY]; },true);
+{
   // the dot nearest the finger, within 22px on a phone: small dots stay easy to hit and crowded ones never steal each other's tap
-  window.detTap=e=>{ const [,lv]=detStep(); if(!lv||!DETK||(at&&Math.hypot(e.clientX-at[0],e.clientY-at[1])>6)) return; const r=G.getContainer().getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=matchMedia('(hover: none)').matches?22:12;
+  window.detTap=e=>{ const [,lv]=detStep(); if(!lv||!DETK||tapMoved()) return; const r=G.getContainer().getBoundingClientRect(), [X,Y]=TAPAT.a||[e.clientX,e.clientY], x=X-r.left, y=Y-r.top; let best=null, bd=matchMedia('(hover: none)').matches?22:12;
     (detDots.m||[]).forEach(m=>{ const p=G.project([m.g[1],m.g[0]]), D=Math.hypot(p.x-x,p.y-y); if(D<bd){ bd=D; best=m; } }); if(best) detFlip(best.n); }; }
 function detFlip(n){ const c=DETK, [,lv,st]=detStep(), lived=lv==='l', d=DETD[c]; if(!d) return; if(!d.sel) d.sel=detPlNow(c); const live=st==='p'&&$('#ovPl');
   const fp=live||new DOMParser().parseFromString(`<div>${ovPlaces(c,{p:d.sel.p,x:d.sel})}</div>`,'text/html').body.firstChild, al=aliasOf(c), nm=[n,linkedName(c,n),al[n],...Object.keys(al).filter(k=>al[k]===n)].filter(Boolean);
@@ -2134,9 +2134,12 @@ function bubPt(at){ if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180; if
 // Homes and bigger countries come first, never "whatever is nearest the middle". Without room for the words a country keeps its flag bubble on the same spot, so each one can always be tapped.
 function bubEl(x){ const el=document.createElement('div'); el.className='detbub'; el.dataset.k=x.k; el.innerHTML=`<button type="button" class="dbo" data-tip="${esc(x.name)}" aria-label="Finalize details for ${esc(x.name)}">${pkDot(x.k)}<span>Finalize details</span></button><button type="button" class="dbx" aria-label="Later for ${esc(x.name)}">✕</button><i></i>`;
   // inside the map's own layer, so a drag or pinch that starts on a bubble still moves the map; it only counts as a tap when the finger stayed put
-  let at=null; el.addEventListener('pointerdown',e=>{ at=[e.clientX,e.clientY]; }); el.addEventListener('mouseenter',closePop); ['dblclick','mousemove'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
-  el.addEventListener('click',e=>{ e.stopPropagation(); if(at&&e.detail&&Math.hypot(e.clientX-at[0],e.clientY-at[1])>6) return;
+  el.addEventListener('mouseenter',closePop); ['dblclick','mousemove'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
+  el.addEventListener('click',e=>{ e.stopPropagation(); if(e.detail&&tapMoved()) return;
     if(e.target.closest('.dbx')){ localStorage.setItem(BSK,JSON.stringify({...bubSnz(),[x.k]:Date.now()+BSH})); toast(x.name+' saved for later'); bubLay(); } else if(e.target.closest('.dbo')) openDetails(x); }); return el; }
+// where the finger went down and came up. Not the click's own spot: phones shift that towards a nearby button, which looked like a drag
+const TAPAT={a:null,b:null}, tapMoved=()=>!!(TAPAT.a&&TAPAT.b&&Math.hypot(TAPAT.a[0]-TAPAT.b[0],TAPAT.a[1]-TAPAT.b[1])>8);
+window.addEventListener('pointerdown',e=>{ TAPAT.a=[e.clientX,e.clientY]; TAPAT.b=null; },true); window.addEventListener('pointerup',e=>{ TAPAT.b=[e.clientX,e.clientY]; },true);
 const BUBH=36, BUBS_W=34, BUBT_H=11; let BUBW=160; // pill height, flag bubble size, tip length, measured pill width
 function bubLay(){ clearTimeout(BUBT); dockLay(); if(!dockPhone()&&bubOk()&&!$('#rateBadge')) rateBadge(); // desktop: the pill comes back once the tutorial is over
   let box=$('#detbubs'); const z=bubSnz(), left=bubOk()?detailsPending().filter(x=>!z[x.k]):[]; if(!left.length){ if(box) box.innerHTML=''; BUBS=[]; return; }
