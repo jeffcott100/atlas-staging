@@ -836,7 +836,7 @@ function obSheet(){ const ft=body.querySelector('.onbft'); if(!sheet.classList.c
   sheet.addEventListener('focusin',e=>{ if(on()&&!d&&sheet.classList.contains('obdrag')&&e.target.closest('.obscroll')&&sheet.offsetHeight<lim().nat) free(); }); // typing needs the whole sheet
   addEventListener('resize',()=>{ if(!on()) free(); }); })();
 function closeSheet(){ obSheet.reset(); if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); sheet.className = 'sheet hidden'; }
-$('#sheetClose').onclick = () => location.hash = '#/';
+$('#sheetClose').onclick = () => location.hash = SITES && /^#\/groups/.test(location.hash) ? '#/'+SITES : '#/'; // friend groups opened over the UNESCO / Parks map: back to that map
 (()=>{ const sb=document.createElement('button'); sb.id='sheetBack'; sb.className='back'; sb.setAttribute('aria-label','Back'); sb.innerHTML='‹ Back'; sb.onclick=()=>{ if(/^#\/recap/.test(location.hash)){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.replace('#/profile'); return; } goBack(); }; { const sh=$('#sheet'), hd=document.createElement('div'); hd.className='sheethead'; sh.insertBefore(hd, sh.firstChild); hd.appendChild(sb); hd.appendChild($('#sheetClose')); }
   const mb=document.createElement('button'); mb.id='mapBack'; mb.className='back'; mb.setAttribute('aria-label','Back'); mb.innerHTML='‹ Back'; mb.onclick=goBack; document.body.appendChild(mb);
   const syncBack=()=>document.body.classList.toggle('incountry', /^#\/country\//.test(location.hash)); addEventListener('hashchange',syncBack); syncBack();
@@ -863,7 +863,7 @@ function route(){
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
   if(LBRET && !['compare','country','leaderboard'].includes(h[0])) LBRET=null;
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));
-  document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1]), !!SITES && !['unesco','parks','badges'].includes(h[0]), route.wasC && !(h[0]==='country' && h[1])); route.wasC = h[0]==='country' && !!h[1]; if(SITES && h[0]!=='unesco' && h[0]!=='parks' && h[0]!=='badges'){ SITEALL=false; setSites(null); }
+  document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1]), !!SITES && !['unesco','parks','badges','groups'].includes(h[0]), route.wasC && !(h[0]==='country' && h[1])); route.wasC = h[0]==='country' && !!h[1]; if(SITES && h[0]!=='unesco' && h[0]!=='parks' && h[0]!=='badges' && h[0]!=='groups'){ SITEALL=false; setSites(null); }
   document.body.classList.toggle('sheetroot', h[0]==='passport' || (h[0]==='profile' && (!h[1]||h[1]===ME)));
   TOPEN = h[0]==='country' && h[1] && h[2]==='t' ? h[1] : null;
   setOpen(h[0]==='country' && h[1] && !TOPEN ? h[1] : null);
@@ -2156,10 +2156,12 @@ function bubGo(){ setTimeout(()=>{ bubLay(); if(!bubOk()||BUBS.some(b=>b.on)) re
 addEventListener('resize',()=>bubSoon(250)); addEventListener('visibilitychange',()=>bubSoon(300)); new MutationObserver(()=>bubSoon()).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
 // ---------- phone map icons (Dec 30, Jeff): places to rate and countries to finish at the bottom left, friends under the gear. Each opens a small panel and closes again. Desktop keeps its pills. ----------
 const dockPhone=()=>innerWidth<600, dockOk=()=>dockPhone()&&bubOk()&&!RO();
+// The friends panel belongs to its button, not to the Countries map: it stays open wherever the button shows (UNESCO, US National Parks, one friend's map)
+const grpOk=()=>{ const b=$('#gmPill'); return !!b&&!b.hidden&&sheet.classList.contains('hidden'); };
 let DOCKP=''; // which panel is open: rate, det or grp
 const dockClose=()=>{ DOCKP=''; const p=$('#mdPop'); if(p) p.remove(); document.body.classList.remove('mdopen'); document.querySelectorAll('#mdock .mdi,#gmPill').forEach(b=>b.setAttribute('aria-expanded','false')); };
 function dockLay(){ let d=$('#mdock'); if(!dockPhone()){ if(d) d.remove(); if(DOCKP) dockClose(); return; } const ok=dockOk(), nr=ok?rateDue().length:0, nd=ok?detailsPending().length:0, sig=nr+'|'+nd;
-  if(DOCKP&&(!ok||(DOCKP==='rate'&&!nr)||(DOCKP==='det'&&!nd))) dockClose();
+  if(DOCKP==='grp'?!grpOk():DOCKP&&(!ok||(DOCKP==='rate'&&!nr)||(DOCKP==='det'&&!nd))) dockClose();
   if(!d){ if(!nr&&!nd) return; d=document.createElement('div'); d.id='mdock'; document.body.appendChild(d); }
   if(d.dataset.sig===sig) return; d.dataset.sig=sig; const n=x=>x>99?'99+':x;
   d.innerHTML=(nr?`<button type="button" class="mdi" id="mdRate" aria-expanded="false" aria-label="${pl(nr,'place')} to rate">${window.ATLAS_RI?ATLAS_RI('star',22):''}<em>${n(nr)}</em></button>`:'')+(nd?`<button type="button" class="mdi" id="mdDet" aria-expanded="false" aria-label="${pl(nd,'country','countries')} to finish">${ico('globe',21,2.2)}<em>${n(nd)}</em></button>`:'');
