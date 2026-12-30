@@ -1886,3 +1886,18 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
  .tle .tllv>.fcheck.tlcurl{grid-column:2;grid-row:1;justify-self:end;margin:0!important;gap:8px}
  .tle .tllv .tlcurl b{font-size:13.5px}.tle .tllv .tlcurl small{font-size:11px;line-height:1.25}
 }
+
+/* Dec 30 (Jeff): end of onboarding celebration, and the bubbles that ask for a country's details */
+#celebrate .onbdn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:50%;background:var(--jeff,#f0705f);color:#fff;border:5px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+#celebrate .onbdn b{font:700 54px/1 Fredoka,Nunito,sans-serif}#celebrate .onbdn small{font:800 14px/1.2 Nunito,sans-serif}
+#celebrate .onbdh{font-size:28px;line-height:1.15;max-width:380px;margin:20px auto 16px;text-wrap:balance}
+#celebrate .onbdf{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:276px;margin:0 auto 22px}
+#celebrate .onbdf .pfc{flex:none!important;width:32px!important;height:32px!important}#celebrate .onbdf em{font:800 14px Nunito,sans-serif;color:var(--ink);min-width:32px}
+#detbubs{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;border-radius:inherit}
+.detbub{position:absolute;left:0;top:0;display:flex;align-items:stretch;height:36px;background:#fff;border:2px solid var(--jeff,#f0705f);border-radius:999px;box-shadow:0 4px 14px rgba(60,50,40,.22);pointer-events:auto;white-space:nowrap}
+.detbub button{border:0;background:none;color:var(--ink);cursor:pointer;display:flex;align-items:center;padding:0}
+.detbub .dbo{gap:6px;padding:0 2px 0 5px;font:800 13px Nunito,sans-serif}.detbub .dbo .pfc{width:22px;height:22px;flex:none}
+.detbub .dbx{width:30px;justify-content:center;font:900 12px Nunito,sans-serif;color:var(--soft)}
+.detbub i{position:absolute;left:var(--tx,50%);bottom:-8px;width:12px;height:12px;margin-left:-8px;background:#fff;border:solid var(--jeff,#f0705f);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.detbub.dn i{bottom:auto;top:-8px;border-width:2px 0 0 2px}
+.detbub>span,.detbub>button{position:relative;z-index:1}
