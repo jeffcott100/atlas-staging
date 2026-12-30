@@ -12,7 +12,7 @@ function m3(b,l,r,lw){ if(eq(l,r)||eq(r,b)) return l; if(eq(l,b)) return r; if(l
     if([...l,...r,...B].every(x=>ident(x)!==null)){ const m=a=>new Map(a.map(x=>[ident(x),x])), bm=m(B), lm=m(l), rm=m(r); return [...new Set([...rm.keys(),...lm.keys()])].map(k=>m3(bm.get(k),lm.get(k),rm.get(k),lw)).filter(x=>x!==undefined); } }
   return lw?l:r; }
 // One trip or home changed on both sides. Fields that only make sense together move together.
-const UNITS=[['start','end','year','ord','nd'],['lived','current','still','bornSpan','outL','city']];
+const UNITS=[['start','end','year','ord','nd','imp'],['lived','current','still','bornSpan','outL','city']];
 function trip3(b,l,r,lw){ if(eq(l,r)||eq(r,b)) return l; if(eq(l,b)) return r; const B=b||{}, o={...m3(B,l,r,lw)}, sub=(t,u)=>Object.fromEntries(u.filter(k=>t[k]!==undefined).map(k=>[k,t[k]]));
   UNITS.forEach(u=>{ const x=sub(B,u), y=sub(l,u), z=sub(r,u), v=eq(y,x)?z:eq(z,x)?y:lw?y:z; u.forEach(k=>delete o[k]); Object.assign(o,v); }); o.places=set3(arr(B.places),arr(l.places),arr(r.places)); o.id=(lw?l:r).id; return o; }
 const kind=t=>t.user+'|'+t.country+'|'+(t.terr||'')+'|'+(+t.lived>0?'L':t.outL?'O':'V'), fresh=t=>/^c/.test(String(t.id))||!!t.nd; // c...: saved by the country card, which replaces the country's records with new ones
