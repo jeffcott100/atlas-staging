@@ -1818,7 +1818,7 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .lvl .lvym .lvcur input{flex:0 0 18px;width:18px}
 .fr2n label{text-wrap:balance}
 /* Country stats row: columns sized to their labels, spare room shared evenly, so nothing wraps */
-.tiles.tstat{grid-template-columns:repeat(4,auto);padding:14px 6px}.tiles.tstat.n3{grid-template-columns:repeat(3,auto)}.tiles.tstat.n2{grid-template-columns:repeat(2,1fr)}
+.tiles.tstat{grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 6px}
 .tstat .tile b,.tstat .tile small{white-space:nowrap}.tstat .tile small{display:block}
 .tstat .tu{font-style:normal;font-size:12px;font-weight:800;color:var(--soft)}
 @media (max-width:560px){.tiles.tstat{padding:14px 2px}.tstat .tile{padding:2px 3px}.tstat .tile b{font-size:17px}.tstat .tile small{font-size:9.5px;letter-spacing:.2px}.tstat .tu{font-size:11px}}
