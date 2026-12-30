@@ -2105,31 +2105,27 @@ const bubOk=()=>!!G&&!!localStorage.getItem('atlas.onb')&&tourHome()&&!OPEN&&!TO
 const bubAt=k=>{ const x=onbLbl(k); return x&&x.at; };
 function bubPt(at){ if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180; if(Math.sin(c.lat*R)*Math.sin(at.lat*R)+Math.cos(c.lat*R)*Math.cos(at.lat*R)*Math.cos((at.lng-c.lng)*R)<.2) return null; }
   const p=G.project([at.lng,at.lat]); return isFinite(p.x)&&isFinite(p.y)?p:null; }
-// Zoomed in, the country's own spot can be off screen while its land still fills the map: point at the land nearest the middle instead
-function bubSee(x,W,H){ const at=bubAt(x.k), p=at&&bubPt(at), ok=q=>q&&q.x>=14&&q.x<=W-14&&q.y>=6&&q.y<=H-6; if(!at||ok(p)||PROJ==='globe') return at; const f=x.terr?[]:[BYCODE[x.code]].filter(Boolean); if(!f.length) return at;
-  const a=G.unproject([0,H]), b=G.unproject([W,0]), P=f[0].geometry.type==='Polygon'?[f[0].geometry.coordinates]:f[0].geometry.coordinates, near=P.map(q=>q[0]).filter(R=>{ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; R.forEach(([u,v])=>{ x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v); }); return x0<b.lng&&x1>a.lng&&y0<b.lat&&y1>a.lat; }); if(!near.length) return at;
-  const inR=(R,u,v)=>{ let c=false; for(let i=0,j=R.length-1;i<R.length;j=i++){ const m=R[i],n=R[j]; if((m[1]>v)!==(n[1]>v)&&u<(n[0]-m[0])*(v-m[1])/(n[1]-m[1])+m[0]) c=!c; } return c; };
-  let best=null, bd=1e9; for(let i=1;i<12;i++) for(let j=1;j<12;j++){ const X=W*i/12, Y=H*j/12, D=Math.hypot(X-W/2,Y-H/2); if(D>=bd) continue; const g=G.unproject([X,Y]); if(near.some(R=>inR(R,g.lng,g.lat))){ best={lng:g.lng,lat:g.lat}; bd=D; } } return best||at; }
-// Everything a bubble must stay clear of, in map coordinates
-function bubBlocks(){ const g=G.getContainer().getBoundingClientRect(), o=[]; document.querySelectorAll('#top,#layers,#mapGear,#gmPill,#hflags,#rateBadge,#mdock .mdi,#ratePrompt,#legend .pchip,#baseToggle,#dockLb,#nav,#globe .maplibregl-popup').forEach(e=>{ if(!e.getClientRects().length||getComputedStyle(e).visibility==='hidden') return; const r=e.getBoundingClientRect(); if(r.width&&r.height) o.push({l:r.left-g.left-4,r:r.right-g.left+4,t:r.top-g.top-4,b:r.bottom-g.top+4}); }); return o; }
-function bubSpot(p,w,h,W,H,no){ const T=11; if(p.x<14||p.x>W-14||p.y<6||p.y>H-6) return null;
-  for(const up of [1,0]) for(const f of [.5,.25,.75,.1,.9]){ const l=Math.round(Math.max(6,Math.min(W-w-6,p.x-w*f))), t=Math.round(up?p.y-T-h:p.y+T), b={l,r:l+w,t:up?t:t-T,b:up?t+h+T:t+h}; if(p.x-l<14||l+w-p.x<14||t<6||t+h>H-6||no.some(o=>b.l<o.r&&b.r>o.l&&b.t<o.b&&b.b>o.t)) continue; return {dx:l-p.x,dy:t-p.y,up,b}; } return null; }
-function bubEl(x){ const el=document.createElement('div'); el.className='detbub'; el.dataset.k=x.k; el.innerHTML=`<button type="button" class="dbo" aria-label="Finalize details for ${esc(x.name)}">${pkDot(x.k)}<span>Finalize details</span></button><button type="button" class="dbx" aria-label="Later for ${esc(x.name)}">✕</button><i></i>`;
-  el.querySelector('.dbo').onclick=()=>openDetails(x); el.querySelector('.dbx').onclick=()=>{ localStorage.setItem(BSK,JSON.stringify({...bubSnz(),[x.k]:Date.now()+BSH})); toast(x.name+' saved for later'); bubLay(); }; return el; }
-function bubPut(b,p){ b.el.style.transform=`translate(${Math.round(p.x+b.s.dx)}px,${Math.round(p.y+b.s.dy)}px)`; }
+// Dec 30 (Jeff): same rules as the country name labels. One fixed spot per country (labelPt), the tip always on it, so a bubble moves exactly with the map.
+// Homes and bigger countries come first, never "whatever is nearest the middle". Without room for the words a country keeps its flag bubble on the same spot, so each one can always be tapped.
+function bubEl(x){ const el=document.createElement('div'); el.className='detbub'; el.dataset.k=x.k; el.innerHTML=`<button type="button" class="dbo" data-tip="${esc(x.name)}" aria-label="Finalize details for ${esc(x.name)}">${pkDot(x.k)}<span>Finalize details</span></button><button type="button" class="dbx" aria-label="Later for ${esc(x.name)}">✕</button><i></i>`;
+  // inside the map's own layer, so a drag or pinch that starts on a bubble still moves the map; it only counts as a tap when the finger stayed put
+  let at=null; el.addEventListener('pointerdown',e=>{ at=[e.clientX,e.clientY]; }); el.addEventListener('mouseenter',closePop); ['dblclick','mousemove'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
+  el.addEventListener('click',e=>{ e.stopPropagation(); if(at&&e.detail&&Math.hypot(e.clientX-at[0],e.clientY-at[1])>6) return;
+    if(e.target.closest('.dbx')){ localStorage.setItem(BSK,JSON.stringify({...bubSnz(),[x.k]:Date.now()+BSH})); toast(x.name+' saved for later'); bubLay(); } else if(e.target.closest('.dbo')) openDetails(x); }); return el; }
+const BUBH=36, BUBS_W=34, BUBT_H=11; let BUBW=160; // pill height, flag bubble size, tip length, measured pill width
 function bubLay(){ clearTimeout(BUBT); dockLay(); if(!dockPhone()&&bubOk()&&!$('#rateBadge')) rateBadge(); // desktop: the pill comes back once the tutorial is over
- let box=$('#detbubs'); if(!bubOk()){ if(box) box.innerHTML=''; BUBS=[]; return; }
-  const all=detailsPending(), z=bubSnz(), left=all.filter(x=>!z[x.k]); if(!left.length){ if(box) box.innerHTML=''; BUBS=[]; return; }
-  if(!box){ box=document.createElement('div'); box.id='detbubs'; $('#globe').appendChild(box); }
-  const c=G.getContainer(), W=c.clientWidth, H=c.clientHeight, no=bubBlocks(), was=new Map(BUBS.map(b=>[b.k,b])), out=[];
-  // Dec 30 (Jeff): no limit. Every country on screen with room gets one, nearest the middle of the map first
-  left.map(x=>{ const at=bubSee(x,W,H), p=at&&bubPt(at); return {x,at,p,d:p?Math.hypot(p.x-W/2,p.y-H/2):0}; }).filter(q=>q.p).sort((a,b)=>a.d-b.d).forEach(({x,at,p})=>{ { const o=was.get(x.k), el=o?o.el:bubEl(x); if(!o){ el.style.visibility='hidden'; box.appendChild(el); } const s=bubSpot(p,el.offsetWidth,el.offsetHeight,W,H,no);
-      if(s){ no.push({l:s.b.l-6,r:s.b.r+6,t:s.b.t-6,b:s.b.b+6}); const b={k:x.k,at,el,s}; el.style.visibility=''; el.classList.toggle('dn',!s.up); el.style.setProperty('--tx',Math.round(-s.dx)+'px'); bubPut(b,p); out.push(b); } else el.remove(); } });
-  const keep=new Set(out.map(b=>b.el)); [...box.children].forEach(e=>{ if(!keep.has(e)) e.remove(); }); BUBS=out; }
+  let box=$('#detbubs'); const z=bubSnz(), left=bubOk()?detailsPending().filter(x=>!z[x.k]):[]; if(!left.length){ if(box) box.innerHTML=''; BUBS=[]; return; }
+  if(!box){ box=document.createElement('div'); box.id='detbubs'; G.getCanvasContainer().appendChild(box); }
+  const was=new Map(BUBS.map(b=>[b.k,b])); BUBS=left.map(x=>{ const o=was.get(x.k); return o||{k:x.k, at:bubAt(x.k), el:bubEl(x)}; }).filter(b=>b.at);
+  const same=box.children.length===BUBS.length&&BUBS.every((b,i)=>box.children[i]===b.el); if(!same) box.replaceChildren(...BUBS.map(b=>b.el));
+  if(BUBS.length){ const e=BUBS[0].el, sm=e.classList.contains('sm'); e.classList.remove('sm'); BUBW=e.offsetWidth||BUBW; e.classList.toggle('sm',sm); } bubMove(); }
 const bubSoon=ms=>{ clearTimeout(BUBT); BUBT=setTimeout(bubLay,ms||80); };
-function bubMove(){ if(!BUBS.length) return; const c=G.getContainer(), W=c.clientWidth, H=c.clientHeight; BUBS.forEach(b=>{ const p=bubPt(b.at), on=p&&p.x>0&&p.y>0&&p.x<W&&p.y<H; b.el.style.visibility=on?'':'hidden'; if(on) bubPut(b,p); }); }
+function bubMove(){ if(!BUBS.length) return; const c=G.getContainer(), W=c.clientWidth, H=c.clientHeight, hit=(a,b)=>a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t, box=(p,w,h,g)=>({l:p.x-w/2-g,r:p.x+w/2+g,t:p.y-BUBT_H-h-g,b:p.y+g}), pills=[];
+  BUBS.forEach(b=>{ b.p=bubPt(b.at); b.s=b.p&&box(b.p,BUBS_W,BUBS_W,1); }); // off screen ones count too: panning never changes who has the words, only zooming does
+  BUBS.forEach(b=>{ const p=b.p; b.on=!!p&&p.x>0&&p.y>0&&p.x<W&&p.y<H; if(!p){ b.el.style.visibility='hidden'; return; } let q, f=[.5,.12,.88].find(f=>{ q=box({x:p.x+BUBW*(.5-f),y:p.y},BUBW,BUBH,2); return !pills.some(o=>hit(o,q))&&!BUBS.some(o=>o!==b&&o.s&&hit(o.s,q)); }), big=!!f; if(big) pills.push(q); else { f=.5; q=b.s; } // the words sit over the spot, or to one side of it when that is where the room is
+    const w=big?BUBW:BUBS_W, h=big?BUBH:BUBS_W; b.el.style.setProperty('--tx',(w*f-2).toFixed(1)+'px'); b.el.classList.toggle('sm',!big); b.el.style.visibility=q.r<0||q.l>W||q.b<0||q.t>H?'hidden':''; b.el.style.transform=`translate(${Math.round(p.x-w*f)}px,${Math.round(p.y-BUBT_H-h)}px)`; }); }
 // After the tour and after each finished country: if nothing that is left is in view, the map glides to the next one
-function bubGo(){ setTimeout(()=>{ bubLay(); if(!bubOk()||BUBS.length) return; const z=bubSnz(), all=detailsPending(), left=all.filter(x=>!z[x.k]); if(!left.length) return; const at=bubAt(left[0].k); if(at) G.easeTo({center:[at.lng,at.lat],duration:900}); },700); }
+function bubGo(){ setTimeout(()=>{ bubLay(); if(!bubOk()||BUBS.some(b=>b.on)) return; const z=bubSnz(), all=detailsPending(), left=all.filter(x=>!z[x.k]); if(!left.length) return; const at=bubAt(left[0].k); if(at) G.easeTo({center:[at.lng,at.lat],duration:900}); },700); }
 { let was=''; addEventListener('hashchange',()=>{ const D=/^#\/start\/[lv][dp]\//, d=D.test(was), h=was=location.hash; if(d&&!D.test(h)) Object.keys(DETD).forEach(k=>{ if(DETD[k].saved) delete DETD[k]; }); bubLay(); if(d&&!h.replace(/^#\/?/,'')) bubGo(); else bubSoon(500); }); }
 addEventListener('resize',()=>bubSoon(250)); addEventListener('visibilitychange',()=>bubSoon(300)); new MutationObserver(()=>bubSoon()).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
 // ---------- phone map icons (Dec 30, Jeff): places to rate and countries to finish at the bottom left, friends under the gear. Each opens a small panel and closes again. Desktop keeps its pills. ----------

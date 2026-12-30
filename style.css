@@ -1899,8 +1899,9 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
 .detbub button{border:0;background:none;color:var(--ink);cursor:pointer;display:flex;align-items:center;padding:0}
 .detbub .dbo{gap:6px;padding:0 2px 0 5px;font:800 13px Nunito,sans-serif}.detbub .dbo .pfc{width:22px;height:22px;flex:none}
 .detbub .dbx{width:30px;justify-content:center;font:900 12px Nunito,sans-serif;color:var(--soft)}
-.detbub i{position:absolute;left:var(--tx,50%);bottom:-8px;width:12px;height:12px;margin-left:-8px;background:#fff;border:solid var(--jeff,#f0705f);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
-.detbub.dn i{bottom:auto;top:-8px;border-width:2px 0 0 2px}
+.detbub i{position:absolute;left:var(--tx,50%);bottom:-8px;width:12px;height:12px;margin-left:-6px;background:#fff;border:solid var(--jeff,#f0705f);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+/* no room for the words: the flag alone, same spot */
+.detbub.sm{width:34px;height:34px}.detbub.sm .dbo{padding:0;width:100%;justify-content:center}.detbub.sm :is(.dbo>span:not(.pfc),.dbx){display:none}
 .detbub>span,.detbub>button{position:relative;z-index:1}
 
 /* Dec 30: phone map icons (places to rate, countries to finish, friends) and the panel each one opens */
