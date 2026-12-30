@@ -1183,27 +1183,30 @@ function togglePlace(root, code, el){ if(false) return; {
     toast(on?`✓ ${n} added`:`${n} removed`); CMAP_DRAW && CMAP_DRAW(); if(on) rateNew(code, n);
   }
 }
-const mapFilter = { off:new Set(), visited:true, all:false };
+const mapFilter = { off:new Set(), visited:true, all:true }; // Dec 30 (Jeff): a country map opens with all of its places; Show all turns the unvisited ones off
 let CMAP_DRAW = null;
 // Add / edit form (Visited, Lived or Both): counters and map pins follow the ticks live, before Save. The draft is read from the form's chips and ends with the form.
 let FORMD = null;
 function formDraft(code){ if(!FORMD || FORMD.code!==code || !FORMD.el.isConnected) return null; const on=(q,a)=>new Set([...FORMD.el.querySelectorAll('.pcard.on:not([data-mir])'+q)].map(x=>x.dataset[a])); return {sel:on(':not(.xch)','p'), np:on('.xch[data-k="np"]','x'), nat:on('.xch[data-k="nat"]','x')}; }
 function formSync(root){ syncGroupCounts(root); if(FORMD && FORMD.el===root && CMAP_DRAW) CMAP_DRAW(); }
 function formMap(root, code){ FORMD={code, el:root}; syncGroupCounts(root); drawCountryMap(code, board(code)); loadCities(code).then(()=>{ if(FORMD && FORMD.el===root && FORMD.code===code && root.isConnected) formSync(root); }); }
+// Every dot a country map can show: {n, g: spot, t: type, me: ticked}. all = also every place the country's list offers, not just the visited ones.
+function cmapItems(code, sel, npSel, natSel, all){
+  const p = placesOf(code), al = Object.values(aliasOf(code)), tick = n => npSel.has(n)||natSel.has(n); // ticked parks / natural sites count as visited dots too
+  const names = [...new Set([].concat(p.city, unescoList(code), p.nature.filter(x=>!al.includes(x)), [...sel].filter(x=>!al.includes(x))))];
+  const nps = code==='USA' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], g:[r[2],r[3]], me:npSel.has(r[0])||sel.has(r[0])})) : [];
+  const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)||tick(n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'Parks & nature'})));
+  if(code!=='USA') [...npSel,...natSel].forEach(n=>{ if(!items.some(x=>x.n===n)) items.push({n, g:geoOf(code,n), t:typeOf(code,n)==='UNESCO'?'UNESCO':'Parks & nature', me:true}); });
+  if(all){ const seen=new Set(items.map(x=>x.n)), L=pickList(code,sel), add=(n,t)=>{ if(seen.has(n)||al.includes(n)) return; seen.add(n); items.push({n, g:geoOf(code,n), t, me:hasPlace(code,sel,n)||tick(n)}); };
+    [...L.City,...L.more].forEach(x=>add(x[0],'City')); L.UNESCO.forEach(x=>add(x[0],'UNESCO')); L.Nature.forEach(x=>add(x[0],'Parks & nature')); }
+  const mine=new Set(items.filter(x=>x.me).map(x=>x.n)); return items.filter(x=>x.me||!mine.has(linkedName(code,x.n))); } // one dot for a place that is both
 function drawCountryMap(code, b){
   if(!G) return; G.stopSpin && G.stopSpin();
   const p = placesOf(code);
   const draw = () => {
     const F = formDraft(code); clearGlobeMarkers(); if(!F && !location.hash.startsWith('#/country/'+code)) return;
-    const sel = F ? F.sel : myPlaces(code, VU()), al = Object.values(aliasOf(code)), npSel = F ? F.np : extraOf(code,'np',VU()); // person filter: dots show the selected person's places
-    const names = [...new Set([].concat(p.city, unescoList(code), p.nature.filter(x=>!al.includes(x)), [...sel].filter(x=>!al.includes(x))))];
-    const nps = code==='USA' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], g:[r[2],r[3]], me:npSel.has(r[0])||sel.has(r[0])})) : [];
-    const natSel = F ? F.nat : extraOf(code,'nat',VU()), tick = n => npSel.has(n)||natSel.has(n); // ticked parks / natural sites count as visited dots too
-    const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)||tick(n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'Parks & nature'})));
-    if(code!=='USA') [...npSel,...natSel].forEach(n=>{ if(!items.some(x=>x.n===n)) items.push({n, g:geoOf(code,n), t:typeOf(code,n)==='UNESCO'?'UNESCO':'Parks & nature', me:true}); });
-    if(mapFilter.all && !F){ const seen=new Set(items.map(x=>x.n)), add=(n,t)=>{ if(seen.has(n)||al.includes(n)) return; seen.add(n); items.push({n, g:geoOf(code,n), t, me:hasPlace(code,sel,n)||npSel.has(n)}); }; // Show all: every addable city + national park, unfilled in its category style
-      topCities(code).forEach(c=>add(c[0],'City')); (((window.NAT_PARKS||{})[code]||{}).list||[]).forEach(n=>add(n,'Parks & nature')); }
-    { const mine=new Set(items.filter(x=>x.me).map(x=>x.n)), dup=x=>!x.me&&mine.has(linkedName(code,x.n)); for(let i=items.length;i--;) if(dup(items[i])) items.splice(i,1); } // one dot for a place that is both
+    const sel = F ? F.sel : myPlaces(code, VU()), npSel = F ? F.np : extraOf(code,'np',VU()); // person filter: dots show the selected person's places
+    const items = cmapItems(code, sel, npSel, F ? F.nat : extraOf(code,'nat',VU()), mapFilter.all && !F);
     const tsel = (TERRLIST[code]||[]).filter(n=>hasPlace(code,sel,n)), tn=[];
     tsel.forEach(n=>{ const fs=terrFeat(code,n); fs.forEach(f=>tn.push(f.properties.tname)); if(!F && mapFilter.off.has('Terr')) return;
       let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n);
