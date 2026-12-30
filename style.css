@@ -1852,8 +1852,8 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
 .ovimp .scanbox.busy,.ovimp .scanbox.bad,.ovimp .scanbox:has(.impmsg){grid-column:1/-1;display:block;padding:10px 14px}
 .ovimp .scanbox.bad>div:first-child{display:none}.ovimp .scanbox .impmsg{margin-top:4px}
 .ovimp:has(.busy) .scanbox:not(.busy){display:none}
-.ovpriv{flex:none;margin-top:6px;font-size:12px;text-wrap:balance}.onbvis .tlhow{flex:none;margin:4px 2px 0;font-size:12.5px}
-.onbmapsheet:has(.onbres2:not(:empty)) :is(.ovimp,.ovpriv,.tlhow){display:none}
+.ovpriv{display:block;margin-top:2px}.ovpriv .ico{vertical-align:-2px}.onbvis .tlhow{flex:none;margin:4px 2px 0;font-size:12.5px}
+.onbmapsheet:has(.onbres2:not(:empty)) :is(.ovimp,.tlhow){display:none}
 .onbrev .ovrv{flex:1 1 auto;display:block;overflow-y:auto;min-height:0;padding-bottom:8px}.onbrev .ovrv h3{margin-top:6px}
 @media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbvis{max-height:78dvh;overflow-y:auto} body.onbmap #sheet.onbmapsheet.onbrev{max-height:82dvh} }
 
@@ -1962,7 +1962,7 @@ h3.lbl>.ico{align-self:center}
 .scanbox .impic{margin-bottom:14px}.ovimp .scanbox .impic{margin-bottom:6px}
 
 /* Dec 30 (Jeff): finalizing a country keeps its map in view. The card stays lower on a phone (drag it up for more) and its dots are easy to see */
-@media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard[data-c]){max-height:56dvh} body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard.detpl){max-height:50dvh} body.onbmap #sheet.onbmapsheet.onbcards.obdrag:has(.onbcard[data-c]){max-height:82dvh} }
+@media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard[data-c]){max-height:max(56dvh,calc(100dvh - var(--nav) - 156px))} body.onbmap #sheet.onbmapsheet.onbcards:has(.onbcard.detpl){max-height:50dvh} body.onbmap #sheet.onbmapsheet.onbcards.obdrag:has(.onbcard[data-c]){max-height:82dvh} }
 
 /* Dec 30 (Jeff): Finalize steps: the app's X at the panel's top right, and the country map's own filter */
 body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute;top:0;right:0;left:auto;margin:0;padding:0;min-height:0;background:none;z-index:30}
@@ -1974,3 +1974,10 @@ body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute
 .mehead .pbio{overflow-wrap:anywhere;white-space:pre-wrap;text-align:left}
 .mehead textarea.pbio::placeholder{color:#b9b2a6;font-weight:600}
 .mehead textarea.pbio:focus{border-bottom-color:var(--line)}
+
+/* Dec 30, Jeff: 12 theme colors in two rows of 6, room for the selected ring on every side */
+.swatches.onbsw2{grid-template-columns:repeat(6,40px);justify-content:space-between;gap:14px 0;max-width:340px;margin:6px auto 12px;padding:7px;box-sizing:border-box;width:100%}
+/* number and "trips" centered as one group */
+.tle .tlmid input.tlvn,#addBody .tle .tlmid input.tlvn,.tledit-wrap .tle .tlmid input.tlvn{text-align:center;min-width:0;margin:0}
+/* Finalize step 1 on shorter phones: a little tighter, so nothing scrolls and the map filter stays clear */
+@media (max-width:899px) and (max-height:780px){ .onbfin .onbcard:not(.detpl) .tll1{margin:5px 0 3px} .onbfin .onbcards .onbcard .fcard.tlsec,.onbfin.onbcards .onbcard .fcard.tlsec{padding:8px 14px 10px;margin:3px 0 2px} }
