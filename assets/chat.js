@@ -161,7 +161,7 @@ function paint(g,still){ const t=thread(); if(!t||t.dataset.live!==g) return; co
 function seen(){ const g=openG(); if(!g||document.visibilityState!=='visible') return; const o=R[g], l=o&&o.m.filter(x=>!x.st&&x.u!==window.ATLAS_ME).pop(); if(!l||readAt[g]===l.at) return; readAt[g]=l.at; UN[g]=0; count();
   SB().rpc('chat_read',{p_group:g,p_at:l.at}).then(r=>{ if(r.error) delete readAt[g]; },()=>{ delete readAt[g]; }); }
 const count=window.CHAT_COUNT=()=>{ if(!window.ATLAS_REAL) return; const nav=document.querySelector('#nav [data-r="leaderboard"]'); if(nav&&!nav.querySelector('.cun')) nav.insertAdjacentHTML('beforeend','<i class="cun" data-cun="*" hidden></i>');
-  const all=Object.values(UN).reduce((a,b)=>a+b,0); document.querySelectorAll('[data-cun]').forEach(e=>{ const n=e.dataset.cun==='*'?all:UN[e.dataset.cun]||0; e.hidden=!n; e.textContent=n>99?'99+':n; e.setAttribute('aria-label',n+(n===1?' unread message':' unread messages')); }); };
+  if(window.ATLAS_PUSH) ATLAS_PUSH.chats(UN); const all=Object.values(UN).reduce((a,b)=>a+b,0); document.querySelectorAll('[data-cun]').forEach(e=>{ const n=e.dataset.cun==='*'?all:UN[e.dataset.cun]||0; e.hidden=!n; e.textContent=n>99?'99+':n; e.setAttribute('aria-label',n+(n===1?' unread message':' unread messages')); }); };
 const unread=()=>{ clearTimeout(unT); unT=setTimeout(async()=>{ try{ const {data,error}=await SB().rpc('chat_unread'); if(error||!data) return; UN=data; const g=openG(); if(g&&document.visibilityState==='visible') UN[g]=0; count(); }catch(e){} },250); };
 async function post(g,id){ const o=R[g], m=o&&o.m.find(x=>x.id===id); if(!m||m.st==='send') return; m.st='send'; paint(g); let e, data;
   try{ ({error:e,data}=await SB().from('group_messages').insert({id,group_id:g,body:m.x}).select('id,user_id,body,created_at')); }catch(x){ e=x; }
@@ -173,7 +173,7 @@ function liveReact(id,e){ const g=openG(), m=g&&R[g].m.find(x=>x.id===id); if(!m
 function liveShow(open){ const g=GRP(); if(!isGroup(g)){ location.replace('#/leaderboard'); return; } const y0=sc().scrollTop, up=openG()===g.id&&sc().scrollHeight-y0-sc().clientHeight>=90; open(); const body=document.getElementById('sheetBody');
   body.innerHTML=`<div class="chx"><div class="ch-head"><div class="ch-stack">${g.members.slice(0,6).map(av).join('')}</div><div><h2>${E(g.name)}</h2><div class="sub">${g.members.length} member${g.members.length===1?'':'s'}</div></div></div><div class="thread" data-live="${E(g.id)}"></div>
 <form class="composer" id="chForm"><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message ${E(g.name)}…"><button class="ib send" aria-label="Send">➤</button></form></div>`;
-  const f=body.querySelector('#chForm'), inp=f.querySelector('#chIn'); inp.value=DRAFT[g.id]||''; inp.oninput=()=>{ DRAFT[g.id]=inp.value; };
+  if(window.ATLAS_PUSH) ATLAS_PUSH.bellFor(g); const f=body.querySelector('#chForm'), inp=f.querySelector('#chIn'); inp.value=DRAFT[g.id]||''; inp.oninput=()=>{ DRAFT[g.id]=inp.value; };
   f.onsubmit=e=>{ e.preventDefault(); const x=inp.value.trim(), o=R[g.id]; if(!x||!o) return; inp.value=''; DRAFT[g.id]=''; const at=new Date().toISOString(), id=crypto.randomUUID(); o.m.push({id,u:window.ATLAS_ME,x,at,tm:clock(at),rx:{}}); post(g.id,id); toBottom(); };
   R[g.id]=R[g.id]||{m:[],more:false,ok:false}; paint(g.id,up); hold(); if(up) sc().scrollTop=y0; else toBottom(); pull(g.id).then(()=>{ if(!up&&openG()===g.id) toBottom(); }); }
 const catchUp=()=>{ if(!UIDME()) return; unread(); const g=openG(); if(g){ delete readAt[g]; pull(g); } };

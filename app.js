@@ -904,6 +904,9 @@ function route(){ if(POPPED!==location.hash){ snapView(); BACKTO=null; } POPPED=
   if(h[0]==='passport') return showPassport();
   document.body.classList.toggle('lbsheet', h[0]==='leaderboard');
   if(h[0]==='leaderboard'){ LBSORT=BACKTO?BACKTO.sort:'vis'; return showLeaderboard(); }
+  if(h[0]==='whatsnew') return window.ATLAS_PUSH?ATLAS_PUSH.show():location.replace('#/');
+  if(h[0]==='rate' && h[1]){ let n=''; try{ n=decodeURIComponent(h.slice(2).join('/')); }catch(e){} return rateOne(h[1],n); } // from a reminder: that place's card, over To rate
+  if(h[0]==='chat' && h[1]){ if(!GRPS.some(g=>g.id===h[1])){ location.replace('#/leaderboard'); return; } if(h[1]!==GACT){ GACT=h[1]; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); } location.replace('#/chat'); return; } // from a notification: that group's chat
   if(h[0]==='chat' && !window.CHAT_CAN()){ location.replace('#/leaderboard'); return; }
   if(h[0]==='chat') return window.showChat(()=>openSheet('', 'full'));
   if(h[0]==='groups') return showGroups();
@@ -2417,6 +2420,8 @@ function flushRate(){}
 function rateBacklog(){ if(!window.AtlasRate) return []; const out=[], seen=new Set(), add=(c,n,k)=>{ const id=c+'|'+canonOf(c,n); if(!n||seen.has(id)||AtlasRate.get(c,n)) return; seen.add(id); out.push({c,n,k:k||''}); };
   [...new Set(S.trips.filter(t=>t.user===ME).map(t=>t.country))].forEach(c=>{ myPlaces(c,ME).forEach(n=>add(c,n)); ['np','nat'].forEach(k=>extraOf(c,k).forEach(n=>add(c,n,k))); });
   return out; }
+window.ATLAS_TORATE=()=>(typeof RO==='function'&&RO())?[]:rateBacklog();
+function rateOne(c,n){ location.replace('#/torate'); const go=k=>{ if(!/^#\/torate/.test(location.hash)) return; const x=rateBacklog().find(x=>x.c===c&&canonOf(c,x.n)===canonOf(c,n)); if(x) openRateList([x]); else if(k) setTimeout(go,900,k-1); }; setTimeout(go,300,2); }
 function openRateList(list){ if(!list.length) return; const cs=[...new Set(list.map(x=>x.c))], groups=cs.map(c=>{ const g=list.filter(x=>x.c===c); return {code:c, places:g.filter(x=>!x.k).map(x=>x.n), extras:g.filter(x=>x.k).map(x=>[x.n,x.k])}; });
   AtlasRate.open({groups, mode:'place', onClose:()=>{ rateBadge(); syncToRate(); if(/^#\/torate/.test(location.hash)) showToRate(); }, h:rateH()}); }
 function syncToRate(){ const a=document.querySelector('#nav a[data-r="profile"]'); if(!a) return; const n=(typeof RO==='function'&&RO())?0:rateBacklog().length; let c=a.querySelector('.trchip'); if(!n){ if(c) c.remove(); return; } if(!c){ c=document.createElement('span'); c.className='trchip'; a.appendChild(c); } c.textContent=''; c.title=n+' to rate'; c.setAttribute('aria-label',n+' to rate'); }
@@ -2892,7 +2897,7 @@ function showSettings(){
   const me=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=acctEmail();
   openSheet(`<h2>Settings</h2>
    <h3 class="lbl">Ratings</h3><label for="setRate">Ask me to rate</label><select id="setRate"><option value="each"${rateMode()==='each'?' selected':''}>After each place I log</option><option value="daily"${rateMode()==='daily'?' selected':''}>Once a day</option></select>
-   <h3 class="lbl">Notifications</h3><div class="ntogs">${[...(window.ATLAS_REAL?[]:[['group','Group messages','New messages in your group chats']]),['friends','Friends logging travels','When a friend logs a new trip or place'],['rate','Places to rank and rate','Reminders for places waiting for your rating']].map(([k,l,d])=>`<label class="ntog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-n="${k}"${localStorage.getItem('pp_notif_'+k)==='0'?'':' checked'}><i aria-hidden="true"></i></label>`).join('')}</div>
+   <h3 class="lbl">Notifications</h3><div class="ntogs">${window.ATLAS_REAL&&window.ATLAS_PUSH?ATLAS_PUSH.card():''}${[['group','Group messages','New messages in your group chats'],['friends','Friends logging travels','One summary a day of what friends added'],['rate','Places to rank and rate','A reminder at most once a week']].map(([k,l,d])=>`<label class="ntog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-n="${k}"${localStorage.getItem('pp_notif_'+k)==='0'?'':' checked'}><i aria-hidden="true"></i></label>`).join('')}</div>
    <h3 class="lbl">Account</h3><label for="setUser">Username</label><input id="setUser" value="${esc(un)}" autocomplete="username">
    <label for="setEmail">Email</label><input id="setEmail" type="email" value="${esc(em)}" autocomplete="email">
    <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password"><button type="button" class="linkbtn" id="setForgot" style="background:none;border:0;padding:4px 0;color:var(--jeff,inherit);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer">Forgot password?</button>
@@ -2908,7 +2913,7 @@ function showSettings(){
     if(r.pwOk) $('#setPw').value=''; if(r.emOk) $('#setEmail').value=acctEmail(); acctSay('#setMsg',r); };
   $('#setForgot').onclick=()=>{ const e=$('#setEmail').value.trim(); window.ATLAS_RESET(e==='traveler@example.com'?'':e); };
   $('#setRate').onchange=e=>{ localStorage.setItem(RMK,e.target.value); toast(e.target.value==='daily'?'You will be asked once a day':'You will be asked after each place'); rateBadge(); };
-  document.querySelectorAll('.ntog input').forEach(c=>c.onchange=()=>{ localStorage.setItem('pp_notif_'+c.dataset.n, c.checked?'1':'0'); toast(c.checked?'Notifications on':'Notifications off'); });
+  document.querySelectorAll('.ntog input').forEach(c=>c.onchange=()=>{ localStorage.setItem('pp_notif_'+c.dataset.n, c.checked?'1':'0'); toast(c.checked?'Notifications on':'Notifications off'); if(window.ATLAS_PUSH){ ATLAS_PUSH.count(); if(c.checked) ATLAS_PUSH.asked(); } }); if(window.ATLAS_PUSH) ATLAS_PUSH.draw();
   if($('#setOut')) $('#setOut').onclick=()=>window.ATLAS_SIGNOUT();
 }
 // Feedback: the database takes the message for the signed-in person only, with its own length and rate limits. A failed send keeps the text.
@@ -2936,13 +2941,13 @@ function showDeleteAccount(){ if(!window.ATLAS_REAL){ location.replace('#/settin
   $('#delF').onsubmit=async e=>{ e.preventDefault(); if(busy||!ok()) return; busy=true; go.disabled=no.disabled=t.disabled=true; go.textContent='Deleting…';
     const bad=await window.ATLAS_DELETE(); if(!bad) return; // done: the page is reloading, signed out
     busy=false; go.disabled=no.disabled=t.disabled=false; go.textContent='Delete my account'; er.textContent=bad; }; }
-function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); }
+function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); if(window.ATLAS_PUSH) ATLAS_PUSH.count(); }
 function closeMenu(){ $('#menu').classList.add('hidden'); $('#menuBg').classList.add('hidden'); }
 function drawMenu(){
   const mb = $('#menuBody');
   const cur = (x=>x==='settings'?'editprofile':x)(location.hash.split('/')[1]||'');
   const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
-  mb.innerHTML = `<h3 class="mlbl">You</h3><div class="mlist">${it('#/editprofile',ico('user',18,2.2),'Profile','Picture, name, settings')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/lived',ico('house',18,2.2),'Places I lived',pl(livedList().length,'place'))}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length+(()=>{ try{ return (JSON.parse(localStorage.getItem('atlas.wishp'))||[]).length; }catch(e){ return 0; } })(),'place'))}</div>
+  mb.innerHTML = `${window.ATLAS_REAL&&window.ATLAS_PUSH?`<div class="mlist mfg">${it('#/whatsnew',ico('chat',18,2.2),'What’s new <i class="cun nunm" hidden></i>','Chats and friends’ travels')}</div>`:''}<h3 class="mlbl">You</h3><div class="mlist">${it('#/editprofile',ico('user',18,2.2),'Profile','Picture, name, settings')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/lived',ico('house',18,2.2),'Places I lived',pl(livedList().length,'place'))}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length+(()=>{ try{ return (JSON.parse(localStorage.getItem('atlas.wishp'))||[]).length; }catch(e){ return 0; } })(),'place'))}</div>
    <div class="mlist mfg">${it('#/groups',ico('user',18,2.2),'Friend groups',pl(GRPS.length,'group'))}</div>${window.ATLAS_REAL?`<h3 class="mlbl">Feedback</h3><div class="mlist">${it('#/feedback',ico('chat',18,2.2),'Send feedback','Share ideas or problems')}</div>`:''}`;
 }
 $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuBg').onclick = closeMenu;

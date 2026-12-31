@@ -12,7 +12,7 @@ const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co'
 window.ATLAS_SB=SB;
 const TABKEYS=['atlas.rl','atlas.detNudge','atlasRecovery']; // belong to one tab (sessionStorage), never saved to the account
 const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !TABKEYS.includes(k) && k!=='atlas.rateAsked';
-const APPS=['app.js?v=20261231020457','assets/social.js?v=20261231020457','assets/dropdown.js?v=20261231020457'];
+const APPS=['app.js?v=20261231022222','assets/social.js?v=20261231022222','assets/dropdown.js?v=20261231022222'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
 const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=_get(k); } return o; };
@@ -194,7 +194,7 @@ function chip(email){ const row=(a,ic,b,sm)=>'<a class="mitem acct" href="#" dat
 async function signOutAsk(){ if(!confirm('Sign out? Your travels stay saved in your account.')) return;
   const stuck=()=>{ if(uid) queue(); alert('Could not sign out. Check your connection, then try again.'); };
   if(timer||_get('atlasDirty')){ clearTimeout(timer); timer=null; try{ await push(); }catch(x){ return stuck(); } if(/^error/.test(window.ATLAS_LAST_SYNC||'')) return stuck(); }
-  let e; try{ e=(await SB.auth.signOut()).error; if(e&&!offline(e)) e=(await SB.auth.signOut({scope:'local'})).error; }catch(x){ e=x; } if(e) return stuck(); // still signed in: keep everything
+  if(window.ATLAS_PUSH) await ATLAS_PUSH.out(); let e; try{ e=(await SB.auth.signOut()).error; if(e&&!offline(e)) e=(await SB.auth.signOut({scope:'local'})).error; }catch(x){ e=x; } if(e) return stuck(); // still signed in: keep everything
   uid=null; tok=null; ready=false; clearLocal(); _rm(IKEY); _rm('atlasBase'); location.reload(); }
 window.ATLAS_SIGNOUT=signOutAsk;
 // ---- feedback and delete account: both return what to tell the person, or nothing when it worked ----
@@ -213,7 +213,7 @@ const GKEY='atlasGone', leave=()=>{ uid=null; tok=null; ready=false; clearTimeou
 // The server works out whose account it is from the sign in, never from anything sent here. Saving pauses first so nothing is written back.
 window.ATLAS_DELETE=async()=>{ const had=!!timer; clearTimeout(timer); timer=null; ready=false;
   const e=await ask(()=>SB.rpc('delete_my_account',{p_confirm:'DELETE'})); if(e){ ready=true; if(had) queue(); return !e.status?'Could not connect. Check your connection, then try again.':trouble(e); }
-  try{ await SB.auth.signOut({scope:'local'}); }catch(x){} leave(); return ''; };
+  if(window.ATLAS_PUSH) await ATLAS_PUSH.out(); try{ await SB.auth.signOut({scope:'local'}); }catch(x){} leave(); return ''; };
 function goneScreen(){ wipeAll(); _rm(IKEY); resetPage('Your account is deleted','Your travels and profile are gone from Atlas, and this browser is signed out.','<div class="ivstack"><button type="button" class="btn ivsub">Done</button></div>').querySelector('.ivsub').onclick=()=>inviteScreen(); }
 function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; d.innerHTML='<form role="dialog" aria-modal="true" aria-labelledby="cloudH"><h2 id="cloudH">'+(mode==='in'?'Sign in to Atlas':'Save your Atlas')+'</h2><p>Create an account so your travels are saved and follow you to any device.</p><input id="ce" type="email" placeholder="Email" required autocomplete="email"><div class="ivpw"><input id="cp" type="password" placeholder="Password (6+ characters)" minlength="6" required autocomplete="current-password">'+EYE+'</div><div id="cloudMsg" role="alert"></div><button type="submit" class="btn" data-m="up">Create account</button><button type="button" class="btn ghost" data-m="in">I have an account: sign in</button><button type="button" class="cdx" data-m="x">Not now</button></form>';
   document.body.appendChild(d); const f=d.querySelector('form'), msg=d.querySelector('#cloudMsg'); eyes(f);
@@ -243,5 +243,5 @@ function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; 
       if(!error&&!data){ const g=(await SB.auth.getUser()).error; if(g&&(g.code==='user_not_found'||g.name==='AuthSessionMissingError')){ try{ await SB.auth.signOut({scope:'local'}); }catch(x){} leave(); return; } } // deleted from another device: clear this one too
       if(!error){ if(unsaved&&data&&data.state){ absorb(data); behind=false; if(_get('atlasDirty')){ ready=true; timer=setTimeout(push,1200); } } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>{ if(!TABKEYS.includes(k)) _set(k,v); }); _rm('atlasDirty'); setMeta({rev:data.updated_at,base:snapshot()}); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(FROM_CONFIRM||!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)||FROM_CONFIRM) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } else if(getMeta()&&_get('passport.v2')) ready=true; /* could not reach the server: edits here still count, and are saved once it answers */ } }catch(e){ console.warn('cloud',e); }
   if(FROM_CONFIRM&&uid&&/[?&]welcome=1/.test(location.search)) history.replaceState(null,'',HOME+(/access_token/.test(location.hash)?'#/':location.hash));
-  const start=()=>{ chip(email); boot(); if(uid&&window.CHAT_START) CHAT_START(); showNotice(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
+  const start=()=>{ chip(email); boot(); if(uid&&window.CHAT_START) CHAT_START(); if(window.ATLAS_PUSH) ATLAS_PUSH.start(); showNotice(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
 })();
