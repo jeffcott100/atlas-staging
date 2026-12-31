@@ -1,3 +1,4 @@
+// ===== v9 (Dec 31 2026): one general rule. How much of a country is covered = cities + UNESCO + nature, each section weighing as much as that country has of it. v8 and older notes below are history.
 // ===== v8 (Dec 30 2026, Jeff): three capped sections. Cities = population share. UNESCO and parks & nature = share of that country's own list (1 of 3 is worth far more than 1 of 75).
 // Caps per country: cities CC of the country, the rest split between UNESCO and nature by the square root of each list's length. Older notes below describe the earlier site tiers.
 // ===== Atlas country score (v7: living bonus scaled by coverage, not country size; born flat +1; per-country calibration). Ported from Jeff's approved model. =====
@@ -45,62 +46,42 @@ window.SCORE3 = (function(){
     return [n, t1, t2, 3*t2];
   }
   // ctx: {p, siteList, all:Set, majorSet:Set(names counted as major), weeks = total trip time (weeks), livedMo = lived time (months), trips = trip count}. Dec 27: trips before moving and after leaving count alongside lived time (no "former home blocks trips")
-  // v6 (Dec 27): cw steepened to 2/k^1.1; CAL re-solved for all 34 of Jeff's countries (15 new anchors, rest held at their v5.1 score).
-  // v5.1: CAL re-solved under v5 so Jeff's anchors hold (FRA=15 per Jeff, Paris week lower, GBR 23, MEX 14, JPN 15, IDN 17); un-anchored countries keep their live v3.6 score. Was: v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
-  // v8 (Dec 30): re-solved on Jeff's 34 countries so each total stayed where he set it (Italy excepted: one site had carried it to 15). Everywhere else uses cal0, the middle of these.
-  // Dec 31 (Jeff): 16 countries re-solved on his re-entered trips to his new targets (BRB 65, SGP 62, SLV 50, HRV 32, ARE 30, MNE 27, RWA 26, QAT 24, DEU/NLD/GTM 23, NOR 22, SVN 21, FRA 20, ARG 12, MYS 1.9); every other value unchanged.
-  const CAL = {URY:0.228,USA:0.185,GBR:0.231,ARE:0.265,CHE:0.522,SWE:0.351,SVN:0.779,SGP:0.418,RWA:0.207,QAT:0.366,PRT:0.696,NOR:0.336,NGA:0.448,NLD:0.633,MNE:0.249,MEX:0.266,KEN:0.252,JPN:0.502,ITA:1.5,IDN:0.681,IND:0.397,GTM:0.226,DEU:0.289,FRA:0.178,SLV:0.205,DNK:0.24,HRV:0.542,CAN:0.251,BRA:0.248,BIH:0.738,BEL:0.26,BRB:0.208,ARG:0.191,MYS:0.452};
-  const P = window.SCORE3P = Object.assign({b0:0.16, h:1.6, ltau:2.8, la:0.1, lk:2, home:20, q:3.5, dcap:4, born:1, cm:1, sm:1, gen1:1, CC:0.5, wi:3, wm:1.5, ws:0.4, cal0:0.27}, window.SCORE3P||{});
+  // v9 (Dec 31, Jeff: targets are a general range, one rule for everybody). No city population file is read any more, so a score no longer moves when those files finish loading.
+  // ADJ: the few countries the general rule leaves outside the range Jeff gave, nudged by 0.5x to 2x at most. Everyone else is 1. Refit: ~/work/atlas-formula.
+  const ADJ = {SGP:1.53,HRV:1.69,RWA:0.92,NLD:1.8,NOR:1.94,SVN:1.29,FRA:0.7,ARG:0.59,MYS:0.75,PRT:2,IDN:2,JPN:1.36,KEN:0.89,NGA:0.93,CHE:1.29,URY:0.78};
+  const P = window.SCORE3P = Object.assign({a:1.1, ec:0.7, ms:1.5, es:0.6, h:0.87, ltau:2.8, la:0.1, lk:2, dcap:4, dtau:30, born:1, wi:2, wm:1.5, ws:0.4}, window.SCORE3P||{});
+  const cwt = k => 1/Math.pow(k, P.a);                     // city weight by population rank: the largest city 1, the second about half, and so on
+  const CR = {}; const cityRanks = code => { const R=ranks(code), c=CR[code]; if(c&&c.R===R) return c.m; const m=new Map(); R.forEach((x,i)=>{ const k=norm(x); if(!m.has(k)) m.set(k,i+1); }); CR[code]={R,m}; return m; };
   function score(code, ctx){
-    const [n] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
-    const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = P.gen1 && !ICONS[code] && ctx.p.site && ctx.p.site[0];
-    // Population-proportional cities: visited cities fill the cities category max (the full city mass) by population share,
-    // largest city biggest, cascading down. All top-list cities ticked = exactly the category max.
-    const POP = ctx.cityPop || {}, TOPN = R.slice(0,n), popOK = TOPN.length && TOPN.every(c=>POP[c]>0), popTot = popOK ? TOPN.reduce((a,c)=>a+POP[c],0) : 0;
-    let cmass=0; for(let k=1;k<=n;k++) cmass+=cw(k);
-    const cwt = (x, rankW) => popTot ? cmass*(POP[x]||0)/popTot : rankW;
-    // v8 sections. A place on both lists counts once, as UNESCO. Weights inside a section: world icon 3, famous 1.5, anything else 1.
+    const RL = ranks(code).length, n0 = catalog(code, ctx)[0], n = RL ? Math.min(n0, RL) : n0, RK = cityRanks(code), rk = x => RK.get(norm(x))||0;
+    const ic = rx(ICONS,code), mj = rx(MAJOR,code);
+    let cmass = 0; for(let k=1;k<=n;k++) cmass += cwt(k);
+    // Sections. A place on both lists counts once, as UNESCO. Inside a section: world icon 2, famous 1.5, anything else 1.
     const U = new Set(ctx.secU||[]), N = new Set([...(ctx.secN||[])].filter(x=>!U.has(x))), PK = ctx.parkSet||new Set(), link = ctx.link||{};
-    const isIcon = x => (ic && ic.test(norm(x))) || x===gen1, wt = x => isIcon(x) ? P.wi : (mj && mj.test(norm(x))) ? P.wm : 1;
+    const isIcon = x => (ic && ic.test(norm(x))), wt = x => isIcon(x) ? P.wi : (mj && mj.test(norm(x))) ? P.wm : 1;
     Object.keys(link).forEach(x=>{ if(U.has(link[x])) N.delete(x); });
     const sum = L => { let t=0; L.forEach(x=>{ t+=wt(x); }); return t; }, wU = sum(U), wN = sum(N);
     let cityGot = 0, gU = 0, gN = 0; const cnt = {1:0,2:0,3:0}, icons = [], done = new Set();
     ctx.all.forEach(x0=>{
       const x = link[x0]&&U.has(link[x0]) ? link[x0] : x0; if(done.has(x)) return; done.add(x);
-      const listed = U.has(x)||N.has(x)||PK.has(x), curated = (ctx.p.city||[]).includes(x);
-      if(curated || (!listed && (RI[x] || ctx.isCity(x)))){ cityGot += RI[x] ? cwt(x, cw(RI[x])) : popTot ? cmass*(POP[x]||0)/popTot : cw(n); return; } // outside the top list: its own population share
+      const listed = U.has(x)||N.has(x)||PK.has(x), curated = (ctx.p.city||[]).includes(x), r = rk(x);
+      if(curated || (!listed && (r || ctx.isCity(x)))){ cityGot += cwt(r ? Math.min(r,n) : n); return; } // a town outside the list counts like the smallest listed city
       const w = ctx.small&&ctx.small.has(x) ? P.ws : listed || ctx.majorSet.has(x) ? wt(x) : P.ws; if(isIcon(x)) icons.push(x); cnt[w>=P.wi?1:w>=1?2:3]++;
-      if(N.has(x) || (!U.has(x) && (PK.has(x) || (ctx.small&&ctx.small.has(x))))) gN += w; else gU += w; // a landmark on neither list fills the UNESCO section, inside its cap
+      if(N.has(x) || !wU || (!U.has(x) && (PK.has(x) || (ctx.small&&ctx.small.has(x))))) gN += w; else gU += w; // a landmark on neither list fills the UNESCO section (nature if there is none), inside its cap
     });
-    cityGot = Math.min(cityGot, cmass);
-    const v1=cnt[1], v2=cnt[2], v3=cnt[3], rU = Math.sqrt(U.size), rN = Math.sqrt(N.size), rest = rU+rN ? 1-P.CC : 0;
-    const capU = rest ? rest*rU/(rU+rN) : 0, capN = rest ? rest*rN/(rU+rN) : 0, capC = 1-capU-capN;
-    const sC = capC*(cmass ? cityGot/cmass : 0), sU = wU ? capU*Math.min(1, gU/wU) : 0, sN = wN ? capN*Math.min(1, gN/wN) : 0, S0 = sC+sU+sN, mass = 1;
-    // calibration bends the curve between 0 and 1 and never moves the ends, so the section caps hold and seeing everything is always full marks
-    const cal = (window.SCORE3CAL||CAL)[code]||P.cal0, B = Math.min(1, cal*S0/(1+(cal-1)*S0));
-    // v3.2 time model: presence/time is only lightly scaled by breadth (g), so trips and living clearly count.
-    // Trips: base for being there + days (diminishing) + repeat visits. Living: counts as presence and days, plus a
-    // years term that grows past any trips-only total, so lived time always outweighs trips and never lowers the score.
-    const tDays = ctx.weeks*7, lDays = ctx.livedMo*30.4, days = tDays + lDays, yrs = ctx.livedMo/12;
-    // Home country counts the same as abroad: years lived add up to 30 either way.
-    // v4 (proposal): living is a bonus multiplied by how much of the country you have explored.
-    // E = the larger of breadth B and the raw population share of the cities you have been to, so a lifetime in
-    // Singapore (one city = the country) earns nearly all of it and a decade in Miami only a sliver.
-    const popShare = cmass ? Math.min(1, cityGot/cmass) : 0, E = Math.max(B, popShare);
-    // v5 (proposal): the score is how much of the country you have covered.
-    // Breadth coverage H = Hill curve of B (half the country at B=b0). Living fills a "home area" of fixed size:
-    // L = (1-e^(-years/ltau)) * min(1, home/mass)^q, so a micro-state fills up while one city in a huge country barely moves.
-    // Total coverage C = 1-(1-H)(1-L). Time adds at most dcap; birth country adds a flat +1.
-    const X = Math.pow(B/P.b0, P.h), H = X/(1+X);
-    // v7 (Dec 28, Jeff): living bonus scales by COVERAGE, not country size. E = share of the country you have covered
-    // (max of breadth B and the population share of cities you have been to, same population buckets as the cities line).
-    // Lived only counts from 2 months (continuous home base). L = la*(1-e^(-years/ltau))*E^lk, la=0.1, lk=2 refit to Jeff anchors (USA~60, GBR 23, MEX 14, FRA 15). Born stays a flat +1.
-    const lvYrs = ctx.livedMo>=2 ? yrs : 0;
-    const L = P.la*(1-Math.exp(-lvYrs/P.ltau))*Math.pow(E, P.lk), C = 1-(1-H)*(1-L);
-    const covB = 100*H, lived = 100*C - covB, born = ctx.home ? P.born : 0;
-    const dDays2 = P.dcap*(1-Math.exp(-days/30));
-    const parts = {cities: S0 ? covB*sC/S0 : 0, sites: S0 ? covB*sU/S0 : 0, parks: S0 ? covB*sN/S0 : 0, depth:dDays2, freq:0, born, lived, icon:0}; // covB split by section
-    return {B, parts, score: Math.min(100, 100*C+dDays2+born), tiers:{v1,v2,v3,n,mass}, caps:{cities:capC, sites:capU, parks:capN}, icons};
+    // How much there is to do: cities grow with population (the city list length follows it), UNESCO and nature with the length of their lists.
+    // Each section's cap is its part of that whole, so one site is worth a lot where there is little else, and less where many cities or other places compete with it.
+    const mC = Math.pow(n, P.ec), mU = wU ? P.ms*Math.pow(U.size, P.es) : 0, mN = wN ? P.ms*Math.pow(N.size, P.es) : 0, mass = mC+mU+mN;
+    const capC = mC/mass, capU = mU/mass, capN = mN/mass, popShare = Math.min(1, cityGot/cmass);
+    const sC = capC*popShare, sU = wU ? capU*Math.min(1, gU/wU) : 0, sN = wN ? capN*Math.min(1, gN/wN) : 0, B = Math.min(1, sC+sU+sN);
+    // Coverage: a gentle curve from 0 (nothing) to 1 (everything). ADJ bends it slightly and never moves the ends.
+    const H0 = Math.pow(B, P.h), k = (window.SCORE3ADJ||ADJ)[code]||1, H = k*H0/(1+(k-1)*H0);
+    // Time: days add up to dcap points. Living there (from 2 months) multiplies with how much of the country was covered. Birth country adds a flat +1.
+    const days = ctx.weeks*7 + ctx.livedMo*30.4, lvYrs = ctx.livedMo>=2 ? ctx.livedMo/12 : 0;
+    const L = P.la*(1-Math.exp(-lvYrs/P.ltau))*Math.pow(Math.max(H, popShare), P.lk), C = 1-(1-H)*(1-L);
+    const covB = 100*H, lived = 100*C - covB, born = ctx.home ? P.born : 0, depth = P.dcap*(1-Math.exp(-days/P.dtau));
+    const parts = {cities: B ? covB*sC/B : 0, sites: B ? covB*sU/B : 0, parks: B ? covB*sN/B : 0, depth, freq:0, born, lived, icon:0}; // coverage split by section
+    return {B, parts, score: Math.min(100, 100*C+depth+born), tiers:{v1:cnt[1],v2:cnt[2],v3:cnt[3],n,mass:1}, caps:{cities:capC, sites:capU, parks:capN}, icons};
   }
   return {score, cw, CAT, ICONS};
 })();
