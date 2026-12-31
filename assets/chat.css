@@ -6,7 +6,12 @@
 .chx .chseg{display:flex;background:#f1ebe0;border-radius:14px;padding:3px;margin:12px 0}
 .chx .chseg button{flex:1;border:none;background:none;text-align:center;padding:7px;border-radius:11px;font:800 13px Nunito,sans-serif;color:var(--soft);cursor:pointer}
 .chx .chseg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(80,60,30,.1)}
-.chx .thread{display:flex;flex-direction:column;gap:12px;margin:14px 0 16px}
+.sheet:has(.chx):not(.hidden){display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.sheet:has(.chx) .sheethead,.chx .ch-head,.chx .composer{flex:none}
+.sheet:has(.chx) #sheetBody{flex:1;min-height:0;display:flex;flex-direction:column}
+.chx{flex:1;min-height:0;display:flex;flex-direction:column}
+.chx .thread{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;margin:8px -20px 0;padding:6px 20px 10px}
+.chx .thread>*{flex-shrink:0}
 .chx .msg{display:flex;gap:8px;align-items:flex-end;animation:pop .35s ease both;min-width:0}
 .chx .msg>div{min-width:0;max-width:calc(100% - 38px);display:flex;flex-direction:column;align-items:flex-start}
 .chx .msg.me>div{align-items:flex-end}
@@ -27,7 +32,7 @@
 .chx .reacts button.mine{border-color:var(--jeff);background:#fff3ea}
 .chx .sys{align-self:center;background:#f1ebe0;border-radius:999px;padding:4px 12px;font:800 11.5px Nunito,sans-serif;color:var(--soft);text-align:center}
 .chx .pinrow{display:flex;gap:6px;margin-top:6px}.chx .pinrow img{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 2px #fff}
-.chx .composer{position:sticky;bottom:0;margin:0 -16px;padding:10px 12px 14px;background:linear-gradient(transparent,var(--bg) 30%);display:flex;gap:8px;align-items:center;z-index:2}
+.chx .composer{margin:0 -20px;padding:8px 14px 12px;background:var(--bg);display:flex;gap:8px;align-items:center;z-index:2}
 .chx .composer input{flex:1;min-width:0;background:#fff;border:2px solid var(--line);border-radius:999px;padding:10px 14px;color:var(--ink);font:600 14px Nunito,sans-serif;outline:none}
 .chx .composer input:focus{border-color:var(--jeff)}
 .chx .composer .ib{width:40px;height:40px;flex:none;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(80,60,30,.1);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer}

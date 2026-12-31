@@ -97,7 +97,7 @@ function render(){
   h+=`<div class="thread">${all.map(m=>msgHtml(m,d)).join('')}<div class="typing"><i></i><i></i><i></i> ${E(U(g.id==='friends'?'ingrid':(MEMBERS.find(x=>x!==window.ATLAS_ME)||'ingrid')).name)} is typing…</div></div>
 <form class="composer" id="chForm"><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message ${E(g.name)}…"><button class="ib send" aria-label="Send">➤</button></form>`;
   body.innerHTML=h+'</div>';
-  bind(body);
+  bind(body); hold();
   const f=body.querySelector('#chForm'); if(f){ const inp=f.querySelector('#chIn');
     const send=m=>{ const d=load(); m.id='u'+Date.now(); m.u=window.ATLAS_ME; m.r={}; d.sent.push(m); store(d); inp.value=''; appendMsg(m,d); toBottom(); };
     f.onsubmit=e=>{ e.preventDefault(); const x=inp.value.trim(); if(x) send({x}); };
@@ -114,7 +114,11 @@ function picker(btn){ document.querySelectorAll('.empick').forEach(x=>x.remove()
   p.querySelectorAll('.emgrid button').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); close(); setMine(id,b.textContent); });
   p.querySelector('form').onsubmit=ev=>{ ev.preventDefault(); const v=p.querySelector('input').value.trim(); const m=v.match(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2}/u); if(m){ close(); setMine(id,m[0]); } else p.querySelector('input').placeholder='Emoji only'; };
   p.onclick=ev=>ev.stopPropagation(); setTimeout(()=>document.addEventListener('click',oc,true),0); }
-const sc=()=>document.getElementById('sheet');
+const sheetEl=()=>document.getElementById('sheet');
+const sc=()=>document.querySelector('#sheetBody .thread')||sheetEl(); // the message list scrolls on its own, between the group header and the composer
+// Keyboard opens, phone turns, window resizes: if the newest message was in view it stays in view.
+const RO=new ResizeObserver(L=>L.forEach(({target:t})=>{ if(t._low) t.scrollTop=t.scrollHeight; }));
+const hold=()=>{ const t=sc(); t._low=true; t.addEventListener('scroll',()=>{ t._low=t.scrollHeight-t.scrollTop-t.clientHeight<90; },{passive:true}); RO.disconnect(); RO.observe(t); };
 const toBottom=()=>{ const s=sc(); s.scrollTop=s.scrollHeight; requestAnimationFrame(()=>{ s.scrollTop=s.scrollHeight; const i=document.getElementById('chIn'); if(i && matchMedia('(hover:hover)').matches) i.focus(); }); };
 // Auto-post from the app (trip/place saved): one message from me in the friends group chat.
 window.chatPost=function(x){ if(window.ATLAS_REAL) return; /* nothing is posted to real friends on someone's behalf */ const d=load(); const tm=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); const m={id:'a'+Date.now(),u:window.ATLAS_ME,x,tm,r:{},auto:1}; d.sent.push(m); store(d);
@@ -130,7 +134,7 @@ const clock=v=>new Date(v).toLocaleTimeString([],{hour:'numeric',minute:'2-digit
 const dayName=v=>{ const d=new Date(v), n=new Date(), y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1), same=(a,b)=>a.toDateString()===b.toDateString(); return same(d,n)?'Today':same(d,y)?'Yesterday':d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',...(d.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})}); };
 const fromRow=x=>({id:x.id,u:who(x.user_id),x:x.body,at:x.created_at,tm:clock(x.created_at),rx:Object.fromEntries((x.message_reactions||[]).filter(e=>e.emoji).map(e=>[who(e.user_id),e.emoji]))});
 const thread=()=>document.querySelector('#sheetBody .thread[data-live]');
-const openG=()=>{ const t=thread(); return t&&/^#\/chat/.test(location.hash)&&!sc().classList.contains('hidden')?t.dataset.live:null; };
+const openG=()=>{ const t=thread(); return t&&/^#\/chat/.test(location.hash)&&!sheetEl().classList.contains('hidden')?t.dataset.live:null; };
 const isGroup=g=>!!g&&/^[0-9a-f-]{36}$/i.test(g.id);
 window.CHAT_CAN=()=>!window.ATLAS_REAL||isGroup(GRP());
 function put(g,list){ const o=R[g]; if(!o) return; list.forEach(n=>{ const i=o.m.findIndex(x=>x.id===n.id); if(i<0) o.m.push(n); else o.m[i]={...n,rx:n.live?o.m[i].rx||{}:n.rx}; }); o.m.sort(byTime); }
@@ -166,12 +170,12 @@ async function post(g,id){ const o=R[g], m=o&&o.m.find(x=>x.id===id); if(!m||m.s
   paint(g); }
 function liveReact(id,e){ const g=openG(), m=g&&R[g].m.find(x=>x.id===id); if(!m) return; const me=window.ATLAS_ME, was=m.rx[me], now=was===e?'':e; const set=v=>{ const x=R[g].m.find(x=>x.id===id); if(x){ x.rx={...x.rx}; if(v) x.rx[me]=v; else delete x.rx[me]; paint(g); } }; set(now);
   SB().rpc('chat_react',{p_message:id,p_emoji:now}).then(r=>{ if(r.error) set(was); },()=>set(was)); }
-function liveShow(open){ const g=GRP(); if(!isGroup(g)){ location.replace('#/leaderboard'); return; } const up=openG()===g.id&&sc().scrollHeight-sc().scrollTop-sc().clientHeight>=90; open(); const body=document.getElementById('sheetBody');
+function liveShow(open){ const g=GRP(); if(!isGroup(g)){ location.replace('#/leaderboard'); return; } const y0=sc().scrollTop, up=openG()===g.id&&sc().scrollHeight-y0-sc().clientHeight>=90; open(); const body=document.getElementById('sheetBody');
   body.innerHTML=`<div class="chx"><div class="ch-head"><div class="ch-stack">${g.members.slice(0,6).map(av).join('')}</div><div><h2>${E(g.name)}</h2><div class="sub">${g.members.length} member${g.members.length===1?'':'s'}</div></div></div><div class="thread" data-live="${E(g.id)}"></div>
 <form class="composer" id="chForm"><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message ${E(g.name)}…"><button class="ib send" aria-label="Send">➤</button></form></div>`;
   const f=body.querySelector('#chForm'), inp=f.querySelector('#chIn'); inp.value=DRAFT[g.id]||''; inp.oninput=()=>{ DRAFT[g.id]=inp.value; };
   f.onsubmit=e=>{ e.preventDefault(); const x=inp.value.trim(), o=R[g.id]; if(!x||!o) return; inp.value=''; DRAFT[g.id]=''; const at=new Date().toISOString(), id=crypto.randomUUID(); o.m.push({id,u:window.ATLAS_ME,x,at,tm:clock(at),rx:{}}); post(g.id,id); toBottom(); };
-  R[g.id]=R[g.id]||{m:[],more:false,ok:false}; paint(g.id,up); if(!up) toBottom(); pull(g.id).then(()=>{ if(!up&&openG()===g.id) toBottom(); }); }
+  R[g.id]=R[g.id]||{m:[],more:false,ok:false}; paint(g.id,up); hold(); if(up) sc().scrollTop=y0; else toBottom(); pull(g.id).then(()=>{ if(!up&&openG()===g.id) toBottom(); }); }
 const catchUp=()=>{ if(!UIDME()) return; unread(); const g=openG(); if(g){ delete readAt[g]; pull(g); } };
 window.CHAT_START=()=>{ if(chan||!window.ATLAS_REAL) return; const rx=p=>{ const n=p.new; if(!n||!n.message_id) return; Object.keys(R).forEach(g=>{ const m=R[g].m.find(x=>x.id===n.message_id); if(m){ m.rx={...m.rx}; const u=who(n.user_id); if(n.emoji) m.rx[u]=n.emoji; else delete m.rx[u]; paint(g); } }); };
   chan=SB().channel('atlas-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'group_messages'},p=>{ const n=p.new; if(!n||!n.id) return; put(n.group_id,[{...fromRow(n),live:1}]); paint(n.group_id); if(n.user_id!==UIDME()&&!(openG()===n.group_id&&document.visibilityState==='visible')) unread(); })
