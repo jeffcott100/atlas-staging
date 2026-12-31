@@ -2103,8 +2103,9 @@ function showOnbDone(){ if(!onbPicked()) return location.replace('#/'); closeShe
     <h1 class="onbdh">Congrats, you have added all of your visited countries</h1>
     <div class="onbdf">${show.map(pkDot).join('')}${ks.length>show.length?`<em>+${ks.length-show.length}</em>`:''}</div>
     <p class="onbdp">Now finish adding the places you've been ${n===1?'there':'in each one'}.</p>
-    <button type="button" class="btn" id="onbDone">See my map</button>`;
-  el.classList.remove('hidden'); $('#onbDone').onclick=()=>location.replace('#/'); }
+    <button type="button" class="btn" id="onbDone">Add my places</button>`;
+  el.classList.remove('hidden'); // Dec 30 (Jeff): straight into the first country's page to add places (homes first, then biggest). The queued tour starts when they get back to the map.
+  $('#onbDone').onclick=()=>{ const p=detailsPending()[0], k=p?p.k:ks[0]; location.replace(!k?'#/':pkTerr(k)?terrHash(pkCode(k),pkTerr(k)):'#/country/'+pkCode(k)); }; }
 function showStart(step){
   const first0=!S.trips.some(t=>t.user===ME&&!t.bornSpan&&!t.outL);
   DETK=''; if(step==='done') return localStorage.getItem('atlas.onb')?showOnbDone():location.replace('#/start');
