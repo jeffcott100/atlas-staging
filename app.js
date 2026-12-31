@@ -932,7 +932,7 @@ function redrawH2H(root, code){ const h=root.querySelector('#h2h'); if(!h) retur
 // Pin popup badge: the place's own badge image, falling back to the type icon circle.
 function pinBadge(code,n,t,c){ const fb=`<span class="sbadge" style="background:${c}">${symSvg(t,16)}</span>`, st=`flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover`;
   if(t==='City'){ const f=cityFile(code,n); if(f) return `<img class="bico" src="assets/citybadges/${esc(f)}" alt="" width="44" height="44" style="${st}" onerror="this.style.visibility='hidden'">`; const pb=(window.PLACE_BADGES||{})[n]; if(pb) return `<img class="bico" src="${esc(badgeSrc(pb))}" alt="" width="44" height="44" style="${st}">`; return fb; }
-  let r=null; try{ r=(siteRows()||{})[n]; }catch(e){} const ic=(r&&r.ico)||(window.PLACE_BADGES||{})[n]; if(ic) return `<img class="bico" src="${esc(badgeSrc(ic))}" alt="" width="44" height="44" style="${st}">`; return fb; } // nature spots with their own badge (Rouge, Lake Bled...) no longer fall back to the generic icon
+  let r=null; try{ r=(siteRows()||{})[n]; }catch(e){} const ic=(r&&r.ico)||(window.PLACE_BADGES||{})[n]; if(ic) return `<img class="bico" src="${esc(badgeSrc(ic))}" alt="" width="44" height="44" style="${st}">`; const ra=rateArt(code,n); return ra.startsWith('data:')?fb:`<img class="bico" src="${esc(ra)}" alt="" width="44" height="44" style="${st}">`; } // a park listed under a short name (Teide, Komodo) uses the badge of its full name, as the lists do
 const cityImg = (code,n) => { const f=cityFile(code,n); return f?`<img class="cimg" src="assets/citybadges/${esc(f)}" alt="" loading="lazy" width="22" height="22" style="width:22px;height:22px;vertical-align:middle;margin-right:4px;border-radius:50%" onerror="this.remove()">`:''; };
 const cityN = code => (window.CITYN||{})[code] || 10;
 const topCities = code => { const R=(window.CITYRANK||{})[code], T=top100(code); if(!R) return T.slice(0,cityN(code)); const m=new Map(T.map(c=>[c[0],c])); return R.map(n=>m.get(n)||[n]).slice(0,cityN(code)); };
@@ -2384,7 +2384,7 @@ const rateSym = t => { const k=t==='City'?'City':t==='UNESCO'?'UNESCO':'National
 // City badge lookup tolerant of display variants: "Washington, D.C." -> Washington, "New York City" -> New York, accents.
 function cityFile(code, n){ const I=window.CITYIMG||{}; if(!n) return ''; if(I[code+'|'+n]) return I[code+'|'+n];
   const f=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-  const AL={'CHE|Old Bern':'Bern','IND|New Delhi':'Delhi','SOM|Mogadishu Old Town':'Mogadishu','SOL|Berbera Old Town':'Berbera','SAH|Dakhla Old Town':'Dakhla','CYN|North Nicosia':'Nicosia'}; if(AL[code+'|'+n]) n=AL[code+'|'+n];
+  const AL={'CHE|Old Bern':'Bern','IND|Pimpri':'Pimpri-Chinchwad','IND|New Delhi':'Delhi','SOM|Mogadishu Old Town':'Mogadishu','SOL|Berbera Old Town':'Berbera','SAH|Dakhla Old Town':'Dakhla','CYN|North Nicosia':'Nicosia'}; if(AL[code+'|'+n]) n=AL[code+'|'+n];
   const v=[n, n.split(',')[0], n.replace(/\s+(City|D\.?C\.?)$/i,''), n.split(',')[0].replace(/\s+City$/i,'')].map(f);
   if(!cityFile.ix||cityFile.src!==I){ cityFile.src=I; cityFile.ix={}; Object.keys(I).forEach(k=>{ const i=k.indexOf('|'); cityFile.ix[k.slice(0,i)+'|'+f(k.slice(i+1))]=I[k]; }); }
   for(const x of v){ const hit=cityFile.ix[code+'|'+x]; if(hit) return hit; } return ''; }
