@@ -1342,9 +1342,8 @@ function showCelebrate(code, fin){ const terr=fin&&pkTerr(fin);
     <h1>${esc(terr||cname(code))}!</h1>
     <div class="num">${terr?'Counts toward '+theName(code):fin?pl(visN(),'country','countries')+' in your atlas':`Country #${n} in your atlas`}</div>
     <div class="msg">${lead?`${ico('crown',18,2.2)} You are already its top explorer in ${esc(curG().name)}.`:`Now go see more of it to become its top explorer in ${esc(curG().name)}.`}</div>
-    ${fin?`<p class="celp">Now finish adding the places you've been in ${terr?esc(terr):theName(code)}.</p><button class="btn" id="celOpen">Add my places</button>`:`<button class="btn" onclick="location.hash='#/country/${code}'">Open ${esc(cname(code))}</button>
-    <button class="btn ghost" style="margin-top:10px" onclick="location.hash='#/passport'">See my atlas</button>`}`;
-  if(fin) $('#celOpen').onclick=()=>{ hideCelebrate(); rateBadge(); }; // the country is already open underneath
+    <p class="celp">Now ${fin?'finish adding':'add'} the places you've been in ${terr?esc(terr):theName(code)}.</p><button class="btn" id="celOpen">Add my places</button>`;
+  $('#celOpen').onclick=fin?()=>{ hideCelebrate(); rateBadge(); }:()=>{ location.hash='#/country/'+code; }; // after Finish the country is already open underneath; a new flag opens it
   el.classList.remove('hidden');
 }
 let LBSORT = 'vis', LBRET = null; // LBRET: rankings view to return to after head to head
