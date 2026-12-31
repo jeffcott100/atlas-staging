@@ -50,8 +50,8 @@ function inviteCard(){ const m=M(), me=m.user(M().ME), gm=m.gMembers(m.curG()), 
    <div class="mkinvcta">Join the group</div></div>`; }
 function showInvite(native){ const m=M(); LINK=linkOf(m.curG());
   if(window.ATLAS_REAL&&!m.curG().code){ m.openSheet(m.curG().id==='friends'?`<h2>Invite friends</h2><div class="sub">You’re not in a group yet. Open the invite link a friend sent you and you’ll join their group. After that, you can share the link from here.</div>`:`<h2>Invite friends</h2><div class="sub">The invite link for <b>${m.esc(m.curG().name)}</b> is switched off right now.</div>`,'full'); return; }
-  m.openSheet(`<h2>Invite friends</h2><div class="sub">Anyone with the link joins <b>${m.esc(m.curG().name)}</b>. Groups hold up to 12.</div>
-   <h3 class="lbgh lbtop">${grpPill()}<span class="mkseats">${m.gMembers(m.curG()).length}/12 seats</span></h3>
+  m.openSheet(`<h2>Invite friends</h2><div class="sub">Anyone with the link joins <b>${m.esc(m.curG().name)}</b>. Groups hold up to ${m.GMAX}.</div>
+   <h3 class="lbgh lbtop">${grpPill()}<span class="mkseats">${m.gMembers(m.curG()).length}/${m.GMAX} seats</span></h3>
    <label class="mklbl">Preview</label>${inviteCard()}
    <label class="mklbl">Invite link</label><div class="mklink"><span>${LINK}</span><button class="sharesm mkcopy" id="mkCopy">${m.ico('copy',14,2.4)||''}Copy link</button></div>
    <button class="btn" id="mkShare"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Share invite</button>

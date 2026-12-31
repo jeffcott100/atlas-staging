@@ -1185,7 +1185,7 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 }
 
 /* next-day rating queue pill */
-#rateBadge{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:6px;border:1.5px solid var(--gold,#d9a520);background:#fffaf3;color:var(--ink);font:800 13px Nunito,sans-serif;border-radius:999px;padding:7px 14px;box-shadow:0 4px 14px rgba(80,60,30,.18);cursor:pointer}
+#rateBadge{position:fixed;bottom:calc(var(--mapb,84px) + 24px);left:24px;z-index:6;display:flex;align-items:center;gap:6px;border:1.5px solid var(--gold,#d9a520);background:#fffaf3;color:var(--ink);font:800 13px Nunito,sans-serif;border-radius:999px;padding:7px 14px;box-shadow:0 4px 14px rgba(80,60,30,.18);cursor:pointer}
 #rateBadge .rbs{font-size:14px}
 /* dockLb: flag centered on the two-line text block (name + Most explored by) */
 #dockLb .rhead{display:flex;align-items:center;padding:6px 2px 6px}
@@ -1976,7 +1976,7 @@ body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute
 .mehead textarea.pbio:focus{border-bottom-color:var(--line)}
 
 /* Dec 30, Jeff: 12 theme colors in two rows of 6, room for the selected ring on every side */
-.swatches.onbsw2{grid-template-columns:repeat(6,40px);justify-content:space-between;gap:14px 0;max-width:340px;margin:6px auto 12px;padding:7px;box-sizing:border-box;width:100%}
+.swatches.onbsw2{grid-template-columns:repeat(14,1fr);gap:14px 0;max-width:340px;margin:6px auto 12px;padding:7px;box-sizing:border-box;width:100%}
 /* number and "trips" centered as one group */
 .tle .tlmid input.tlvn,#addBody .tle .tlmid input.tlvn,.tledit-wrap .tle .tlmid input.tlvn{text-align:center;min-width:0;margin:0}
 /* Finalize step 1 on shorter phones: a little tighter, so nothing scrolls and the map filter stays clear */
@@ -1998,3 +1998,8 @@ body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute
 @media(min-width:900px){ body.onbmap.detmap #globe{top:calc(92px + env(safe-area-inset-top));left:12px;right:12px;bottom:calc(var(--nav) + 10px)!important;border-radius:22px} }
 /* the shortest phones: Finalize step 1 still fits without a scroll */
 @media (max-width:899px) and (max-height:680px){ .onbfin .tle :is(.tlmid,.tlstep .ftb){height:38px} .onbfin .tle .tlstep .ftb{flex-basis:38px;width:38px} .onbfin .tle :is(select,.adb,input.pkn){padding-top:7px!important;padding-bottom:7px!important} .onbfin .tle .obnote{margin:-2px 0 3px;font-size:11.5px} .onbfin .pkstep{margin-bottom:0} .onbfin .onbcards .onbcard .fcard.tlsec,.onbfin.onbcards .onbcard .fcard.tlsec{padding:5px 14px 7px} }
+/* Dec 31: 13 colors, 7 over 6 with the short row centered */
+.onbsw2 .sw{grid-column:span 2;width:min(40px,calc(100% - 6px));justify-self:center}
+.onbsw2 .sw:nth-child(8){grid-column:2/span 2}
+/* tablets: a sheet covers the bottom left corner where the places to rate pill sits */
+@media (min-width:600px) and (max-width:899px){ body:has(#sheet:not(.hidden)) #rateBadge{display:none} }
