@@ -34,6 +34,9 @@ const ofLbl=(x)=>`#${x.rank} of ${x.of} ${x.t==='country'?'countries':x.t==='cit
 const av=(u,sz)=>`<span class="av" style="background:${M().avBg(u)}${sz?`;width:${sz}px;height:${sz}px`:''}">${M().avIn(u)}</span>`;
 const stack=us=>`<span class="mkstack">${us.slice(0,4).map(u=>av(u)).join('')}</span>`;
 const grpPill=()=>{ const m=M(); return `<button type="button" class="gpill"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${m.esc(m.curG().name)}</span><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`; };
+// the picker above a page: same list as Ranks, redraws the page for the chosen group
+const grpRow=(extra='')=>{ const m=M(); return m.noGrp()?'':`<h3 class="lbgh lbtop">${grpPill()}${extra}</h3><div class="gsw" role="listbox" hidden>${m.GRPS.map(g=>`<button type="button" role="option" data-g="${m.esc(g.id)}" class="${g.id===m.curG().id?'on':''}"><span>${m.esc(g.name)}</span>${g.id===m.curG().id?'<b>✓</b>':''}</button>`).join('')}</div>`; };
+const wireGrp=again=>{ const m=M(), p=m.body().querySelector('.gpill'), w=m.body().querySelector('.gsw'); if(!p||!w) return; p.setAttribute('aria-haspopup','listbox'); p.setAttribute('aria-expanded','false'); p.onclick=()=>{ w.hidden=!w.hidden; p.setAttribute('aria-expanded',!w.hidden); }; w.querySelectorAll('button').forEach(b=>b.onclick=()=>{ m.setGrp(b.dataset.g); again(); }); };
 const art=(x,big)=>{ const m=M(), src=x.n?m.art(x.c,x.n):(m.banner(x.c)||''); return `<span class="mkart mkbadge${big?' big':''}">${src?`<img class="mkbimg${x.n?"":" mkban"}" src="${src}" alt="">`:m.circFlag(x.c)}<i class="mkfl">${m.placeFlag?m.placeFlag(x.c,x.n):m.circFlag(x.c)}</i></span>`; };
 const atlasTog=fy=>`<div class="mktog"><a${fy?'':' class="on"'} href="#/passport">Explored</a><a${fy?' class="on"':''} href="#/foryou">For you</a></div>`;
 const subl=(x,inCat)=>{ const m=M(); return x.t==='country'?'<span class="mkcn">Country</span>':`<span class="mkcn">${m.esc(m.cname(x.c))}</span>${inCat&&(x.t==='city'||x.t==='nature')?'':' · '+TL[x.t]}`; }; // inCat: list already filtered to City / Nature, so no gray type label
@@ -49,13 +52,14 @@ function inviteCard(){ const m=M(), me=m.user(M().ME), gm=m.gMembers(m.curG()), 
    <div class="mkinvflags">${GC.slice(0,9).map(c=>m.circFlag(c)).join('')}${GC.length>9?`<span class="mkmore">+${GC.length-9}</span>`:''}</div>
    <div class="mkinvcta">Join the group</div></div>`; }
 function showInvite(native){ const m=M(); LINK=linkOf(m.curG());
-  if(window.ATLAS_REAL&&!m.curG().code){ m.openSheet(m.curG().id==='friends'?`<h2>Invite friends</h2><div class="sub">You’re not in a group yet. Open the invite link a friend sent you and you’ll join their group. After that, you can share the link from here.</div>`:`<h2>Invite friends</h2><div class="sub">The invite link for <b>${m.esc(m.curG().name)}</b> is switched off right now.</div>`,'full'); return; }
+  if(window.ATLAS_REAL&&!m.curG().code){ if(m.noGrp()){ m.openSheet(`<h2>Invite friends</h2><div class="sub">You’re not in a group yet. Create one to get an invite link for your friends, or open a friend’s link to join theirs.</div><div class="gnew" id="gNew"></div>`,'full'); m.newGroup($('#gNew')); return; } m.openSheet(`<h2>Invite friends</h2><div class="sub">The invite link for <b>${m.esc(m.curG().name)}</b> is switched off right now.</div>${grpRow()}`,'full'); wireGrp(()=>showInvite()); return; }
   m.openSheet(`<h2>Invite friends</h2><div class="sub">Anyone with the link joins <b>${m.esc(m.curG().name)}</b>. Groups hold up to ${m.GMAX}.</div>
-   <h3 class="lbgh lbtop">${grpPill()}<span class="mkseats">${m.gMembers(m.curG()).length}/${m.GMAX} seats</span></h3>
+   ${grpRow(`<span class="mkseats">${m.gMembers(m.curG()).length}/${m.GMAX} seats</span>`)}
    <label class="mklbl">Preview</label>${inviteCard()}
    <label class="mklbl">Invite link</label><div class="mklink"><span>${LINK}</span><button class="sharesm mkcopy" id="mkCopy">${m.ico('copy',14,2.4)||''}Copy link</button></div>
    <button class="btn" id="mkShare"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Share invite</button>
 `,'full');
+  wireGrp(()=>showInvite());
   const URL=location.protocol+'//'+LINK, TXT=m.user(M().ME).name+' invited you to '+m.curG().name+' on Atlas: '+URL;
   $('#mkCopy').onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(URL):Promise.reject()).then(()=>m.toast('Invite link copied'),()=>m.toast('Invite link copied')); };
   m.body().querySelectorAll('[data-via]').forEach(b=>b.onclick=()=>{ const k=b.dataset.via, t=encodeURIComponent(TXT);
@@ -78,7 +82,7 @@ function injectEntries(r){ const m=M(), b=m.body();
   if(r==='otherprofile'){ const vm=b.querySelector('#viewMap'); const uid=location.hash.split('/')[2]; if(vm&&!b.querySelector('.mkfr')) vm.insertAdjacentHTML('afterend',`<button class="btn ghost mkfr" onclick="location.hash='#/friend/${uid}'">${AI('medal',18)} ${m.esc(m.user(uid).name)}'s rankings</button>`); }
 }
 // ---------- 2) for you ----------
-let FYT='country';
+let FYT='city'; // places only: countries are not rated
 // place wish list (countries use the app's WISH)
 const WP=()=>{ try{ return JSON.parse(localStorage.getItem('atlas.wishp'))||[]; }catch(e){ return []; } };
 const wkey=(c,n)=>c+'|'+(n||'');
@@ -94,24 +98,25 @@ window.MKFR=(c,n)=>{ const m=M(); if(!c||!n) return ''; const l=m.S.users.map(u=
 // country centroids from UNESCO coordinates, for "nearby" similarity
 function cent(c){ const C=cent.m||(cent.m=(()=>{ const a={}; (window.WHC||[]).forEach(r=>(r[1]||[]).forEach(k=>{ (a[k]=a[k]||[0,0,0]); a[k][0]+=r[2]; a[k][1]+=r[3]; a[k][2]++; })); const o={}; for(const k in a) o[k]={lat:a[k][0]/a[k][2],lon:a[k][1]/a[k][2]}; return o; })()); return C[c]; }
 const km=(a,b)=>{ const R=Math.PI/180,h=Math.sin((b.lat-a.lat)*R/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lon-a.lon)*R/2)**2; return 12742*Math.asin(Math.min(1,Math.sqrt(h))); };
-function recs(){ const m=M(), mine=ratingsC(M().ME), seen=new Set(mine.map(x=>x.c+'|'+(x.n||''))), mineC=new Set(mine.filter(x=>x.t==='country').map(x=>x.c));
-  const C={}; friends().forEach(u=>ratingsC(u.id).forEach(x=>{ const k=x.c+'|'+(x.n||''); if(seen.has(k)) return; (C[k]=C[k]||{c:x.c,n:x.n,t:x.t,by:[]}).by.push({u,x}); }));
-  const MI={}; mine.forEach(x=>MI[x.c+'|'+(x.n||'')]=RT[x.v][2]);
-  const SIM={}; friends().forEach(u=>{ let d=0,k=0; ratingsC(u.id).forEach(x=>{ const j=MI[x.c+'|'+(x.n||'')]; if(j){ d+=Math.abs(j-RT[x.v][2]); k++; } }); SIM[u.id]={w:k?Math.max(.05,1-d/k/3):.3,k}; });
+// Friends we can calibrate with: someone else in this group rated a place I rated too
+const rkey=x=>x.c+'|'+(window.ATLAS_CANON?window.ATLAS_CANON.of(x.c,x.n):x.n);
+const calib=()=>{ const mine=new Set(ratingsC(M().ME).filter(x=>x.n).map(rkey)); return !!mine.size&&friends().some(u=>ratingsC(u.id).some(x=>x.n&&mine.has(rkey(x)))); };
+function recs(){ const m=M(), mine=ratingsC(M().ME), seen=new Set(mine.map(x=>x.c+'|'+(x.n||'')));
+  const C={}; friends().forEach(u=>ratingsC(u.id).forEach(x=>{ const k=x.c+'|'+(x.n||''); if(!x.n||seen.has(k)) return; (C[k]=C[k]||{c:x.c,n:x.n,t:x.t,by:[]}).by.push({u,x}); }));
+  const MI={}; mine.forEach(x=>{ if(x.n) MI[rkey(x)]=RT[x.v][2]; });
+  const SIM={}; friends().forEach(u=>{ let d=0,k=0; ratingsC(u.id).forEach(x=>{ const j=x.n&&MI[rkey(x)]; if(j){ d+=Math.abs(j-RT[x.v][2]); k++; } }); SIM[u.id]={w:k?Math.max(.05,1-d/k/3):.3,k}; });
   // taste: what I loved / liked, by type, country and continent
   const good=mine.filter(x=>x.v==='love'||x.v==='rec'), tw={}, cw={}, kw={};
   good.forEach(x=>{ const w=x.v==='love'?2:1; tw[x.t]=(tw[x.t]||0)+w; cw[x.c]=(cw[x.c]||0)+w; const k=m.continentOf(x.c); kw[k]=(kw[k]||0)+w; });
   const tmax=Math.max(1,...Object.values(tw)), kmax=Math.max(1,...Object.values(kw)), cmax=Math.max(1,...Object.values(cw));
   // Dec 27: match by vibe. A rec only cites (and only scores against) loved/liked places that share a vibe with it.
   const VB=(c,n,t)=>window.VIBES?VIBES(c,n,t):new Set(), vw={}; good.forEach(x=>{ if(!x.n) return; x.vb=VB(x.c,x.n,x.t); x.vb.forEach(v=>vw[v]=(vw[v]||0)+(x.v==='love'?2:1)); }); const vmax=Math.max(1,...Object.values(vw));
-  const cvib=c=>{ const Q=(window.PLACES||{})[c]||{}, s=new Set(); [['city',(Q.city||[]).slice(0,6)],['site',(Q.site||[]).slice(0,4)],['nature',(Q.nature||Q.nat||[]).slice(0,3)]].forEach(([t,l])=>l.forEach(n=>VB(c,n,t).forEach(v=>s.add(v)))); return s; };
   const lovedOf=(c,n,t)=>{ const mv=VB(c,n,t); if(!mv.size) return null; return good.filter(x=>x.n&&x.vb&&[...x.vb].some(v=>mv.has(v))).map(x=>({x,sh:[...x.vb].filter(v=>mv.has(v)),st:x.t===t?1:0,nr:x.c===c||(cent(c)&&cent(x.c)&&km(cent(c),cent(x.c))<1500)?1:0})).sort((a,b)=>b.sh.length-a.sh.length||b.st-a.st||b.nr-a.nr||b.x.sc-a.x.sc).map(o=>Object.assign({},o.x,{vibe:o.sh[0]}))[0]||null; };
-  const content=(c,t,n)=>{ const k=m.continentOf(c), mv=n?VB(c,n,t):cvib(c); let vs=0; mv.forEach(v=>{ vs=Math.max(vs,(vw[v]||0)/vmax); }); return .3*((tw[t]||0)/tmax)+.15*((kw[k]||0)/kmax)+.1*((cw[c]||0)/cmax)+.45*vs; };
+  const content=(c,t,n)=>{ const k=m.continentOf(c), mv=VB(c,n,t); let vs=0; mv.forEach(v=>{ vs=Math.max(vs,(vw[v]||0)/vmax); }); return .3*((tw[t]||0)/tmax)+.15*((kw[k]||0)/kmax)+.1*((cw[c]||0)/cmax)+.45*vs; };
   // content candidates: unvisited cities / UNESCO / nature in or near countries I loved
   const P=window.PLACES||{}, seeds=[...new Set(good.map(x=>x.c))], pool=new Set(seeds);
   seeds.forEach(s=>Object.keys(P).forEach(c=>{ if(cent(c)&&cent(s)&&km(cent(c),cent(s))<1500) pool.add(c); }));
-  pool.forEach(c=>{ const Q=P[c]||{}; [['city',(Q.city||[]).slice(0,6)],['site',(Q.site||[]).slice(0,4)],['nature',(Q.nature||Q.nat||[]).slice(0,3)]].forEach(([t,l])=>l.forEach(n=>{ const k=c+'|'+n; if(seen.has(k)||m.hasMine(c,n)) return; C[k]=C[k]||{c,n,t,by:[]}; }));
-    if(!mineC.has(c)&&!C[c+'|']) C[c+'|']={c,n:null,t:'country',by:[]}; });
+  pool.forEach(c=>{ const Q=P[c]||{}; [['city',(Q.city||[]).slice(0,6)],['site',(Q.site||[]).slice(0,4)],['nature',(Q.nature||Q.nat||[]).slice(0,3)]].forEach(([t,l])=>l.forEach(n=>{ const k=c+'|'+n; if(seen.has(k)||m.hasMine(c,n)) return; C[k]=C[k]||{c,n,t,by:[]}; })); });
   return Object.values(C).map(r=>{ const love=r.by.filter(b=>b.x.v==='love'), cs=content(r.c,r.t,r.n);
     let fs=null; if(r.by.length){ let ws=0,wv=0; r.by.forEach(b=>{ const w=SIM[b.u.id].w; ws+=w; wv+=w*RT[b.x.v][2]; }); fs=(wv/ws-1)/3; }
     r.score=Math.round(100*(fs==null?.25+.55*cs:.6*fs+.4*cs));
@@ -119,20 +124,22 @@ function recs(){ const m=M(), mine=ratingsC(M().ME), seen=new Set(mine.map(x=>x.
     r.why=[love.length>1?`${love.length} friends loved it`:love.length?`${love[0].u.name} loved it`:lk?`Like ${lk.n}, which you ${lk.v==='love'?'loved':'liked'} · ${(window.VIBE_LABEL||{})[lk.vibe]||lk.vibe}`:r.by.length?`${r.by.length} friend${r.by.length>1?'s':''} rated it ${RT[r.by[0].x.v][1].toLowerCase()}`:`You loved ${m.continentOf(r.c)}`];
     r.src=r.by.length?'friends':'taste'; r.love=love; return r; }).filter(r=>!r.by.length||r.by.some(b=>b.x.v!=='no')).sort((a,b)=>b.score-a.score||b.love.length-a.love.length); }
 // compact swipeable strip (Explored page)
-function recStrip(){ const m=M(), R=recs(), A=R.filter(r=>r.src==='friends'), B=R.filter(r=>r.src!=='friends'), L=[]; for(let i=0;i<Math.max(A.length,B.length);i++){ if(A[i]) L.push(A[i]); if(B[i]) L.push(B[i]); } const pick=[], seenT={}; L.forEach(r=>{ if(pick.length<10&&(seenT[r.c]||0)<2){ pick.push(r); seenT[r.c]=(seenT[r.c]||0)+1; } });
+function recStrip(){ if(!calib()) return ''; const m=M(), R=recs(), A=R.filter(r=>r.src==='friends'), B=R.filter(r=>r.src!=='friends'), L=[]; for(let i=0;i<Math.max(A.length,B.length);i++){ if(A[i]) L.push(A[i]); if(B[i]) L.push(B[i]); } const pick=[], seenT={}; L.forEach(r=>{ if(pick.length<10&&(seenT[r.c]||0)<2){ pick.push(r); seenT[r.c]=(seenT[r.c]||0)+1; } });
   if(!pick.length) return '';
-  return `<div class="mkstrip"><div class="mksth"><h3>${AI('spark',18)} Recommended for you</h3><a href="#/foryou">See all ›</a></div><div class="mkrow">${pick.map(r=>`<a class="card mkmini${r.t==='nature'?' mknat':''}" href="${placeHref(r)}">${art(r,1)}<b>${m.esc(nm(r))}</b><span class="sub">${r.n?m.esc(m.cname(r.c))+' · ':''}${TL[r.t]}</span><span class="mkpct">${r.score}% match</span><small class="mkwhy1">${r.by.length?stack((r.love.length?r.love:r.by).map(b=>b.u)):''}${m.esc(r.why[0])}</small><span class="mkacts">${r.n?`<button type="button" class="mkbeen" data-c="${r.c}" data-n="${m.esc(r.n)}">✓ Explored</button>`:''}<button type="button" class="mkwish${isWished(r.c,r.n)?' on':''}" data-c="${r.c}" data-n="${m.esc(r.n||'')}">${isWished(r.c,r.n)?'★':'☆'} Wish</button></span></a>`).join('')}</div></div>`; }
+  return `<div class="mkstrip"><div class="mksth"><h3>${AI('spark',18)} Recommended for you</h3><a href="#/foryou">See all ›</a></div><div class="mkrow">${pick.map(r=>`<a class="card mkmini" href="${placeHref(r)}">${art(r,1)}<b>${m.esc(nm(r))}</b><span class="sub">${r.n?m.esc(m.cname(r.c))+' · ':''}${TL[r.t]}</span><span class="mkpct">${r.score}% match</span><small class="mkwhy1">${r.by.length?stack((r.love.length?r.love:r.by).map(b=>b.u)):''}${m.esc(r.why[0])}</small><span class="mkacts">${r.n?`<button type="button" class="mkbeen" data-c="${r.c}" data-n="${m.esc(r.n)}">✓ Explored</button>`:''}<button type="button" class="mkwish${isWished(r.c,r.n)?' on':''}" data-c="${r.c}" data-n="${m.esc(r.n||'')}">${isWished(r.c,r.n)?'★':'☆'} Wish</button></span></a>`).join('')}</div></div>`; }
 function wireActs(root,again){ root.querySelectorAll('.mkwish[data-c]').forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=toggleWish(b.dataset.c,b.dataset.n||null); b.classList.toggle('on',on); b.innerHTML=(on?'★':'☆')+(b.classList.contains('mkwishsm')?'':b.textContent.includes('list')?' Wish list':' Wish'); });
   root.querySelectorAll('.mkbeen').forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); beenThere(b.dataset.c,b.dataset.n); if(again) setTimeout(again,350); }); }
-function showForYou(){ const m=M(), all=recs(), L=all.filter(r=>r.t===FYT);
-  const card=(r,i)=>`<a class="card mkrec${i===0?' mktop':''}${r.t==='nature'?' mknat':''}" href="${placeHref(r)}"><div class="row">${art(r)}<div style="flex:1;min-width:0"><b>${m.esc(nm(r))}</b><div class="sub">${subl(r,1)}</div></div><div class="mkmatch"><b>${r.score}%</b><small>match <button type="button" class="mkinfo" aria-label="How match works">i</button></small></div></div>
+function showForYou(){ const m=M(); if(!calib()){ m.openSheet(`${atlasTog(1)}<h2>For you</h2>${grpRow()}
+   <div class="card mklock"><span class="mklocki">${m.ico('userplus',30,2.2)}</span><b>Travel is more fun with friends</b><p>Invite friends to see recommended places based on their taste.</p><a class="btn" href="#/invite">Invite friends</a></div>`,'full'); wireGrp(showForYou); return; }
+  const all=recs(), L=all.filter(r=>r.t===FYT);
+  const card=(r,i)=>`<a class="card mkrec${i===0?' mktop':''}" href="${placeHref(r)}"><div class="row">${art(r)}<div style="flex:1;min-width:0"><b>${m.esc(nm(r))}</b><div class="sub">${subl(r,1)}</div></div><div class="mkmatch"><b>${r.score}%</b><small>match <button type="button" class="mkinfo" aria-label="How match works">i</button></small></div></div>
     <div class="mkwhy">${stack((r.love.length?r.love:r.by).map(b=>b.u))}<span><b>${m.esc(r.why[0])}</b></span></div>
     <div class="mkvotes">${r.by.length?'':`<span>${r.src==='taste'?'Based on your ratings':''}</span>`}${r.by.map(b=>`<span title="${m.esc(b.u.name)}">${RT[b.x.v][0]} ${m.esc(b.u.name)}</span>`).join('')}<span class="mkacts">${r.n?`<button type="button" class="mkbeen" data-c="${r.c}" data-n="${m.esc(r.n)}">✓ Explored</button>`:''}<button type="button" class="mkwish${isWished(r.c,r.n)?' on':''}" data-c="${r.c}" data-n="${m.esc(r.n||'')}">${isWished(r.c,r.n)?'★':'☆'} Wish list</button></span></div></a>`;
   m.openSheet(`${atlasTog(1)}<h2>For you</h2><div class="sub">Places you've yet to explore, recommended by how friends with taste similar to yours rated them.</div>
-   <h3 class="lbgh lbtop">${grpPill()}</h3>
-   <div class="seg mkseg">${[['country','Countries'],['city','Cities'],['site','UNESCO'],['nature','Nature']].map(([k,l])=>`<button data-k="${k}" class="${FYT===k?'on':''}">${l}</button>`).join('')}</div>
+   ${grpRow()}
+   <div class="seg mkseg">${[['city','Cities'],['site','UNESCO'],['nature','Nature']].map(([k,l])=>`<button data-k="${k}" class="${FYT===k?'on':''}">${l}</button>`).join('')}</div>
    <div class="clist">${L.slice(0,20).map(card).join('')||'<div class="sub">Nothing yet</div>'}</div>`,'full');
-  wireActs(m.body(),showForYou);
+  wireActs(m.body(),showForYou); wireGrp(showForYou);
   m.body().querySelectorAll('.mkseg button').forEach(b=>b.onclick=()=>{ FYT=b.dataset.k; showForYou(); });
   m.body().querySelectorAll('.mkinfo').forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); let t=document.querySelector('.mktip'); if(t){ t.remove(); if(t._b===b) return; } t=document.createElement('div'); t.className='mktip'; t._b=b; t.textContent=MATCHTIP; document.body.appendChild(t); const r=b.getBoundingClientRect(); t.style.top=(r.bottom+8)+'px'; t.style.left=Math.max(10,Math.min(innerWidth-270,r.right-250))+'px'; setTimeout(()=>addEventListener('click',()=>t.remove(),{once:true}),0); }); }
 // ---------- 3) friends' rankings ----------
@@ -144,7 +151,7 @@ function showPlace(c,n){ const m=M(), t=n?typeOf(c,n):'country', rows=[], PI=n&&
   m.openSheet(`<div class="row mehead">${art({c,n},1)}<div style="flex:1;min-width:0"><h2 style="margin:0">${m.esc(n||m.cname(c))}</h2><div class="sub">${n?`<span class="mkcn">${m.esc(PI&&PI.where||m.cname(c))}</span>${t==='territory'?' · Territory':''}`:subl({c,n,t})}</div></div><button type="button" class="mkwish mkwishsm${isWished(c,n)?' on':''}" data-c="${c}" data-n="${m.esc(n||'')}" aria-label="${isWished(c,n)?'On wish list':'Add to wish list'}">${isWished(c,n)?'★':'☆'}</button></div>
    ${PI?PI.html:''}
    ${n?'':`<select class="mkplace" aria-label="Place">${opts.map(([v,l,ic])=>`<option value="${m.esc(v)}" data-ico="${m.esc(ic||'')}"${(n||'')===v?' selected':''}>${m.esc(l)}</option>`).join('')}</select>`}
-   <h3 class="lbgh lbtop">${grpPill()}</h3>
+   ${m.noGrp()?'':`<h3 class="lbgh lbtop">${grpPill()}</h3>`}
    <div class="card mkverdict"><div class="mkvh"><b>Ratings</b><span>${rated.length} of ${rows.length} rated</span></div>
     ${rated.length?['love','rec','neutral','no'].map(k=>{ const g=rated.filter(r=>r.x.v===k).map(r=>({r,l:r.u.id===M().ME?'Me':m.dn(r.u)})).sort((a,b)=>a.l.localeCompare(b.l)); return g.length?`<div class="mkrg v-${k}"><div class="mkrgh">${RT[k][0]}<b>${RT[k][1]}</b><em>${g.length}</em></div><div class="mkpills">${g.map(({r,l})=>`<a class="mkpill" href="#/friend/${r.u.id}">${av(r.u)}<b>${m.esc(l)}</b></a>`).join('')}</div></div>`:''; }).join(''):'<div class="sub" style="margin-top:8px">No friend has rated this yet.</div>'}</div>
    ${n&&window.AtlasRate&&(M().hasMine(c,n)||AtlasRate.get(c,n))?`<div class="card mkmyrt"><div class="mkvh"><b>My rating</b><span>${AtlasRate.get(c,n)?'Tap to change':'Tap to rate'}</span></div><div class="mkrtp">${['love','rec','neutral','no'].map(k=>`<button type="button" class="mkrtb${AtlasRate.get(c,n)===k?' on':''}" data-v="${k}" aria-pressed="${AtlasRate.get(c,n)===k}">${RT[k][0]}<b>${RT[k][1]}</b></button>`).join('')}</div></div>`:''}
@@ -167,7 +174,7 @@ const navOn=r=>document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle
 window.MKROUTE=h=>{ const r=h[0];
   const enh=()=>setTimeout(()=>window.dispatchEvent(new Event('mk-enh')),0);
   if(r==='invite'){ navOn('profile'); showInvite(h[1]==='share'); return true; }
-  if(r==='foryou'){ navOn('passport'); showForYou(); enh(); return true; }
+  if(r==='foryou'){ navOn('passport'); document.body.classList.add('sheetroot'); /* a tab beside Explored, so no Back */ showForYou(); enh(); return true; }
   if(r==='place'){ navOn('passport'); showPlace(h[1],h[2]?decodeURIComponent(h[2]):null); return true; }
   if(r==='friend'){ navOn('leaderboard'); showFriend(h[1]); return true; }
   if(r==='passport') setTimeout(()=>{ const b=M().body(); if(!b) return; if(!b.querySelector('.mktog')) b.insertAdjacentHTML('afterbegin',atlasTog(0)); /* Recommended strip parked: recStrip() kept for later placement */ },0);

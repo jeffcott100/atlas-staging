@@ -105,10 +105,12 @@ body.mkplace1 #rateBadge{display:none!important}
 .mkacts:not(.mkpacts) .mkwish.on{border-color:#2c7a39}
 .mkvotes span.mkacts{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;width:232px;max-width:100%;flex:none}
 @media (max-width:420px){.mkvotes{flex-wrap:wrap}.mkvotes span.mkacts{width:100%;margin:6px 0 0}}
-/* Nature items: green outline + highlight */
-.mkrec.mknat,.mkmini.mknat{border:2px solid #2c7a39;background:#f1f9f2}
-.mkrec.mknat.mktop{border-color:#2c7a39}
-.mkseg button[data-k="nature"].on{background:#2c7a39!important;color:#fff!important}
+/* the match value takes only the room it needs, so a long name gets the rest of the row */
+.clist .card.mkrec .row>.mkmatch{flex:none}
+/* For you before any friend has rated a place in common */
+.mklock{margin-top:16px;padding:28px 22px 22px;text-align:center}.mklocki{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--jeff) 14%,#fff);color:var(--jeff)}
+.mklock>b{display:block;font:600 21px/1.2 Fredoka,sans-serif;text-wrap:balance}.mklock p{margin:8px auto 0;max-width:290px;font:700 15px/1.4 Nunito,sans-serif;color:var(--soft);text-wrap:balance}.mklock .btn{box-sizing:border-box;max-width:320px;margin:18px auto 0;text-decoration:none}
+.gnone{text-wrap:pretty;margin:8px 0 14px}#mdPop .gnone{margin:4px 0 2px}
 /* Dec 27: my rating pills on the place page */
 .mkmyrt{margin-top:12px}.mkmyrt .mkvh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
 .mkrtp{display:flex;flex-wrap:wrap;gap:8px}

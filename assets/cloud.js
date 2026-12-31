@@ -12,7 +12,7 @@ const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co'
 window.ATLAS_SB=SB;
 const TABKEYS=['atlas.rl','atlas.detNudge','atlasRecovery']; // belong to one tab (sessionStorage), never saved to the account
 const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !TABKEYS.includes(k) && k!=='atlas.rateAsked';
-const APPS=['app.js?v=20261231172310','assets/social.js?v=20261231172310','assets/dropdown.js?v=20261231172310'];
+const APPS=['app.js?v=20261231174158','assets/social.js?v=20261231174158','assets/dropdown.js?v=20261231174158'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
 const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=_get(k); } return o; };
@@ -104,6 +104,11 @@ addEventListener('visibilitychange',freshen); addEventListener('hashchange',()=>
 window.ATLAS_UID=()=>uid;
 // chat: someone wrote who joined after this page loaded
 window.ATLAS_PEOPLE_RELOAD=async()=>{ try{ if(await loadPeople()&&window.ATLAS_PEOPLE_CHANGED) ATLAS_PEOPLE_CHANGED(); }catch(e){} };
+// Start a group: the server makes it, adds me, and makes its invite link. Everyone else joins by opening that link.
+window.ATLAS_NEW_GROUP=async name=>{ let r; try{ r=await SB.rpc('create_group',{p_name:name}); }catch(x){ r={error:{},status:0}; }
+  if(r.error) return {err:!r.status?'Could not connect. Check your connection, then try again.':trouble({...r.error,status:r.status})};
+  const d=r.data||{}; if(!d.ok) return {err:d.reason==='limit'?'You’ve created as many groups as one person can.':'Use a name with 1 to 40 characters.'};
+  window.ATLAS_GROUPS=[...(window.ATLAS_GROUPS||[]),{id:d.id,name:txt(d.name,40),code:d.code,members:['jeff']}]; try{ await loadPeople(); }catch(e){ console.warn('members',e); } return {id:d.id,name:txt(d.name,40)}; };
 function clearLocal(){ Object.keys(snapshot()).forEach(k=>_rm(k)); }
 
 // ---- invite flow: ?invite=<anything> always starts clean: landing -> signup -> onboarding -> map with the demo group ----
