@@ -48,7 +48,8 @@ window.SCORE3 = (function(){
   // v6 (Dec 27): cw steepened to 2/k^1.1; CAL re-solved for all 34 of Jeff's countries (15 new anchors, rest held at their v5.1 score).
   // v5.1: CAL re-solved under v5 so Jeff's anchors hold (FRA=15 per Jeff, Paris week lower, GBR 23, MEX 14, JPN 15, IDN 17); un-anchored countries keep their live v3.6 score. Was: v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
   // v8 (Dec 30): re-solved on Jeff's 34 countries so each total stayed where he set it (Italy excepted: one site had carried it to 15). Everywhere else uses cal0, the middle of these.
-  const CAL = {URY:0.228,USA:0.185,GBR:0.231,ARE:0.341,CHE:0.522,SWE:0.351,SVN:0.598,SGP:0.212,RWA:0.127,QAT:0.322,PRT:0.696,NOR:0.221,NGA:0.448,NLD:0.63,MNE:0.234,MEX:0.266,KEN:0.252,JPN:0.502,ITA:1.5,IDN:0.681,IND:0.397,GTM:0.258,DEU:0.366,FRA:0.334,SLV:0.217,DNK:0.24,HRV:0.595,CAN:0.251,BRA:0.248,BIH:0.738,BEL:0.26,BRB:0.15,ARG:0.225};
+  // Dec 31 (Jeff): 16 countries re-solved on his re-entered trips to his new targets (BRB 65, SGP 62, SLV 50, HRV 32, ARE 30, MNE 27, RWA 26, QAT 24, DEU/NLD/GTM 23, NOR 22, SVN 21, FRA 20, ARG 12, MYS 1.9); every other value unchanged.
+  const CAL = {URY:0.228,USA:0.185,GBR:0.231,ARE:0.265,CHE:0.522,SWE:0.351,SVN:0.779,SGP:0.418,RWA:0.207,QAT:0.366,PRT:0.696,NOR:0.336,NGA:0.448,NLD:0.633,MNE:0.249,MEX:0.266,KEN:0.252,JPN:0.502,ITA:1.5,IDN:0.681,IND:0.397,GTM:0.226,DEU:0.289,FRA:0.178,SLV:0.205,DNK:0.24,HRV:0.542,CAN:0.251,BRA:0.248,BIH:0.738,BEL:0.26,BRB:0.208,ARG:0.191,MYS:0.452};
   const P = window.SCORE3P = Object.assign({b0:0.16, h:1.6, ltau:2.8, la:0.1, lk:2, home:20, q:3.5, dcap:4, born:1, cm:1, sm:1, gen1:1, CC:0.5, wi:3, wm:1.5, ws:0.4, cal0:0.27}, window.SCORE3P||{});
   function score(code, ctx){
     const [n] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);

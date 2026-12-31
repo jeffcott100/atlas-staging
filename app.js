@@ -624,7 +624,8 @@ const circFlag = c => flagRaw(c);
 const pfImg = c => `<span class="pfc">${circFlag(c)}</span>`; // profile flags: same circle crop + size as home map flags (batch4)
 // Dec 30 (Jeff): his own flag row in his own order, years untouched. One account only; a country added later follows by date.
 const FLAGORD={'2d684367-8288-4981-87da-ef8f4e089991':'USA CAN FRA BEL NLD CHE GBR BRA MEX DNK SWE NOR QAT MYS JPN IND ARE ARG URY SGP IDN SLV NGA RWA KEN GTM BRB MNE HRV BIH SVN ITA PRT DEU'.split(' ')};
-const flagPos=c=>{ const l=FLAGORD[window.ATLAS_UID?ATLAS_UID():'']||FLAGORD[window.ATLAS_FLAGTEST]; const i=l?l.indexOf(c):0; return i<0?999:i; };
+const flagOrd=()=>FLAGORD[window.ATLAS_UID?ATLAS_UID():'']||FLAGORD[window.ATLAS_FLAGTEST];
+const flagPos=c=>{ const l=flagOrd(); const i=l?l.indexOf(c):0; return i<0?999:i; };
 function renderHdr(){
   const fd = firstDates(), mine = allCountries().filter(c=>counted(c)&&stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'USA'; return flagPos(a)-flagPos(b) || (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
   $('#visCount').textContent = mine.filter(counted).length;
@@ -644,10 +645,10 @@ function statPop(kind, btn){
   let pp=$('#statPop'); if(pp && pp.dataset.k===kind){ closeStatPop(); return; } closeStatPop();
   const fd=firstDates(), mine=allCountries().filter(c=>stats(ME,c)).sort((a,b)=>String(fd[a]).localeCompare(String(fd[b])));
   const fyr=c=>{ const k=fd[c]?String(fd[c]).slice(0,4):''; return /^\d{4}$/.test(k)&&k!=='9999'?k:''; }, byRecent=mine.slice().sort((a,b)=>{ const x=fyr(a), y=fyr(b); if(x&&y&&x!==y) return y.localeCompare(x); if(!!x!==!!y) return x?-1:1; if(x&&y&&fd[a]!==fd[b]) return String(fd[b]).localeCompare(String(fd[a])); return cname(a).localeCompare(cname(b)); }); // first visit year, most recent first (Jeff, batch4)
-  const list = kind==='vis' ? byRecent : kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.filter(c=>stats(ME,c)).sort((a,b)=>cname(a).localeCompare(cname(b)));
+  const list = kind==='vis' ? byRecent.sort((a,b)=>flagPos(a)-flagPos(b)) : /* his own flag order when he set one (Jeff, Dec 31) */ kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.filter(c=>stats(ME,c)).sort((a,b)=>cname(a).localeCompare(cname(b)));
   const MS = c => (stats(ME,c)||{}).score||0; if(kind==='won') list.sort((a,b)=>MS(b)-MS(a));
   const fy = firstYears(), oth = c => board(c).map(x=>user(x.uid)).filter(u=>u&&u.id!==ME);
-  const T={vis:['Visited','Countries I have been to, by year of first visit, most recent first'],won:['Top explorer','Countries where I am the top explorer in '+curG().name],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
+  const T={vis:['Visited',flagOrd()?'Countries I have been to, with the year of my first visit':'Countries I have been to, by year of first visit, most recent first'],won:['Top explorer','Countries where I am the top explorer in '+curG().name],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
   pp=document.createElement('div'); pp.id='statPop'; pp.dataset.k=kind;
   pp.innerHTML=`<div class="sph"><b>${T[0]} <em>${list.length}</em></b><button aria-label="Close">✕</button></div><small>${T[1]}</small><div class="spl">${list.map(c=>`<a href="#/country/${c}" title="${esc(cname(c))}">${flagImg(c,22)}<span>${esc(cname(c))}</span>${kind==='won'?`<i class="spv">${pct(MS(c))}</i>`:kind==='vis'?`<i class="spv">${fyr(c)||((stats(ME,c)||{}).bornOnly?'Born':'')}</i>`:`<i class="spav">${oth(c).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</i>`}</a>`).join('')||'<div class="sub">None yet</div>'}</div>`;
   document.body.appendChild(pp); const r=btn.getBoundingClientRect(); pp.style.top=Math.round(r.bottom+8)+'px'; { const w=pp.offsetWidth, vw=document.documentElement.clientWidth; pp.style.left=Math.max(8,Math.min(Math.round(r.right-w),vw-w-8))+'px'; }
