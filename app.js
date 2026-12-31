@@ -2102,6 +2102,7 @@ function showOnbDone(){ if(!onbPicked()) return location.replace('#/'); closeShe
     <div class="onbdn"><b>${n}</b><small>${n===1?'country':'countries'}</small></div>
     <h1 class="onbdh">Congrats, you have added all of your visited countries</h1>
     <div class="onbdf">${show.map(pkDot).join('')}${ks.length>show.length?`<em>+${ks.length-show.length}</em>`:''}</div>
+    <p class="onbdp">Now finish adding the places you've been ${n===1?'there':'in each one'}.</p>
     <button type="button" class="btn" id="onbDone">See my map</button>`;
   el.classList.remove('hidden'); $('#onbDone').onclick=()=>location.replace('#/'); }
 function showStart(step){
