@@ -1,4 +1,4 @@
-// Explorers Club group chat: front-end only prototype. Seeded fictional messages; user's own messages + reactions in localStorage.
+// Group chat. Signed in: real messages from Supabase (see LIVE below). Guest demo: seeded fictional messages, own messages + reactions in localStorage.
 (function(){
 const CK='atlas.chat.v3';
 const P='<svg viewBox="0 0 24 30" width="22" height="28" style="left:%L;top:%Tpx"><path d="M12 29C6 21.5 2 16.6 2 11.2A10 10 0 0122 11.2C22 16.6 18 21.5 12 29z" fill="#f0705f"/><circle cx="12" cy="11" r="4" fill="#fff"/></svg>';
@@ -75,7 +75,7 @@ function genSeed(g){ const m=(g.members||[]).filter(x=>x!==window.ATLAS_ME), a=m
 function load(){ let d; try{ d=JSON.parse(localStorage.getItem(GRP().id==='friends'?CK:CK+'.'+GRP().id)); }catch(e){} return d&&typeof d==='object'?{sent:d.sent||[],mine:d.mine||{...MINE0}}:{sent:[],mine:{...MINE0}}; }
 const store=d=>localStorage.setItem(GRP().id==='friends'?CK:CK+'.'+GRP().id,JSON.stringify(d));
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const U=id=>(window.SEED_USERS||[]).find(s=>s.id===id)||{id,name:id,color:'#8a8494'};
+const U=id=>window.ATLAS_REAL?((window.ATLAS_USER&&window.ATLAS_USER(id))||{id,name:'Former member',color:'#8a8494'}):(window.SEED_USERS||[]).find(s=>s.id===id)||{id,name:id,color:'#8a8494'};
 function av(id){ const u=U(id); let k=id===window.ATLAS_ME?(localStorage.getItem('atlas.avatar')||u.avatar):u.avatar; if(window.avFix) k=window.avFix(k); return `<span class="av" style="background:${!k?u.color:/^p\d+$/.test(k)&&!(+k.slice(1)>=24&&+k.slice(1)<=29)?'transparent':`color-mix(in srgb, ${u.color} 32%, #fff)`}">${k?`<img class="avi" src="assets/avatars/${k}${/^p\d+$/.test(k)?'.webp?v=19':'.svg'}" alt="">`:E((u.name||'?')[0])}</span>`; }
 const GRP=()=>(window.ATLAS_GROUP&&window.ATLAS_GROUP())||{id:'friends',name:'Explorers Club',members:['jeff','ingrid','mateo','kiri','bao']};
 const EMO=['👍','❤️','😂','😮','😢','🔥','😍','🙌','🎉','👏','🤩','😎','🥳','🤯','👑','✈️','🌍','🏔️','🏖️','🗺️','📍','🦙','🍜','🍕','☕','🍷','🙏','💯','👀','🤔'];
@@ -83,8 +83,8 @@ let TAB='chat';
 function reacts(m,d){ const r={...(m.r||{})}, mine=d.mine[m.id]; if(mine) r[mine]=(r[mine]||0)+1; const ks=Object.keys(r); return `<div class="reacts">${ks.map(k=>`<button type="button" data-m="${m.id}" data-e="${E(k)}" class="${mine===k?'mine':''}">${E(k)} ${r[k]}</button>`).join('')}<button type="button" class="radd" data-m="${m.id}" aria-label="Add reaction">☺︎+</button></div>`; }
 function tripCard(m){ const t=m.trip, u=U(m.u), me=m.u===window.ATLAS_ME, sc=t.sc; const hd=sc?`<div class="who" style="color:${u.color};font:800 11.5px Nunito">${me?'You':E(u.name)} added a trip</div>`:''; return `<a class="trip" href="#/country/${t.c.toUpperCase()}" data-u="${E(m.u)}" data-c="${t.c.toUpperCase()}"><div class="tmap">${t.pins.map(p=>pin(p[0],p[1])).join('')}</div><div class="tb">${hd}<div class="tt"><img class="rf" src="https://flagcdn.com/w80/${t.c}.png" alt="">${E(t.n)} · ${E(t.d)}</div><div class="ts">${E(t.s)}</div>${sc?`<span class="tpts">${E(t.n)} ${sc.c[0]} → ${sc.c[1]}</span> <span class="tpts">Total ${sc.t[0]} → ${sc.t[1]}</span>`:''}${t.row?`<div class="pinrow">${t.row.map(c=>`<img src="${fl(c)}" alt="">`).join('')}</div>`:''}</div></a>`; }
 function msgHtml(m,d){ if(m.t==='sys') return `<div class="sys">${E(m.x)}</div>`; const me=m.u===window.ATLAS_ME, u=U(m.u);
-  const inner=m.trip?tripCard(m):`<div class="bub">${me?'':`<div class="who" style="color:${u.color}">${E(u.name)}</div>`}${E(m.x)}${m.tm?`<span class="tm">${E(m.tm)}</span>`:''}</div>`;
-  return `<div class="msg${me?' me':''}">${av(m.u)}<div>${inner}${m.trip&&m.tm?`<span class="tm tmo">${E(m.tm)}</span>`:''}${reacts(m,d)}</div></div>`; }
+  const inner=m.trip?tripCard(m):`<div class="bub">${me?'':`<div class="who" style="color:${u.color}">${E(u.name)}</div>`}${E(m.x)}${m.tm?`<span class="tm">${E(m.tm)}</span>`:''}</div>${m.st==='fail'?`<button type="button" class="chretry" data-m="${E(m.id)}">${E(m.why)} Tap to try again.</button>`:''}`;
+  return `<div class="msg${me?' me':''}">${av(m.u)}<div>${inner}${m.trip&&m.tm?`<span class="tm tmo">${E(m.tm)}</span>`:''}${m.st?'':reacts(m,d)}</div></div>`; }
 function bind(root){
   root.querySelectorAll('.reacts button:not(.radd)').forEach(b=>b.onclick=()=>setMine(b.dataset.m,b.dataset.e));
   root.querySelectorAll('.radd').forEach(b=>b.onclick=e=>{ e.stopPropagation(); picker(b); });
@@ -103,7 +103,7 @@ function render(){
     f.onsubmit=e=>{ e.preventDefault(); const x=inp.value.trim(); if(x) send({x}); };
   }
 }
-function setMine(id,e){ const d=load(); d.mine[id]=d.mine[id]===e?null:e; if(!d.mine[id]) delete d.mine[id]; store(d); const st=sc().scrollTop; render(); sc().scrollTop=st; }
+function setMine(id,e){ if(window.ATLAS_REAL) return liveReact(id,e); const d=load(); d.mine[id]=d.mine[id]===e?null:e; if(!d.mine[id]) delete d.mine[id]; store(d); const st=sc().scrollTop; render(); sc().scrollTop=st; }
 function picker(btn){ document.querySelectorAll('.empick').forEach(x=>x.remove()); const p=document.createElement('div'); p.className='empick';
   p.innerHTML=`<div class="emgrid">${EMO.map(e=>`<button type="button">${e}</button>`).join('')}</div><form class="emown"><input maxlength="8" placeholder="Any emoji…" aria-label="Type or paste any emoji"><button>Add</button></form>`;
   document.body.appendChild(p); const id=btn.dataset.m;
@@ -117,7 +117,66 @@ function picker(btn){ document.querySelectorAll('.empick').forEach(x=>x.remove()
 const sc=()=>document.getElementById('sheet');
 const toBottom=()=>{ const s=sc(); s.scrollTop=s.scrollHeight; requestAnimationFrame(()=>{ s.scrollTop=s.scrollHeight; const i=document.getElementById('chIn'); if(i && matchMedia('(hover:hover)').matches) i.focus(); }); };
 // Auto-post from the app (trip/place saved): one message from me in the friends group chat.
-window.chatPost=function(x){ const d=load(); const tm=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); const m={id:'a'+Date.now(),u:window.ATLAS_ME,x,tm,r:{},auto:1}; d.sent.push(m); store(d);
+window.chatPost=function(x){ if(window.ATLAS_REAL) return; /* nothing is posted to real friends on someone's behalf */ const d=load(); const tm=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); const m={id:'a'+Date.now(),u:window.ATLAS_ME,x,tm,r:{},auto:1}; d.sent.push(m); store(d);
   if(document.querySelector('#sheetBody .thread')) appendMsg(m,d); };
-window.showChat=function(open){ open(); TAB='chat'; render(); toBottom(); };
+window.showChat=function(open){ if(window.ATLAS_REAL) return liveShow(open); open(); TAB='chat'; render(); toBottom(); };
+
+// ---------- LIVE: signed-in accounts. The database decides who can read and post (supabase/migrations/20261231_group_chat.sql) ----------
+const PAGE=50, R={}, DRAFT={}, ASKED={}; // R: group id -> {m:messages oldest first, more, ok, err}
+let UN={}, chan=null, unT=null, readAt={};
+const SB=()=>window.ATLAS_SB, UIDME=()=>window.ATLAS_UID&&window.ATLAS_UID(), who=i=>i===UIDME()?window.ATLAS_ME:i;
+const T=v=>Date.parse(v)||0, byTime=(a,b)=>(a.st?1:0)-(b.st?1:0)||T(a.at)-T(b.at)||(a.at<b.at?-1:a.at>b.at?1:a.id<b.id?-1:1);
+const clock=v=>new Date(v).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dayName=v=>{ const d=new Date(v), n=new Date(), y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1), same=(a,b)=>a.toDateString()===b.toDateString(); return same(d,n)?'Today':same(d,y)?'Yesterday':d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',...(d.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})}); };
+const fromRow=x=>({id:x.id,u:who(x.user_id),x:x.body,at:x.created_at,tm:clock(x.created_at),rx:Object.fromEntries((x.message_reactions||[]).filter(e=>e.emoji).map(e=>[who(e.user_id),e.emoji]))});
+const thread=()=>document.querySelector('#sheetBody .thread[data-live]');
+const openG=()=>{ const t=thread(); return t&&/^#\/chat/.test(location.hash)&&!sc().classList.contains('hidden')?t.dataset.live:null; };
+const isGroup=g=>!!g&&/^[0-9a-f-]{36}$/i.test(g.id);
+window.CHAT_CAN=()=>!window.ATLAS_REAL||isGroup(GRP());
+function put(g,list){ const o=R[g]; if(!o) return; list.forEach(n=>{ const i=o.m.findIndex(x=>x.id===n.id); if(i<0) o.m.push(n); else o.m[i]={...n,rx:n.live?o.m[i].rx||{}:n.rx}; }); o.m.sort(byTime); }
+const pageOf=(g,before)=>{ let q=SB().from('group_messages').select('id,user_id,body,created_at,message_reactions(user_id,emoji)').eq('group_id',g).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(PAGE); if(before) q=q.lte('created_at',before); return q; };
+async function pull(g){ const o=R[g]||(R[g]={m:[],more:false,ok:false}); let res; try{ res=await pageOf(g); }catch(e){ res={error:e}; }
+  if(res.error){ o.err=!o.ok; paint(g); return; } const got=res.data.map(fromRow), had=o.m.filter(x=>!x.st), old=got[got.length-1], full=got.length===PAGE;
+  if(!o.ok||!got.length||(full&&had.length&&!had.some(x=>x.id===old.id)&&T(had[had.length-1].at)<T(old.at))){ o.m=o.m.filter(x=>x.st); o.more=full; } // first look, or too much was missed to join up
+  o.ok=true; o.err=false; put(g,got); paint(g); }
+async function earlier(g){ const o=R[g], first=o&&o.m.find(x=>!x.st); if(!first||o.busy) return; o.busy=true; let res; try{ res=await pageOf(g,first.at); }catch(e){ res={error:e}; } o.busy=false; if(res.error) return;
+  const s=sc(), h=s.scrollHeight, y=s.scrollTop; o.more=res.data.length===PAGE; put(g,res.data.map(fromRow)); paint(g,true); s.scrollTop=y+s.scrollHeight-h; }
+function paint(g,still){ const t=thread(); if(!t||t.dataset.live!==g) return; const o=R[g]||{m:[]}, s=sc(), low=s.scrollHeight-s.scrollTop-s.clientHeight<90, d={mine:{}}, L=[]; let day='';
+  if(o.err) L.push(['err','<button type="button" class="sys chbtn" data-do="again">Could not load messages. Tap to try again.</button>']);
+  else if(!o.ok) L.push(['load','<div class="sys">Loading…</div>']);
+  else if(!o.m.length) L.push(['none','<div class="sys">No messages yet. Say hi 👋</div>']);
+  if(o.more) L.push(['more','<button type="button" class="sys chbtn" data-do="more">Earlier messages</button>']);
+  const G=GRP(), lost=[];
+  o.m.forEach(m=>{ const n=dayName(m.at); if(n!==day){ day=n; L.push(['d'+n,msgHtml({t:'sys',x:n})]); } const r={}; Object.entries(m.rx||{}).forEach(([u,e])=>{ if(u===window.ATLAS_ME) d.mine[m.id]=e; else r[e]=(r[e]||0)+1; });
+    if(m.u!==window.ATLAS_ME&&!(window.ATLAS_USER&&window.ATLAS_USER(m.u))&&!ASKED[m.u]) lost.push(m.u); L.push([m.id,msgHtml({...m,r},d)]); });
+  const have=new Map([...t.children].map(e=>[e.dataset.k,e])); let at=t.firstChild;
+  L.forEach(([k,h])=>{ let e=have.get(k); if(!e||e._h!==h){ const q=document.createElement('template'); q.innerHTML=h.trim(); const n=q.content.firstChild; n.dataset.k=k; n._h=h; if(e){ n.style.animation='none'; if(at===e) at=e.nextSibling; e.remove(); } e=n; bind(e); const b=e.querySelector('.chretry'); if(b) b.onclick=()=>post(g,b.dataset.m); if(e.dataset.do) e.onclick=()=>e.dataset.do==='more'?earlier(g):pull(g); }
+    have.delete(k); if(e===at) at=at.nextSibling; else t.insertBefore(e,at); });
+  have.forEach(e=>e.remove()); if(low&&!still) s.scrollTop=s.scrollHeight; seen();
+  if(lost.length&&window.ATLAS_PEOPLE_RELOAD){ lost.forEach(u=>ASKED[u]=1); window.ATLAS_PEOPLE_RELOAD().then(()=>paint(g)); } } // someone who joined after this page loaded
+function seen(){ const g=openG(); if(!g||document.visibilityState!=='visible') return; const o=R[g], l=o&&o.m.filter(x=>!x.st&&x.u!==window.ATLAS_ME).pop(); if(!l||readAt[g]===l.at) return; readAt[g]=l.at; UN[g]=0; count();
+  SB().rpc('chat_read',{p_group:g,p_at:l.at}).then(r=>{ if(r.error) delete readAt[g]; },()=>{ delete readAt[g]; }); }
+const count=window.CHAT_COUNT=()=>{ if(!window.ATLAS_REAL) return; const nav=document.querySelector('#nav [data-r="leaderboard"]'); if(nav&&!nav.querySelector('.cun')) nav.insertAdjacentHTML('beforeend','<i class="cun" data-cun="*" hidden></i>');
+  const all=Object.values(UN).reduce((a,b)=>a+b,0); document.querySelectorAll('[data-cun]').forEach(e=>{ const n=e.dataset.cun==='*'?all:UN[e.dataset.cun]||0; e.hidden=!n; e.textContent=n>99?'99+':n; e.setAttribute('aria-label',n+(n===1?' unread message':' unread messages')); }); };
+const unread=()=>{ clearTimeout(unT); unT=setTimeout(async()=>{ try{ const {data,error}=await SB().rpc('chat_unread'); if(error||!data) return; UN=data; const g=openG(); if(g&&document.visibilityState==='visible') UN[g]=0; count(); }catch(e){} },250); };
+async function post(g,id){ const o=R[g], m=o&&o.m.find(x=>x.id===id); if(!m||m.st==='send') return; m.st='send'; paint(g); let e, data;
+  try{ ({error:e,data}=await SB().from('group_messages').insert({id,group_id:g,body:m.x}).select('id,user_id,body,created_at')); }catch(x){ e=x; }
+  if(!e) put(g,[{...fromRow(data[0]),live:1}]); else if(e.code==='23505') return pull(g); // an earlier try did arrive
+  else { const n=o.m.find(x=>x.id===id); if(n&&n.st){ n.st='fail'; n.why=e.code==='42501'?'Not sent. You’re no longer in this group.':/PT429/.test(e.code||'')?'Not sent. That’s a lot at once, wait a minute.':'Not sent.'; } }
+  paint(g); }
+function liveReact(id,e){ const g=openG(), m=g&&R[g].m.find(x=>x.id===id); if(!m) return; const me=window.ATLAS_ME, was=m.rx[me], now=was===e?'':e; const set=v=>{ const x=R[g].m.find(x=>x.id===id); if(x){ x.rx={...x.rx}; if(v) x.rx[me]=v; else delete x.rx[me]; paint(g); } }; set(now);
+  SB().rpc('chat_react',{p_message:id,p_emoji:now}).then(r=>{ if(r.error) set(was); },()=>set(was)); }
+function liveShow(open){ const g=GRP(); if(!isGroup(g)){ location.replace('#/leaderboard'); return; } const up=openG()===g.id&&sc().scrollHeight-sc().scrollTop-sc().clientHeight>=90; open(); const body=document.getElementById('sheetBody');
+  body.innerHTML=`<div class="chx"><div class="ch-head"><div class="ch-stack">${g.members.slice(0,6).map(av).join('')}</div><div><h2>${E(g.name)}</h2><div class="sub">${g.members.length} member${g.members.length===1?'':'s'}</div></div></div><div class="thread" data-live="${E(g.id)}"></div>
+<form class="composer" id="chForm"><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message ${E(g.name)}…"><button class="ib send" aria-label="Send">➤</button></form></div>`;
+  const f=body.querySelector('#chForm'), inp=f.querySelector('#chIn'); inp.value=DRAFT[g.id]||''; inp.oninput=()=>{ DRAFT[g.id]=inp.value; };
+  f.onsubmit=e=>{ e.preventDefault(); const x=inp.value.trim(), o=R[g.id]; if(!x||!o) return; inp.value=''; DRAFT[g.id]=''; const at=new Date().toISOString(), id=crypto.randomUUID(); o.m.push({id,u:window.ATLAS_ME,x,at,tm:clock(at),rx:{}}); post(g.id,id); toBottom(); };
+  R[g.id]=R[g.id]||{m:[],more:false,ok:false}; paint(g.id,up); if(!up) toBottom(); pull(g.id).then(()=>{ if(!up&&openG()===g.id) toBottom(); }); }
+const catchUp=()=>{ if(!UIDME()) return; unread(); const g=openG(); if(g){ delete readAt[g]; pull(g); } };
+window.CHAT_START=()=>{ if(chan||!window.ATLAS_REAL) return; const rx=p=>{ const n=p.new; if(!n||!n.message_id) return; Object.keys(R).forEach(g=>{ const m=R[g].m.find(x=>x.id===n.message_id); if(m){ m.rx={...m.rx}; const u=who(n.user_id); if(n.emoji) m.rx[u]=n.emoji; else delete m.rx[u]; paint(g); } }); };
+  chan=SB().channel('atlas-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'group_messages'},p=>{ const n=p.new; if(!n||!n.id) return; put(n.group_id,[{...fromRow(n),live:1}]); paint(n.group_id); if(n.user_id!==UIDME()&&!(openG()===n.group_id&&document.visibilityState==='visible')) unread(); })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'message_reactions'},rx).on('postgres_changes',{event:'UPDATE',schema:'public',table:'message_reactions'},rx)
+    .on('system',{},p=>{ if(p&&p.status==='ok') catchUp(); }) // live delivery is running (first time, or again after a drop): fetch whatever was missed before it
+    .subscribe(); unread();
+  addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') catchUp(); }); addEventListener('online',catchUp); setInterval(()=>{ if(document.visibilityState==='visible') catchUp(); },60000); };
 })();

@@ -101,6 +101,9 @@ async function loadPeople(){ const [g,m]=await Promise.all([SB.rpc('my_groups'),
 const showPeople=()=>{ if(stale&&window.ATLAS_PEOPLE_CHANGED&&/^(#\/?|#\/leaderboard)?$/.test(location.hash)){ stale=false; ATLAS_PEOPLE_CHANGED(); } };
 const freshen=async()=>{ if(!uid||!ready||document.visibilityState!=='visible'||Date.now()-peopleAt<60000) return; try{ if(await loadPeople()) stale=true; }catch(e){} showPeople(); };
 addEventListener('visibilitychange',freshen); addEventListener('hashchange',()=>setTimeout(showPeople,0)); setInterval(freshen,60000);
+window.ATLAS_UID=()=>uid;
+// chat: someone wrote who joined after this page loaded
+window.ATLAS_PEOPLE_RELOAD=async()=>{ try{ if(await loadPeople()&&window.ATLAS_PEOPLE_CHANGED) ATLAS_PEOPLE_CHANGED(); }catch(e){} };
 function clearLocal(){ Object.keys(snapshot()).forEach(k=>_rm(k)); }
 
 // ---- invite flow: ?invite=<anything> always starts clean: landing -> signup -> onboarding -> map with the demo group ----
@@ -240,5 +243,5 @@ function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; 
       if(!error&&!data){ const g=(await SB.auth.getUser()).error; if(g&&(g.code==='user_not_found'||g.name==='AuthSessionMissingError')){ try{ await SB.auth.signOut({scope:'local'}); }catch(x){} leave(); return; } } // deleted from another device: clear this one too
       if(!error){ if(unsaved&&data&&data.state){ absorb(data); behind=false; if(_get('atlasDirty')){ ready=true; timer=setTimeout(push,1200); } } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>{ if(!TABKEYS.includes(k)) _set(k,v); }); _rm('atlasDirty'); setMeta({rev:data.updated_at,base:snapshot()}); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(FROM_CONFIRM||!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)||FROM_CONFIRM) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } else if(getMeta()&&_get('passport.v2')) ready=true; /* could not reach the server: edits here still count, and are saved once it answers */ } }catch(e){ console.warn('cloud',e); }
   if(FROM_CONFIRM&&uid&&/[?&]welcome=1/.test(location.search)) history.replaceState(null,'',HOME+(/access_token/.test(location.hash)?'#/':location.hash));
-  const start=()=>{ chip(email); boot(); showNotice(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
+  const start=()=>{ chip(email); boot(); if(uid&&window.CHAT_START) CHAT_START(); showNotice(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
 })();

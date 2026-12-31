@@ -1,4 +1,4 @@
-/* Explorers Club group chat (front-end only) */
+/* Group chat */
 .chx .ch-head{display:flex;align-items:center;gap:10px;padding-right:44px}
 .chx .ch-head h2{margin:0;padding:0}
 .chx .ch-stack{display:flex;flex:none}.chx .ch-stack .av{width:30px;height:30px;border-radius:50%;margin-left:-8px;box-shadow:0 0 0 2.5px var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px}.chx .ch-stack .av:first-child{margin-left:0}
@@ -54,3 +54,6 @@
 
 .chx .bub .tm{display:block;text-align:right;font:700 10.5px Nunito,sans-serif;color:var(--soft);margin-top:2px}.chx .msg.me .bub .tm{color:rgba(255,255,255,.8)}.chx .tm.tmo{font:700 10.5px Nunito,sans-serif;color:var(--soft);margin-top:3px}
 .chx .reacts button.mine{background:color-mix(in srgb,var(--jeff) 14%,#fff)}
+.chx .chbtn{border:0;cursor:pointer}.chx .chretry{border:0;background:none;padding:4px 2px;font:800 11.5px Nunito,sans-serif;color:#a8321f;cursor:pointer;text-align:right}
+.cun{display:inline-block;box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#c8372d;color:#fff;font:800 12px/20px Nunito,sans-serif;font-style:normal;text-align:center}.cun[hidden]{display:none}
+#nav a .cun{position:absolute;top:2px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;font-size:11px;line-height:18px}#nav a[data-r=leaderboard]{position:relative}
