@@ -20,7 +20,7 @@ window.SCORE3 = (function(){
     ESP:'alhambra|sagrada familia|works of antoni gaudi|prado', GBR:'stonehenge|big ben|tower of london|westminster palace|buckingham',
     GRC:'acropolis|santorini|meteora|delphi', CHN:'great wall|forbidden city|imperial palaces|terracotta|mausoleum of the first qin',
     AUS:'sydney opera house|great barrier reef|uluru', BRA:'christ the redeemer|iguacu|sugarloaf|carioca landscapes', ARG:'iguazu|perito moreno|los glaciares',
-    CAN:'niagara|banff|canadian rocky|old quebec', TUR:'hagia sophia|historic areas of istanbul|cappadocia|goreme|ephesus|pamukkale|hierapolis',
+    CAN:'banff|canadian rocky|old quebec', TUR:'hagia sophia|historic areas of istanbul|cappadocia|goreme|ephesus|pamukkale|hierapolis',
     DEU:'neuschwanstein|brandenburg gate|cologne cathedral', NLD:'canal ring|kinderdijk|anne frank', CHE:'matterhorn|jungfrau',
     AUT:'schonbrunn|hallstatt', CZE:'prague center|historic centre of prague|charles bridge', HRV:'dubrovnik|plitvice',
     PRT:'belem|sintra', THA:'grand palace|ayutthaya|wat arun', VNM:'ha long|hoi an', IDN:'borobudur|komodo',
