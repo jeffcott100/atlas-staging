@@ -2005,3 +2005,10 @@ body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute
 .onbsw2 .sw:nth-child(8){grid-column:2/span 2}
 /* tablets: a sheet covers the bottom left corner where the places to rate pill sits */
 @media (min-width:600px) and (max-width:899px){ body:has(#sheet:not(.hidden)) #rateBadge{display:none} }
+
+/* Dec 30 (Jeff): Add / Edit visits on the country picture, gold rating star, plus button picks as pills, round flags in the Finish list */
+.visbtn{position:absolute;top:12px;left:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 11px;box-sizing:border-box;border-radius:999px;background:var(--jeff);color:#fff;font:900 13.5px Nunito,sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.22);white-space:nowrap}
+.visbtn:hover{filter:brightness(.96)}.visbtn svg{flex:none}
+#mdRate svg,#rateBadge .rbs svg{color:#f2b01e;overflow:visible}#mdRate svg path,#rateBadge .rbs svg path{fill:#f2b01e;fill-opacity:1;stroke:#f2b01e}
+.pkpills{flex:none;margin:8px 0 14px}
+#tour.detnudge .dnc .pfc{flex:0 0 24px;width:24px;height:24px}

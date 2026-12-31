@@ -129,3 +129,9 @@
 #rateDeck .dkrow{flex:none;width:100%;display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px 4px 16px}#rateDeck .dkrow::-webkit-scrollbar{display:none}
 #rateDeck .dkrow .dk{width:auto;flex:none;padding:7px 14px 7px 9px;gap:9px;border-radius:15px}#rateDeck .dkrow .dk b{font-size:15px;white-space:nowrap}#rateDeck .dkrow .dk small{font-size:12px;margin-top:0}#rateDeck .dkrow .tfl{width:30px;height:30px}
 @media(min-width:1220px){#rateDeck .dkrow{display:none}}
+
+/* Dec 30 (Jeff): finished screen, Done stays in view while the list scrolls, title centered */
+#rateDeck .panel[data-p=done]{padding-bottom:0}
+#rateDeck .panel[data-p=done] h2{padding:0;width:100%;text-align:center}
+#rateDeck .panel[data-p=done] .dnbar{position:sticky;bottom:0;margin-top:auto;width:100%;padding:12px 0 calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 78%,transparent);display:flex;justify-content:center}
+#rateDeck .dnbar .cta{min-width:200px}

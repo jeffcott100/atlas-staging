@@ -102,7 +102,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
   function finish(){ const dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
-    dn.innerHTML=`${head('ptrip')}<div class="big">${AI('party',54,1.8)}</div><h2>${PM?'Thanks for rating!':'Trip rated!'}</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]} <small>${LBL[R[k]]}</small></button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
+    dn.innerHTML=`<div class="big">${AI('party',54,1.8)}</div><h2>${PM?'Thanks for rating!':'Trip rated!'}</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]} <small>${LBL[R[k]]}</small></button></div>`).join('')}</div><div class="dnbar"><button class="cta" data-a="close">Done</button></div>`; dn.scrollTop=0;
     dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'neutral',neutral:'no',no:'love'}[R[k]]||'love'; R[k]=nx; store(P[k].c,P[k].n,nx); b.innerHTML=ICO[nx]+' <small>'+LBL[nx]+'</small>'; });
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;

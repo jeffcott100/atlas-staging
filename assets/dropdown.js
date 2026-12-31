@@ -10,6 +10,7 @@
   function place(d){ const r=d.btn.getBoundingClientRect(), p=d.pop, vw=innerWidth, vh=innerHeight, nav=(document.getElementById('nav')||{}).offsetHeight||0;
     p.classList.remove('sheet'); p.style.cssText=''; const w=Math.min(vw-16, Math.max(r.width, d.country?300:160)); const below=vh-nav-r.bottom-12, above=r.top-12, need=Math.min(260,p.scrollHeight||260), up=below<need&&above>below;
     p.style.left=Math.min(Math.max(8,r.left),vw-w-8)+'px'; p.style.width=w+'px'; p.style.maxHeight=Math.max(120,Math.min(380,(up?above:below)-6))+'px';
+    if(d.few){ p.style.maxHeight='none'; const h=p.offsetHeight, b=r.bottom+6, t=b+h<=vh-8?b:r.top-6-h>=8?r.top-6-h:Math.max(8,vh-8-h); p.style.bottom='auto'; p.style.top=t+'px'; return; } // a short list always shows whole, no scrolling
     if(up){ p.style.top='auto'; p.style.bottom=(vh-r.top+6)+'px'; } else { p.style.bottom='auto'; p.style.top=(r.bottom+6)+'px'; } }
   function openDD(s){ const d=s._ad; if(open.dd===d) return close(); close(); if(s.disabled) return;
     const pop=document.createElement('div'); pop.className='adpop'; pop.setAttribute('role','presentation');
@@ -29,7 +30,7 @@
     if(q) q.addEventListener('input',render);
     pop.tabIndex=-1;
     document.body.appendChild(pop); d.pop=pop; open.dd=d; d.btn.setAttribute('aria-expanded','true'); d.wrap.classList.add('on');
-    place(d); render(); addEventListener('resize',onRz);
+    render(); d.few=opts.length<=6; place(d); addEventListener('resize',onRz);
     setTimeout(()=>{ if(q&&innerWidth>560) q.focus(); else (q&&innerWidth<=560?pop:pop).focus({preventScroll:true}); },0);
   }
   function enhance(s){ if(s[ENH]||s.multiple||s.closest('.adpop')) return; s[ENH]=1;
