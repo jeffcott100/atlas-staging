@@ -137,6 +137,8 @@ const thread=()=>document.querySelector('#sheetBody .thread[data-live]');
 const openG=()=>{ const t=thread(); return t&&/^#\/chat/.test(location.hash)&&!sheetEl().classList.contains('hidden')?t.dataset.live:null; };
 const isGroup=g=>!!g&&/^[0-9a-f-]{36}$/i.test(g.id);
 window.CHAT_CAN=()=>!window.ATLAS_REAL||isGroup(GRP());
+// where the map and menu chat buttons go: the current group, another one if only that has unread messages, '' when there is no group to chat in
+window.CHAT_HREF=()=>{ if(!window.ATLAS_REAL) return '#/chat'; const c=GRP(), l=(window.ATLAS_GROUPS||[c]).filter(isGroup), cur=l.find(g=>g.id===c.id), g=cur&&UN[cur.id]?cur:l.find(g=>UN[g.id])||cur||l[0]; return g?'#/chat/'+g.id:''; };
 function put(g,list){ const o=R[g]; if(!o) return; list.forEach(n=>{ const i=o.m.findIndex(x=>x.id===n.id); if(i<0) o.m.push(n); else o.m[i]={...n,rx:n.live?o.m[i].rx||{}:n.rx}; }); o.m.sort(byTime); }
 const pageOf=(g,before)=>{ let q=SB().from('group_messages').select('id,user_id,body,created_at,message_reactions(user_id,emoji)').eq('group_id',g).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(PAGE); if(before) q=q.lte('created_at',before); return q; };
 async function pull(g){ const o=R[g]||(R[g]={m:[],more:false,ok:false}); let res; try{ res=await pageOf(g); }catch(e){ res={error:e}; }
@@ -161,7 +163,7 @@ function paint(g,still){ const t=thread(); if(!t||t.dataset.live!==g) return; co
 function seen(){ const g=openG(); if(!g||document.visibilityState!=='visible') return; const o=R[g], l=o&&o.m.filter(x=>!x.st&&x.u!==window.ATLAS_ME).pop(); if(!l||readAt[g]===l.at) return; readAt[g]=l.at; UN[g]=0; count();
   SB().rpc('chat_read',{p_group:g,p_at:l.at}).then(r=>{ if(r.error) delete readAt[g]; },()=>{ delete readAt[g]; }); }
 const count=window.CHAT_COUNT=()=>{ if(!window.ATLAS_REAL) return; const nav=document.querySelector('#nav [data-r="leaderboard"]'); if(nav&&!nav.querySelector('.cun')) nav.insertAdjacentHTML('beforeend','<i class="cun" data-cun="*" hidden></i>');
-  if(window.ATLAS_PUSH) ATLAS_PUSH.chats(UN); const all=Object.values(UN).reduce((a,b)=>a+b,0); document.querySelectorAll('[data-cun]').forEach(e=>{ const n=e.dataset.cun==='*'?all:UN[e.dataset.cun]||0; e.hidden=!n; e.textContent=n>99?'99+':n; e.setAttribute('aria-label',n+(n===1?' unread message':' unread messages')); }); };
+  if(window.ATLAS_PUSH) ATLAS_PUSH.chats(UN); const all=Object.values(UN).reduce((a,b)=>a+b,0); document.querySelectorAll('[data-cun]').forEach(e=>{ const n=e.dataset.cun==='*'?all:UN[e.dataset.cun]||0; e.hidden=!n; e.textContent=n>99?'99+':n; e.setAttribute('aria-label',n+(n===1?' unread message':' unread messages')); }); window.gmPillLay&&gmPillLay(); };
 const unread=()=>{ clearTimeout(unT); unT=setTimeout(async()=>{ try{ const {data,error}=await SB().rpc('chat_unread'); if(error||!data) return; UN=data; const g=openG(); if(g&&document.visibilityState==='visible') UN[g]=0; count(); }catch(e){} },250); };
 async function post(g,id){ const o=R[g], m=o&&o.m.find(x=>x.id===id); if(!m||m.st==='send') return; m.st='send'; paint(g); let e, data;
   try{ ({error:e,data}=await SB().from('group_messages').insert({id,group_id:g,body:m.x}).select('id,user_id,body,created_at')); }catch(x){ e=x; }

@@ -2012,3 +2012,14 @@ body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute
 #mdRate svg,#rateBadge .rbs svg{color:#f2b01e;overflow:visible}#mdRate svg path,#rateBadge .rbs svg path{fill:#f2b01e;fill-opacity:1;stroke:#f2b01e}
 .pkpills{flex:none;margin:8px 0 14px}
 #tour.detnudge .dnc .pfc{flex:0 0 24px;width:24px;height:24px}
+
+/* Dec 31: chat button beside or under the friends button on the map; a little more room between the menu button and the logo on phones */
+#mapChat{position:fixed;z-index:20;cursor:pointer}#mapChat[hidden]{display:none!important}
+#mapChat .cun{position:absolute;top:-7px;right:-7px;margin:0}
+body.onbing #mapChat,body.onbmap #mapChat{pointer-events:none}
+@media (max-width:899px){body.onbmap #mapChat{display:none!important}}
+@media (max-width:599px){
+  #mapChat{width:38px;height:38px;padding:0;border:0;border-radius:50%;box-sizing:border-box;justify-content:center;background:#fff;color:#111}
+  #mapChat span{display:none}#mapChat .ico{width:19px;height:19px}
+  #top .brand{padding-left:6px}
+}
