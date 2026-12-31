@@ -1,3 +1,4 @@
+// ===== v11 (Dec 31 2026, Jeff: big countries a little lower). One added rule for everyone: the coverage curve bends more the longer a country's city list is (20 or fewer: no change, 50: full, P.big). A full visit still scores 100.
 // ===== v10 (Dec 31 2026, Jeff: one equation for every player, no per country tweaks). v9's per country ADJ is gone. Three plain rules were added:
 //  1. a town that is itself a World Heritage site counts as a town AND a site; 2. a capital counts as much as the largest city; 3. a city-state is one city, its districts are part of it.
 // ===== v9 (Dec 31 2026): one general rule. How much of a country is covered = cities + UNESCO + nature, each section weighing as much as that country has of it. v8 and older notes below are history.
@@ -52,7 +53,7 @@ window.SCORE3 = (function(){
   // CAPITAL: facts, not tuning. Capitals that are not the largest city in our population lists (or are spelled differently there). Everywhere else the largest city is the capital.
   const CAPITAL = {ARE:'abu dhabi',AUS:'canberra',BDI:'gitega',BEN:'porto novo',BHR:'manama',BLZ:'belmopan',BOL:'sucre',BRA:'brasilia',CAN:'ottawa',CHE:'bern',CHN:'beijing',CIV:'yamoussoukro',CMR:'yaounde',FJI:'suva',FSM:'palikir',GHA:'accra',GMB:'banjul',GNQ:'ciudad de la paz',IND:'delhi',KAZ:'astana',KWT:'kuwait city',LCA:'castries',LIE:'vaduz',MAR:'rabat',MLT:'valletta',MMR:'nay pyi taw',NGA:'abuja',NLD:'amsterdam',NRU:'yaren',NZL:'wellington',PAK:'islamabad',PHL:'manila',PLW:'ngerulmud',PSX:'ramallah',SAU:'riyadh',SMR:'san marino',SWZ:'mbabane',SYR:'damascus',TTO:'port of spain',TUR:'ankara',TZA:'dodoma',USA:'washington',VNM:'hanoi',ZAF:'pretoria|cape town'};
   const CITYSTATE = new Set(['SGP','MCO','VAT','HKG','MAC','GIB']);  // the city is the country
-  const P = window.SCORE3P = Object.assign({a:0.8, ec:0.7, ms:1.5, es:0.5, h:0.77, ltau:2.8, la:0.1, lk:2, dcap:4, dtau:30, born:1, wi:2, wm:1.5, ws:0.4}, window.SCORE3P||{});
+  const P = window.SCORE3P = Object.assign({a:0.8, ec:0.7, ms:1.5, es:0.5, h:0.77, big:0.07, ltau:2.8, la:0.1, lk:2, dcap:4, dtau:30, born:1, wi:2, wm:1.5, ws:0.4}, window.SCORE3P||{});
   const cwt = k => 1/Math.pow(k, P.a);                     // city weight by population rank: the largest city 1, the second about half, and so on
   const CR = {}; const cityRanks = code => { const R=ranks(code), c=CR[code]; if(c&&c.R===R) return c.m; const m=new Map(); R.forEach((x,i)=>{ const k=norm(x); if(!m.has(k)) m.set(k,i+1); }); CR[code]={R,m}; return m; };
   function score(code, ctx){
@@ -79,8 +80,8 @@ window.SCORE3 = (function(){
     const mC = Math.pow(n, P.ec), mU = wU ? P.ms*Math.pow(U.size, P.es) : 0, mN = wN ? P.ms*Math.pow(N.size, P.es) : 0, mass = mC+mU+mN;
     const capC = mC/mass, capU = mU/mass, capN = mN/mass, popShare = Math.min(1, cityGot/cmass);
     const sC = capC*popShare, sU = wU ? capU*Math.min(1, gU/wU) : 0, sN = wN ? capN*Math.min(1, gN/wN) : 0, B = Math.min(1, sC+sU+sN);
-    // Coverage: a gentle curve from 0 (nothing) to 1 (everything). The same curve for every country.
-    const H = Math.pow(B, P.h);
+    // Coverage: a gentle curve from 0 (nothing) to 1 (everything). It is the same for every country with up to 20 listed cities, and bends a little more for bigger ones, up to 50.
+    const H = Math.pow(B, P.h*(1+P.big*Math.min(1, Math.max(0, (n-20)/30))));
     // Time: days add up to dcap points. Living there (from 2 months) multiplies with how much of the country was covered. Birth country adds a flat +1.
     const days = ctx.weeks*7 + ctx.livedMo*30.4, lvYrs = ctx.livedMo>=2 ? ctx.livedMo/12 : 0;
     const L = P.la*(1-Math.exp(-lvYrs/P.ltau))*Math.pow(Math.max(H, popShare), P.lk), C = 1-(1-H)*(1-L);
