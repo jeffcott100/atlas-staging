@@ -1342,7 +1342,7 @@ function showCelebrate(code, fin){ const terr=fin&&pkTerr(fin);
     <h1>${esc(terr||cname(code))}!</h1>
     <div class="num">${terr?'Counts toward '+theName(code):fin?pl(visN(),'country','countries')+' in your atlas':`Country #${n} in your atlas`}</div>
     <div class="msg">${lead?`${ico('crown',18,2.2)} You are already its top explorer in ${esc(curG().name)}.`:`Now go see more of it to become its top explorer in ${esc(curG().name)}.`}</div>
-    ${fin?`<button class="btn" id="celOpen">Open ${esc(terr||cname(code))}</button>`:`<button class="btn" onclick="location.hash='#/country/${code}'">Open ${esc(cname(code))}</button>
+    ${fin?`<p class="celp">Now finish adding the places you've been in ${terr?esc(terr):theName(code)}.</p><button class="btn" id="celOpen">Add my places</button>`:`<button class="btn" onclick="location.hash='#/country/${code}'">Open ${esc(cname(code))}</button>
     <button class="btn ghost" style="margin-top:10px" onclick="location.hash='#/passport'">See my atlas</button>`}`;
   if(fin) $('#celOpen').onclick=()=>{ hideCelebrate(); rateBadge(); }; // the country is already open underneath
   el.classList.remove('hidden');
@@ -2102,10 +2102,8 @@ function showOnbDone(){ if(!onbPicked()) return location.replace('#/'); closeShe
     <div class="onbdn"><b>${n}</b><small>${n===1?'country':'countries'}</small></div>
     <h1 class="onbdh">Congrats, you have added all of your visited countries</h1>
     <div class="onbdf">${show.map(pkDot).join('')}${ks.length>show.length?`<em>+${ks.length-show.length}</em>`:''}</div>
-    <p class="onbdp">Now finish adding the places you've been ${n===1?'there':'in each one'}.</p>
-    <button type="button" class="btn" id="onbDone">Add my places</button>`;
-  el.classList.remove('hidden'); // Dec 30 (Jeff): straight into the first country's page to add places (homes first, then biggest). The queued tour starts when they get back to the map.
-  $('#onbDone').onclick=()=>{ const p=detailsPending()[0], k=p?p.k:ks[0]; location.replace(!k?'#/':pkTerr(k)?terrHash(pkCode(k),pkTerr(k)):'#/country/'+pkCode(k)); }; }
+    <button type="button" class="btn" id="onbDone">See my map</button>`;
+  el.classList.remove('hidden'); $('#onbDone').onclick=()=>location.replace('#/'); }
 function showStart(step){
   const first0=!S.trips.some(t=>t.user===ME&&!t.bornSpan&&!t.outL);
   DETK=''; if(step==='done') return localStorage.getItem('atlas.onb')?showOnbDone():location.replace('#/start');
