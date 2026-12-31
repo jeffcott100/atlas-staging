@@ -2914,7 +2914,7 @@ function showBadges(keep){
 const acctEmail = () => window.ATLAS_REAL ? (window.ATLAS_EMAIL()||'') : (localStorage.getItem('pp_email')||'traveler@example.com');
 const acctSay = (sel,r) => { const m=$(sel); if(!m) return; m.className='acmsg'+(r.err?' bad':r.ok?' good':''); m.innerHTML=[r.ok,r.err,r.info].filter(Boolean).map(x=>`<div>${esc(x)}</div>`).join(''); if(m.scrollIntoView) m.scrollIntoView({block:'nearest'}); };
 function showEditProfile(){
-  const u=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=acctEmail(), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
+  const u=user(ME), un=localStorage.getItem('pp_user')||'', em=acctEmail(), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
   openSheet(`<div class="pfx"><div class="pfhd"><h2>Profile</h2><a class="pfset" href="#/settings">${ico('gear',16,2.2)} Settings</a></div><div class="sub">How friends see you on Atlas.</div>
    <div class="pfav"><div class="av" style="background:${avBg(u)}">${avIn(u,0)}</div></div>
    <label for="pfName">Name</label><input class="pfin" id="pfName" value="${esc(u.name)}" autocomplete="name" maxlength="40">
@@ -2932,7 +2932,7 @@ function showEditProfile(){
   document.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; document.documentElement.style.setProperty('--jeff', LT(b.dataset.c)); save(); refresh(); keep(); });
 }
 function showSettings(){
-  const me=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=acctEmail();
+  const me=user(ME), un=localStorage.getItem('pp_user')||'', em=acctEmail();
   openSheet(`<h2>Settings</h2>
    <h3 class="lbl">Ratings</h3><label for="setRate">Ask me to rate</label><select id="setRate"><option value="each"${rateMode()==='each'?' selected':''}>After each place I log</option><option value="daily"${rateMode()==='daily'?' selected':''}>Once a day</option></select>
    <h3 class="lbl">Notifications</h3><div class="ntogs">${window.ATLAS_REAL&&window.ATLAS_PUSH?ATLAS_PUSH.card():''}${[['group','Group messages','New messages in your group chats'],['friends','Friends logging travels','One summary a day of what friends added'],['rate','Places to rank and rate','A reminder at most once a week']].map(([k,l,d])=>`<label class="ntog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-n="${k}"${localStorage.getItem('pp_notif_'+k)==='0'?'':' checked'}><i aria-hidden="true"></i></label>`).join('')}</div>
