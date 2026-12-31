@@ -298,6 +298,10 @@ const rw = (list, seen) => { let n=0, d=0; list.forEach((x,i)=>{ d+=1/Math.sqrt(
 let BORNOFF = false; // yearly recap badges compare trips year by year, so the birth country stays out of them
 const bornIn = (uid, code) => { const b=(user(uid)||{}).born; return !BORNOFF && !!b && normCode(b)===normCode(code); };
 const hasRec = (uid, code) => S.trips.some(t=>t.user===uid && t.country===code) || !!(extraOf(code,'np',uid).size || extraOf(code,'nat',uid).size || extraOf(code,'pl',uid).size); // something logged there: trips, lived time or ticked parks
+// Dec 30 (Jeff): the country's own UNESCO list and parks & nature list, the size of each decides what one place is worth (score.js v8)
+const SECS = {};
+function secOf(code){ if(SECS[code]) return SECS[code]; const L=pickList(code), al=aliasOf(code), nm=l=>[...new Set(l.map(x=>al[x[0]]||x[0]))];
+  return SECS[code]={secU:nm(L.UNESCO), secN:nm(L.Nature).filter(x=>!(code==='CAN'&&x===NIAG)), small:new Set(code==='CAN'?[NIAG]:[]), link:Object.fromEntries((SITE_LINK[code]||[]).map(([a,w])=>[al[a]||a, al[w]||w]).filter(([a,w])=>a!==w))}; }
 function stats(uid, code){
   const ts = S.trips.filter(t=>t.user===uid && t.country===code);
   const rec = hasRec(uid, code); if(!rec && !bornIn(uid, code)) return null;
@@ -320,7 +324,7 @@ function stats(uid, code){
   if(code==='USA'){ (window.US_NP_GEO||[]).forEach(r=>{ majorSet.add(r[0]); if(all.has(r[0])) np.add(r[0]); }); SITE_LINK.USA.forEach(([pk,w])=>{ if(all.has(w)) np.add(pk); }); } // parks logged on trips, and parks that are also UNESCO sites, count for both
   parks = np.size; np.forEach(x=>{ sc.add(x); majorSet.add(x); }); const parkTotal = code==='USA' ? (window.US_NP||[]).length||(window.US_NP_GEO||[]).length : (((window.NAT_PARKS||{})[code]||{}).list||[]).length;
   extraOf(code,'nat',uid).forEach(x=>{ sc.add(x); majorSet.add(x); });
-  const r = SCORE3.score(code, {p, siteList:siteList.filter(x=>x!==NIAG) /* Dec 30 (Jeff): listed for Canada as an exception, worth little, and listing it must not shrink anyone else's score */, all:sc, majorSet, parkSet:np, cityPop:Object.fromEntries(top100(code).map(c=>[c[0],+c[3]||0])), isCity:x=>!(code==='CAN'&&x===NIAG)&&(p.city.includes(x)||!!(S.cgeo||{})[code+'|'+x]||top100(code).some(c=>c[0]===x)), weeks, livedMo, home: !!(user(uid)||{}).born && normCode((user(uid)||{}).born)===normCode(code), trips: tripsN + (livedMo>0 && tripsN ? 1 : 0)}); // living there counts as one visit, each trip a repeat
+  const r = SCORE3.score(code, {...secOf(code), p, siteList:siteList.filter(x=>x!==NIAG) /* Dec 30 (Jeff): listed for Canada as an exception, worth little, and listing it must not shrink anyone else's score */, all:sc, majorSet, parkSet:np, cityPop:Object.fromEntries(top100(code).map(c=>[c[0],+c[3]||0])), isCity:x=>!(code==='CAN'&&x===NIAG)&&(p.city.includes(x)||!!(S.cgeo||{})[code+'|'+x]||top100(code).some(c=>c[0]===x)), weeks, livedMo, home: !!(user(uid)||{}).born && normCode((user(uid)||{}).born)===normCode(code), trips: tripsN + (livedMo>0 && tripsN ? 1 : 0)}); // living there counts as one visit, each trip a repeat
   // counts only, after the score: the same place ticked in the other list shows in both lines
   if(code!=='USA') (SITE_LINK[code]||[]).forEach(([a,w])=>{ const NL=((window.NAT_PARKS||{})[code]||{}).list||[]; if(NL.includes(a) && !np.has(a) && hasPlace(code,all,w)) parks++; });
   if(mineX){ const got=new Set([...seenSite,...seenNat]); siteList.forEach(x=>{ if(got.has(x)) return; const w=Object.keys(al).find(k=>al[k]===x)||x; if(whcOf(code).includes(w) && linkedOn(code,all,w,uid)) seenSite.push(x); }); }
@@ -951,7 +955,7 @@ function breakdownCard(s, rank, leaderScore){
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
     <details class="bdx"><summary>Score breakdown</summary><div class="bd">
       <span>Cities · ${(T=>s.seenCity.filter(x=>T.has(x)).length)(new Set(topCities(s.code).map(c=>c[0])))} of ${cityTotal(s.code)}</span><span>${f1(s.parts.cities)} pts</span>
-      <span>Sites · ${s.seenSite.length+s.seenNat.length} of ${s.siteCount}</span><span>${f1(s.parts.sites)} pts</span>
+      <span>Sites · ${s.seenSite.length+s.seenNat.length} of ${s.siteCount}</span><span>${f1(s.parts.sites+(s.parkTotal||s.parks?0:s.parts.parks||0))} pts</span>
       ${s.parkTotal||s.parks?`<span>Parks · ${s.parks} of ${s.parkTotal||s.parks}</span><span>${f1(s.parts.parks||0)} pts</span>`:''}
       <span>Time · ${s.livedMo?'lived '+livedLabel(s.livedMo)+(s.weeks?' + ':''):''}${s.bornOnly?'born here':(s.weeks||!s.livedMo?durTxt(s.weeks):'')+(s.parts.born?' · born here':'')}</span><span>${f1(s.parts.depth+s.parts.lived+(s.parts.born||0))} pts</span>
       <span>Visits · ${pl(s.trips,'trip')}</span><span>${f1(s.parts.freq)} pts</span></div></details></div>`;
