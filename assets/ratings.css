@@ -118,3 +118,14 @@
 /* Dec 30: line icons (hands point the way each swipe goes) */
 #rateDeck .hd{display:inline-block;line-height:0;font-style:normal}#rateDeck .hd.r{transform:rotate(90deg)}#rateDeck .hd.l{transform:rotate(-90deg)}#rateDeck .hd.d{transform:rotate(180deg)}
 #rateDeck .glg .ico,#rateDeck .tm .ico,#rateDeck .big .ico{color:var(--ink)}#rateDeck .big{line-height:0}#rateDeck .tm .tf{line-height:0}#rateDeck .tm .tf .ico path{fill:#fff}
+
+/* Dec 30 (Jeff): every country is a small stack of cards. Desktop: the list on the left. Phone and narrow windows: a row above the card. */
+#rateDeck .prof .trips.dks{gap:20px;margin:10px -6px 0;padding:4px 6px 16px}
+#rateDeck .dk{position:relative;width:100%;background:#fff;text-align:left;cursor:pointer;margin:0;border:2px solid var(--line);box-shadow:0 5px 0 -3px #fff,0 6px 0 -2px var(--line),0 10px 0 -6px #fff,0 11px 0 -5px var(--line);transition:transform .15s,border-color .15s}
+#rateDeck .dk span{min-width:0;flex:1}#rateDeck .dk b{line-height:1.15;overflow-wrap:anywhere}#rateDeck .dk small{display:block;font:700 13px Nunito;color:var(--soft);margin-top:2px}
+#rateDeck .dk.on{border-color:var(--jeff)}
+#rateDeck .dk:focus{outline:none}#rateDeck .dk:focus-visible,#rateDeck .trips:focus-visible{outline:3px solid var(--jeff);outline-offset:2px}#rateDeck .trips:focus:not(:focus-visible){outline:none}
+@media(hover:hover){#rateDeck .dk:hover{border-color:var(--jeff);transform:translateY(-2px)}}
+#rateDeck .dkrow{flex:none;width:100%;display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px 4px 16px}#rateDeck .dkrow::-webkit-scrollbar{display:none}
+#rateDeck .dkrow .dk{width:auto;flex:none;padding:7px 14px 7px 9px;gap:9px;border-radius:15px}#rateDeck .dkrow .dk b{font-size:15px;white-space:nowrap}#rateDeck .dkrow .dk small{font-size:12px;margin-top:0}#rateDeck .dkrow .tfl{width:30px;height:30px}
+@media(min-width:1220px){#rateDeck .dkrow{display:none}}

@@ -784,7 +784,7 @@ function setSites(kind){
   document.body.classList.toggle('sites', !!SITES);
   applyBase(); buildLabels();
 }
-function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!==PLAYER) ? uid : null; if(!fromPop && np!==PLAYER){ const d=(history.state&&history.state.d)||0; history.pushState({d:d+1, player:np, pe:PEPOCH}, '', location.hash||'#/'); }
+function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!==PLAYER) ? uid : null; if(!fromPop && np!==PLAYER){ const d=(history.state&&history.state.d)||0; history.pushState({d:d+1, player:np, pe:PEPOCH}, '', location.hash||'#/'); navState.last=d+1; }
   if(H2H && np && !fromPop){ setH2H(null); if(/^#\/compare/.test(location.hash)) history.replaceState({d:(history.state&&history.state.d)||0, player:np, pe:PEPOCH}, '', '#/'); }
   PLAYER = np; bubSoon(); updateBack(); renderLegend(); viewBar(); if(SITES) setSites(SITES); else if(G && G.getLayer && G.getLayer('cfill')) applyBase(); buildLabels(); const m=location.hash.match(/^#\/country\/([A-Z0-9_-]+)/i); if(m) showCountry(m[1]); }
 function renderLegend(){
@@ -855,9 +855,24 @@ const toastOff=()=>{ clearTimeout(toast.t); $('#toast').classList.add('hidden');
 function navState(){ const st=history.state; if(!st || st.d==null){ history.replaceState({d:navState.last==null?0:navState.last+1, player:PLAYER, pe:PEPOCH}, '', location.hash||'#/'); } navState.last=history.state.d; updateBack(); }
 function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco'||hh==='parks') && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
 function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.hash='#/'; }
-addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
+// Dec 30 (Jeff): Back returns to the same spot in whatever list opened the page (Back button or the phone's own gesture). Each history entry remembers its scroll, open rows and the row that was tapped;
+// if that row has moved since, the list scrolls to where it is now. X and fresh visits still open at the top.
+const VIEWS={}; let POPPED=null, BACKTO=null, VCLK=null; sheet.addEventListener('click',e=>{ VCLK=e.target; },true);
+const hdec=h=>{ try{ return decodeURIComponent(h||''); }catch(e){ return h||''; } };
+function rowsFor(h){ const t=hdec(h), P=/^#\/place\/([^/]+)\/(.+)$/.exec(t); return [...body.querySelectorAll('a[href],[onclick],.trrow')].filter(e=>e.getClientRects().length&&(e.classList.contains('trrow')?!!P&&(e.dataset.id?e.dataset.id===P[1]+'|'+P[2]:e.dataset.c===P[1]&&e.dataset.n===P[2]):e.hasAttribute('href')?hdec(e.getAttribute('href'))===t:e.getAttribute('onclick').includes("'"+t+"'"))); }
+function snapView(){ const d=navState.last, h=sheet.dataset.h, to=location.hash; if(d==null||!h||h===to||sheet.classList.contains('hidden')) return;
+  const R=rowsFor(to), i=VCLK?R.findIndex(e=>e.contains(VCLK)):-1; VCLK=null;
+  VIEWS[d]={h, st:sheet.scrollTop, bt:body.scrollTop, to, i, off:i<0?0:R[i].getBoundingClientRect().top-sheet.getBoundingClientRect().top, sort:LBSORT, det:[...body.querySelectorAll('details')].map(x=>x.open), lb:[...body.querySelectorAll('.lbrow.open')].map(x=>x.dataset.u), q:[...body.querySelectorAll('input[type=search]')].map(x=>x.value)}; }
+function viewBack(){ const V=BACKTO; BACKTO=null; if(!V||V.h!==location.hash||sheet.classList.contains('hidden')) return;
+  const D=body.querySelectorAll('details'), Q=body.querySelectorAll('input[type=search]'); if(D.length===V.det.length) D.forEach((x,k)=>{ if(x.open!==V.det[k]) x.open=V.det[k]; });
+  V.lb.forEach(u=>{ const c=body.querySelector('.lbrow[data-u="'+u+'"]'), x=c&&c.querySelector('.lbx'); if(x){ c.classList.add('open'); x.hidden=false; } });
+  if(Q.length===V.q.length) Q.forEach((x,k)=>{ if(x.value!==V.q[k]){ x.value=V.q[k]; x.dispatchEvent(new Event('input',{bubbles:true})); } });
+  let live=true; const EV=['wheel','touchstart','pointerdown','keydown'], stop=()=>{ live=false; EV.forEach(k=>removeEventListener(k,stop,true)); }; EV.forEach(k=>addEventListener(k,stop,{capture:true,passive:true}));
+  const go=()=>{ if(!live||location.hash!==V.h) return; sheet.scrollTop=V.st; body.scrollTop=V.bt; if(V.i<0) return; const R=rowsFor(V.to), r=R[V.i]||R[0]; if(!r) return; const m=r.getBoundingClientRect().top-sheet.getBoundingClientRect().top-V.off; if(Math.abs(m)>1) (body.scrollHeight>body.clientHeight+1&&/auto|scroll/.test(getComputedStyle(body).overflowY)?body:sheet).scrollTop+=m; };
+  go(); requestAnimationFrame(go); [80,250,600].forEach(ms=>setTimeout(go,ms)); setTimeout(stop,650); }
+addEventListener('popstate', e=>{ const st=e.state; snapView(); POPPED=location.hash; { const V=st&&st.d!=null?VIEWS[st.d]:null; BACKTO=V&&V.h===location.hash?V:null; } if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
 window.MK={get INFO(){return INFO},firstVisit:uid=>firstVisit(uid),sgroups:(c)=>siteGroupItems(c,new Set()),ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
-function route(){
+function route(){ if(POPPED!==location.hash){ snapView(); BACKTO=null; } POPPED=null;
   onbLabels(false); const olV=olStep()&&route.ol&&G?olView():null; if(route.ol&&!olStep()) olLeave(!!CELF); if(route.ol===false&&olStep()&&G&&olWide()&&PROJ!=='globe') olLeave.v={c:G.getCenter(), z:G.getZoom()}; route.ol=olStep();
   const h = location.hash.replace(/^#\/?/,'').split('/');
   const hasTrip=S.trips.some(t=>t.user===ME && !t.bornSpan && !t.outL), onbing=!localStorage.getItem('atlas.onb') && !hasTrip && !localStorage.getItem('atlas.tourSeen');
@@ -886,7 +901,7 @@ function route(){
   if(h[0]==='unesco' || h[0]==='parks'){ closeSheet(); return setSites(h[0]); }
   if(h[0]==='passport') return showPassport();
   document.body.classList.toggle('lbsheet', h[0]==='leaderboard');
-  if(h[0]==='leaderboard'){ LBSORT='vis'; return showLeaderboard(); }
+  if(h[0]==='leaderboard'){ LBSORT=BACKTO?BACKTO.sort:'vis'; return showLeaderboard(); }
   if(h[0]==='chat' && window.ATLAS_REAL){ location.replace('#/leaderboard'); return; }
   if(h[0]==='chat') return window.showChat(()=>openSheet('', 'full'));
   if(h[0]==='groups') return showGroups();
@@ -899,7 +914,7 @@ function route(){
   if(h[0]==='compare'){ let oid=h[1]; if(!user(oid)||oid===ME){ const f=S.users.find(u=>u.id!==ME); oid=f&&f.id; } if(PLAYER){ PLAYER=null; renderLegend(); } closeSheet(); setH2H(oid); return; }
   if(h[0]==='share') return showShare();
   if(h[0]==='recap') return showRecap(h[1]);
-  if(h[0]==='torate') return showToRate();
+  if(h[0]==='torate'){ if(!BACKTO&&(sheet.dataset.h!==location.hash||sheet.classList.contains('hidden'))){ RTWANT='todo'; RTSIDE=''; } return showToRate(); }
   if(h[0]==='settings') return showSettings();
   if(h[0]==='feedback') return showFeedback();
   if(h[0]==='privacy') return showPrivacy();
@@ -2392,8 +2407,8 @@ function rateBacklog(){ if(!window.AtlasRate) return []; const out=[], seen=new 
 function openRateList(list){ if(!list.length) return; const cs=[...new Set(list.map(x=>x.c))], groups=cs.map(c=>{ const g=list.filter(x=>x.c===c); return {code:c, places:g.filter(x=>!x.k).map(x=>x.n), extras:g.filter(x=>x.k).map(x=>[x.n,x.k])}; });
   AtlasRate.open({groups, mode:'place', onClose:()=>{ rateBadge(); syncToRate(); if(/^#\/torate/.test(location.hash)) showToRate(); }, h:rateH()}); }
 function syncToRate(){ const a=document.querySelector('#nav a[data-r="profile"]'); if(!a) return; const n=(typeof RO==='function'&&RO())?0:rateBacklog().length; let c=a.querySelector('.trchip'); if(!n){ if(c) c.remove(); return; } if(!c){ c=document.createElement('span'); c.className='trchip'; a.appendChild(c); } c.textContent=''; c.title=n+' to rate'; c.setAttribute('aria-label',n+' to rate'); }
-// Rate screen: 'To rate' on top, 'Your ratings' below; both collapsible, filtered by category. Past ratings change in place.
-let RTCAT='City'; const RTOPEN={todo:true, done:true}; let RTEDIT=''; const RTCO={};
+// Rate screen: a switch under the category tabs flips between 'To rate' and 'My ratings' for that category (Dec 30, Jeff). RTWANT: the side picked, RTSIDE: the side shown.
+let RTCAT='City', RTWANT='todo', RTSIDE=''; let RTEDIT=''; const RTCO={};
 const RTCATS=[['City','Cities'],['UNESCO','UNESCO'],['Nature','Parks & nature'],['Territory','Territories']];
 function rateMine(){ if(!window.AtlasRate) return []; const all=AtlasRate.all(), out=[];
   Object.keys(all).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(c&&n) out.push({c,n,v:all[k]}); }); return out; }
@@ -2402,18 +2417,21 @@ function showToRate(){ const R=window.AtlasRate, RH=rateH(), CC={}, cat=x=>CC[x.
   const cats=cats0.length?cats0:RTCATS.slice(0,1); if(!cats.some(([k])=>k===RTCAT)) RTCAT=cats[0][0]; // no All tab (Jeff 12-27)
   const f=l=>RTCAT==='all'?l:l.filter(x=>cat(x)===RTCAT), l=f(todoAll), d=f(doneAll), catN=(RTCATS.find(([k])=>k===RTCAT)||RTCATS[0])[1];
   const byC=(arr,row,sk)=>[...new Set(arr.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>{ const op=!!RTCO[sk+c]; return `<button type="button" class="trh trhc${op?' open':''}" data-co="${sk+c}" aria-expanded="${op}">${flagImg(c,18)} <span>${esc(cname(c))}</span><em>${arr.filter(x=>x.c===c).length}</em><span class="bsecchev">›</span></button>${op?arr.filter(x=>x.c===c).sort((a,b)=>ptxt(a.n).localeCompare(ptxt(b.n))).map(row).join(''):''}`; }).join('');
-  const sec=(k,t,n,inner)=>`<button type="button" class="bsec bsect rtsec${RTOPEN[k]?' open':''}" data-s="${k}" aria-expanded="${!!RTOPEN[k]}"><span>${t} <em>${n}</em></span><span class="bsecchev">›</span></button>${RTOPEN[k]?`<div class="rtbody">${inner}</div>`:''}`;
+  if(!RTSIDE) RTSIDE=RTWANT==='todo'&&!l.length&&d.length?'done':RTWANT; // nothing to rate here but there are ratings: open on those
   const todoRow=x=>`<button type="button" class="trrow" data-c="${x.c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(ratePic(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`;
   const V=['love','rec','neutral','no'], id=x=>x.c+'|'+x.n;
   const doneRow=x=>{ const ed=RTEDIT===id(x); return `<div class="rtdone${ed?' ed':''}"><button type="button" class="trrow rtr" data-id="${esc(id(x))}" aria-expanded="${ed}"><img src="${esc(ratePic(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i class="rtv rtv-${x.v} rtpillv">${R.ICO[x.v]||''} ${R.LBL[x.v]||''}</i></button>${ed?`<div class="rtpick">${V.map(v=>`<button type="button" class="${v===x.v?'on':''}" data-id="${esc(id(x))}" data-v="${v}">${R.ICO[v]}<small>${R.LBL[v]}</small></button>`).join('')}</div>`:''}</div>`; };
   const sc=body&&body.scrollTop;
   openSheet(`<h2>Rate</h2><div class="sub"><b class="rttot">${pl(doneAll.length,'place')} rated</b> · ${todoAll.length?`${todoAll.length} to rate`:'nothing left to rate'}. Tap a past rating to change it.</div>
    <div class="seg rtcat">${cats.map(([k,t])=>`<button type="button" data-k="${k}" class="${RTCAT===k?'on':''}">${t} <em>${todoAll.concat(doneAll).filter(x=>cat(x)===k).length}</em></button>`).join('')}</div>
-   ${sec('todo','To rate · '+catN,l.length,l.length?`<button class="btn" id="trAll">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate all ${l.length}</button><div class="trlist">${byC(l,todoRow,'t')}</div>`:`<div class="sub rtnone">${todoAll.length?'Nothing to rate in this category.':'Nothing left to rate. New places land here until you rate them.'}</div>`)}
-   ${sec('done','Your ratings · '+catN,d.length,d.length?`<div class="trlist">${byC(d,doneRow,'d')}</div>`:`<div class="sub rtnone">No ratings in this category.</div>`)}`,'full');
+   <div class="rtstick"><div class="seg rtside" role="group" aria-label="${esc(catN)}">${[['todo','To rate',l.length],['done','My ratings',d.length]].map(([k,t,n])=>`<button type="button" data-s="${k}" class="${RTSIDE===k?'on':''}" aria-pressed="${RTSIDE===k}">${t} <em>${n}</em></button>`).join('')}</div></div>
+   <div class="rtbody">${RTSIDE==='todo'?(l.length?`<button class="btn" id="trAll">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate all ${l.length}</button><div class="trlist">${byC(l,todoRow,'t')}</div>`:`<div class="sub rtnone">${todoAll.length?'Nothing to rate in this category.':'Nothing left to rate. New places land here until you rate them.'}</div>`):(d.length?`<div class="trlist">${byC(d,doneRow,'d')}</div>`:`<div class="sub rtnone">No ratings in this category.</div>`)}</div>`,'full');
   if(sc) body.scrollTop=sc;
-  body.querySelectorAll('.rtcat button').forEach(b=>b.onclick=()=>{ RTCAT=b.dataset.k; RTEDIT=''; showToRate(); });
-  body.querySelectorAll('.rtsec').forEach(b=>b.onclick=()=>{ RTOPEN[b.dataset.s]=!RTOPEN[b.dataset.s]; showToRate(); });
+  { const hd=sheet.querySelector('.sheethead'), s=body.querySelector('.rtstick'); if(hd) s.style.top=(hd.offsetHeight+(parseFloat(getComputedStyle(hd).top)||0)-1)+'px'; }
+  body.querySelectorAll('.rtcat button').forEach(b=>b.onclick=()=>{ RTCAT=b.dataset.k; RTEDIT=''; RTSIDE=''; showToRate(); });
+  body.querySelectorAll('.rtside button').forEach(b=>b.onclick=()=>{ if(RTSIDE===b.dataset.s) return; const y=()=>body.querySelector('.rtside').getBoundingClientRect().top, y0=y(), top=sheet.scrollTop, kb=b.matches(':focus-visible'); RTWANT=RTSIDE=b.dataset.s; showToRate();
+    // the switch stays exactly where it was tapped; from deep in a list the other side starts at its top
+    const s=body.querySelector('.rtstick'), bd=body.querySelector('.rtbody'); sheet.scrollTop=0; const n0=y(); if(n0-y0>1){ bd.style.minHeight=Math.max(0,sheet.clientHeight-(y0-sheet.getBoundingClientRect().top)-s.offsetHeight)+'px'; sheet.scrollTop=n0-y0; } else sheet.scrollTop=top; if(kb) body.querySelector('.rtside .on').focus({preventScroll:true}); });
   const b=$('#trAll'); if(b) b.onclick=()=>openRateList(l);
   body.querySelectorAll('.trhc').forEach(h=>h.onclick=()=>{ RTCO[h.dataset.co]=!RTCO[h.dataset.co]; showToRate(); });
   const goP=(c,n)=>{ location.hash='#/place/'+c+'/'+encodeURIComponent(n); }; // Dec 27: tap a place -> its description + rating pills
@@ -2953,7 +2971,7 @@ fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
   WISH = [...new Set(WISH.map(normCode))];
   refresh(); initGlobe(); allCountries().forEach(c=>loadCities(c));
   setTimeout(()=>$('#loading').classList.add('hidden'), 600);
-  addEventListener('hashchange', ()=>{ route(); dockLb(); }); if(!S.trips.some(t=>t.user===ME) && !localStorage.getItem('atlas.onb') && !location.hash.replace(/^#\/?/,'')) location.replace('#/start'); route(); setTimeout(tourSync,900); setTimeout(bubGo,1200); // refreshed mid-tour
+  addEventListener('hashchange', ()=>{ route(); viewBack(); dockLb(); }); if(!S.trips.some(t=>t.user===ME) && !localStorage.getItem('atlas.onb') && !location.hash.replace(/^#\/?/,'')) location.replace('#/start'); route(); setTimeout(tourSync,900); setTimeout(bubGo,1200); // refreshed mid-tour
 }).catch(e=>{ window.__bootErr=String(e&&e.stack||e); $('#loading').innerHTML = '<div>Could not load map data. Check your connection.</div>'; });
 window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
 })();

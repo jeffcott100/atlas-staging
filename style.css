@@ -1413,7 +1413,7 @@ body.sites #siteKey{gap:10px!important;padding:10px 14px!important;border-radius
 #siteKey a.skbadge svg{stroke:#fff}
 /* Rate screen: category toggle, collapsible sections, change a past rating in place */
 .rtcat{overflow-x:auto;scrollbar-width:none;gap:2px}.rtcat::-webkit-scrollbar{display:none}.rtcat button{flex:1 0 auto;white-space:nowrap;padding:9px 12px}
-.rtsec{background:#fff;border-radius:16px;padding:12px 14px;margin:12px 0 6px;box-shadow:0 2px 8px rgba(80,60,30,.06);font-size:15px}
+.rtstick{position:sticky;z-index:5;background:var(--bg);margin:0 -4px;padding:4px 4px 6px}.rtstick .rtside{margin:0}.rtside button{cursor:pointer;white-space:nowrap}.rtside em{font-style:normal;opacity:.65;margin-left:2px}
 .rtbody{padding:0 2px 4px}.rtnone{margin:8px 4px 4px}
 .rtdone{margin-bottom:6px}.rtdone .trrow{margin-bottom:0}.rtdone.ed .trrow{border-radius:14px 14px 0 0}
 .rtv{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--soft)!important}
