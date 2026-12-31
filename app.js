@@ -873,7 +873,7 @@ function obSheet(){ const ft=body.querySelector('.onbft'); if(!sheet.classList.c
 const addScr = h => h[0]==='add' || h[0]==='edit' || (h[0]==='start' && !h[1]); // the plus button's screens
 function closeSheet(){ obSheet.reset(); if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); sheet.className = 'sheet hidden'; }
 $('#sheetClose').onclick = () => location.hash = SITES && /^#\/groups/.test(location.hash) ? '#/'+SITES : '#/'; // friend groups opened over the UNESCO / Parks map: back to that map
-(()=>{ const sb=document.createElement('button'); sb.id='sheetBack'; sb.className='back'; sb.setAttribute('aria-label','Back'); sb.innerHTML='‹ Back'; sb.onclick=()=>{ if(/^#\/recap/.test(location.hash)){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.replace('#/profile'); return; } goBack(); }; { const sh=$('#sheet'), hd=document.createElement('div'); hd.className='sheethead'; sh.insertBefore(hd, sh.firstChild); hd.appendChild(sb); hd.appendChild($('#sheetClose')); }
+(()=>{ const sb=document.createElement('button'); sb.id='sheetBack'; sb.className='back'; sb.setAttribute('aria-label','Back'); sb.innerHTML='‹ Back'; sb.onclick=()=>{ if(window.CHAT_BACK&&CHAT_BACK()) return; if(/^#\/recap/.test(location.hash)){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.replace('#/profile'); return; } goBack(); }; { const sh=$('#sheet'), hd=document.createElement('div'); hd.className='sheethead'; sh.insertBefore(hd, sh.firstChild); hd.appendChild(sb); hd.appendChild($('#sheetClose')); }
   const mb=document.createElement('button'); mb.id='mapBack'; mb.className='back'; mb.setAttribute('aria-label','Back'); mb.innerHTML='‹ Back'; mb.onclick=goBack; document.body.appendChild(mb);
   const syncBack=()=>document.body.classList.toggle('incountry', /^#\/country\//.test(location.hash)); addEventListener('hashchange',syncBack); syncBack();
   const ls=document.createElement('div'); ls.id='layers'; ls.innerHTML=`<a href="#/" data-l="">${ico('globe',14,2.2)} Countries</a><a href="#/unesco" data-l="unesco">${ico('temple',14,2.2)} UNESCO</a><a href="#/parks" data-l="parks">${ico('tree',14,2.2)} US National Parks</a>`; document.body.appendChild(ls); })();
@@ -932,7 +932,8 @@ function route(){ if(POPPED!==location.hash){ snapView(); BACKTO=null; } POPPED=
   if(h[0]==='leaderboard'){ LBSORT=BACKTO?BACKTO.sort:'vis'; return showLeaderboard(); }
   if(h[0]==='whatsnew') return window.ATLAS_PUSH?ATLAS_PUSH.show():location.replace('#/');
   if(h[0]==='rate' && h[1]){ let n=''; try{ n=decodeURIComponent(h.slice(2).join('/')); }catch(e){} return rateOne(h[1],n); } // from a reminder: that place's card, over To rate
-  if(h[0]==='chat' && h[1]){ if(!GRPS.some(g=>g.id===h[1])){ location.replace('#/leaderboard'); return; } if(h[1]!==GACT){ GACT=h[1]; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); } location.replace('#/chat'); return; } // from a notification: that group's chat
+  if(h[0]==='chat' && h[1]){ if(!GRPS.some(g=>g.id===h[1])){ location.replace('#/leaderboard'); return; } if(h[1]!==GACT){ GACT=h[1]; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); } history.replaceState(history.state,'','#/chat'); h.length=1; } // that group's chat: from the inbox, the switcher, or a notification
+  if(h[0]==='chats') return window.showInbox(()=>openSheet('', 'full'));
   if(h[0]==='chat' && !window.CHAT_CAN()){ location.replace('#/leaderboard'); return; }
   if(h[0]==='chat') return window.showChat(()=>openSheet('', 'full'));
   if(h[0]==='groups') return showGroups();
@@ -2969,7 +2970,7 @@ function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classLi
 function closeMenu(){ $('#menu').classList.add('hidden'); $('#menuBg').classList.add('hidden'); }
 function drawMenu(){
   const mb = $('#menuBody');
-  const cur = (x=>x==='settings'?'editprofile':x)(location.hash.split('/')[1]||'');
+  const cur = (x=>x==='settings'?'editprofile':x==='chat'&&window.ATLAS_REAL?'chats':x)(location.hash.split('/')[1]||'');
   const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
   const ch=window.CHAT_HREF&&window.CHAT_HREF();
   mb.innerHTML = `${ch?`<div class="mlist mfg">${it(ch,ico('chat',18,2.2),'Chat <i class="cun" data-cun="*" hidden></i>','Message your friend groups')}</div>`:''}${window.ATLAS_REAL&&window.ATLAS_PUSH?`<div class="mlist mfg">${it('#/whatsnew',ico('chat',18,2.2),'What’s new <i class="cun nunm" hidden></i>','Chats and friends’ travels')}</div>`:''}<h3 class="mlbl">You</h3><div class="mlist">${it('#/editprofile',ico('user',18,2.2),'Profile','Picture, name, settings')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/lived',ico('house',18,2.2),'Places I lived',pl(livedList().length,'place'))}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length+(()=>{ try{ return (JSON.parse(localStorage.getItem('atlas.wishp'))||[]).length; }catch(e){ return 0; } })(),'place'))}</div>
@@ -3038,7 +3039,7 @@ window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
     const gl=document.getElementById('globe'), y0=Math.max(Math.round(t.getBoundingClientRect().bottom)+8, innerWidth<600&&gl&&!B.classList.contains('incountry')?Math.round(gl.getBoundingClientRect().top)+10:0), lv=ls && getComputedStyle(ls).display!=='none' && ls.offsetHeight;
     if(gl) B.style.setProperty('--mapb', Math.round(innerHeight-gl.getBoundingClientRect().bottom)+'px');
     B.style.setProperty('--ly1', y0+'px'); B.style.setProperty('--ly2', (lv ? y0+ls.offsetHeight+8 : y0)+'px'); requestAnimationFrame(gmPillLay); }
-  // chat button: follows the gear and the friends button, beside them or stacked under them; opens the group with unread messages first
+  // chat button: follows the gear and the friends button, beside them or stacked under them; opens the chat inbox
   const cb=document.createElement('button'); cb.id='mapChat'; cb.type='button'; cb.className='gmpill'; cb.hidden=true; cb.setAttribute('aria-label','Group chat');
   cb.innerHTML='<svg class="ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat</span><i class="cun" data-cun="*" hidden></i>';
   document.body.appendChild(cb); cb.onclick=()=>{ location.hash=window.CHAT_HREF()||'#/groups'; };

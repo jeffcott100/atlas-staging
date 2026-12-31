@@ -62,3 +62,15 @@
 .chx .chbtn{border:0;cursor:pointer}.chx .chretry{border:0;background:none;padding:4px 2px;font:800 11.5px Nunito,sans-serif;color:#a8321f;cursor:pointer;text-align:right}
 .cun{display:inline-block;box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#c8372d;color:#fff;font:800 12px/20px Nunito,sans-serif;font-style:normal;text-align:center}.cun[hidden]{display:none}
 #nav a .cun{position:absolute;top:2px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;font-size:11px;line-height:18px}#nav a[data-r=leaderboard]{position:relative}
+/* Inbox and the group pills inside a chat (Dec 31) */
+.chbox{margin:14px 0 20px}.chg{box-sizing:border-box;min-height:66px}
+.chg .ch-stack{display:flex;flex:none;width:66px;justify-content:center}.chg .ch-stack .av{width:30px;height:30px;border-radius:50%;margin-left:-12px;box-shadow:0 0 0 2.5px #fff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;flex:none}.chg .ch-stack .av:first-child{margin-left:0}.chg .ch-stack .avi{width:100%;height:100%;object-fit:cover;display:block}
+.chg .mtx2{gap:3px}.chg .mtx2 b,.chg .mtx2 small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chg .chr{flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px}.chg time{font:700 12px/1.25 Nunito,sans-serif;color:var(--soft);white-space:nowrap}
+.chg.un{background:color-mix(in srgb,var(--jeff) 12%,#fff)}.chg.un .mtx2 small{color:var(--ink);font-weight:800}.chg.un time{color:var(--ink);font-weight:800}
+.chsw{flex:none;position:relative;margin:0 -20px 12px}
+.chswin{position:relative;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 20px}.chswin::-webkit-scrollbar{display:none}
+.chswin button{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:36px;box-sizing:border-box;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:5px 13px;font:800 13px/1.2 Nunito,sans-serif;cursor:pointer}
+.chswin button span{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chswin button.on{background:var(--jeff);border-color:var(--jeff);color:#fff}
+.chsw::before,.chsw::after{content:'';position:absolute;z-index:1;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#c8372d;box-shadow:0 0 0 2.5px var(--bg);display:none;pointer-events:none}.chsw::before{left:6px}.chsw::after{right:6px}.chsw.hl::before,.chsw.hr::after{display:block}

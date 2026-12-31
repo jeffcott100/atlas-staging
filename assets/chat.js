@@ -127,7 +127,7 @@ window.showChat=function(open){ if(window.ATLAS_REAL) return liveShow(open); ope
 
 // ---------- LIVE: signed-in accounts. The database decides who can read and post (supabase/migrations/20261231_group_chat.sql) ----------
 const PAGE=50, R={}, DRAFT={}, ASKED={}; // R: group id -> {m:messages oldest first, more, ok, err}
-let UN={}, chan=null, unT=null, readAt={};
+let rdN=0, UN={}, chan=null, unT=null, readAt={};
 const SB=()=>window.ATLAS_SB, UIDME=()=>window.ATLAS_UID&&window.ATLAS_UID(), who=i=>i===UIDME()?window.ATLAS_ME:i;
 const T=v=>Date.parse(v)||0, byTime=(a,b)=>(a.st?1:0)-(b.st?1:0)||T(a.at)-T(b.at)||(a.at<b.at?-1:a.at>b.at?1:a.id<b.id?-1:1);
 const clock=v=>new Date(v).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
@@ -137,8 +137,9 @@ const thread=()=>document.querySelector('#sheetBody .thread[data-live]');
 const openG=()=>{ const t=thread(); return t&&/^#\/chat/.test(location.hash)&&!sheetEl().classList.contains('hidden')?t.dataset.live:null; };
 const isGroup=g=>!!g&&/^[0-9a-f-]{36}$/i.test(g.id);
 window.CHAT_CAN=()=>!window.ATLAS_REAL||isGroup(GRP());
-// where the map and menu chat buttons go: the current group, another one if only that has unread messages, '' when there is no group to chat in
-window.CHAT_HREF=()=>{ if(!window.ATLAS_REAL) return '#/chat'; const c=GRP(), l=(window.ATLAS_GROUPS||[c]).filter(isGroup), cur=l.find(g=>g.id===c.id), g=cur&&UN[cur.id]?cur:l.find(g=>UN[g.id])||cur||l[0]; return g?'#/chat/'+g.id:''; };
+// where the map and menu chat buttons go: the inbox, '' when there is no group to chat in
+const myG=()=>(window.ATLAS_GROUPS||[]).filter(isGroup);
+window.CHAT_HREF=()=>{ if(!window.ATLAS_REAL) return '#/chat'; return myG().length?'#/chats':''; };
 function put(g,list){ const o=R[g]; if(!o) return; list.forEach(n=>{ const i=o.m.findIndex(x=>x.id===n.id); if(i<0) o.m.push(n); else o.m[i]={...n,rx:n.live?o.m[i].rx||{}:n.rx}; }); o.m.sort(byTime); }
 const pageOf=(g,before)=>{ let q=SB().from('group_messages').select('id,user_id,body,created_at,message_reactions(user_id,emoji)').eq('group_id',g).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(PAGE); if(before) q=q.lte('created_at',before); return q; };
 async function pull(g){ const o=R[g]||(R[g]={m:[],more:false,ok:false}); let res; try{ res=await pageOf(g); }catch(e){ res={error:e}; }
@@ -160,11 +161,11 @@ function paint(g,still){ const t=thread(); if(!t||t.dataset.live!==g) return; co
     have.delete(k); if(e===at) at=at.nextSibling; else t.insertBefore(e,at); });
   have.forEach(e=>e.remove()); if(low&&!still) s.scrollTop=s.scrollHeight; seen();
   if(lost.length&&window.ATLAS_PEOPLE_RELOAD){ lost.forEach(u=>ASKED[u]=1); window.ATLAS_PEOPLE_RELOAD().then(()=>paint(g)); } } // someone who joined after this page loaded
-function seen(){ const g=openG(); if(!g||document.visibilityState!=='visible') return; const o=R[g], l=o&&o.m.filter(x=>!x.st&&x.u!==window.ATLAS_ME).pop(); if(!l||readAt[g]===l.at) return; readAt[g]=l.at; UN[g]=0; count();
-  SB().rpc('chat_read',{p_group:g,p_at:l.at}).then(r=>{ if(r.error) delete readAt[g]; },()=>{ delete readAt[g]; }); }
+function seen(){ const g=openG(); if(!g||document.visibilityState!=='visible') return; const o=R[g], l=o&&o.m.filter(x=>!x.st&&x.u!==window.ATLAS_ME).pop(); if(!l||readAt[g]===l.at) return; readAt[g]=l.at; UN[g]=0; rdN++; count();
+  SB().rpc('chat_read',{p_group:g,p_at:l.at}).then(r=>{ rdN++; if(r.error) delete readAt[g]; },()=>{ delete readAt[g]; }); }
 const count=window.CHAT_COUNT=()=>{ if(!window.ATLAS_REAL) return; const nav=document.querySelector('#nav [data-r="leaderboard"]'); if(nav&&!nav.querySelector('.cun')) nav.insertAdjacentHTML('beforeend','<i class="cun" data-cun="*" hidden></i>');
-  if(window.ATLAS_PUSH) ATLAS_PUSH.chats(UN); const all=Object.values(UN).reduce((a,b)=>a+b,0); document.querySelectorAll('[data-cun]').forEach(e=>{ const n=e.dataset.cun==='*'?all:UN[e.dataset.cun]||0; e.hidden=!n; e.textContent=n>99?'99+':n; e.setAttribute('aria-label',n+(n===1?' unread message':' unread messages')); }); window.gmPillLay&&gmPillLay(); };
-const unread=()=>{ clearTimeout(unT); unT=setTimeout(async()=>{ try{ const {data,error}=await SB().rpc('chat_unread'); if(error||!data) return; UN=data; const g=openG(); if(g&&document.visibilityState==='visible') UN[g]=0; count(); }catch(e){} },250); };
+  if(window.ATLAS_PUSH) ATLAS_PUSH.chats(UN); drawInbox(); const all=Object.values(UN).reduce((a,b)=>a+b,0); document.querySelectorAll('[data-cun]').forEach(e=>{ const n=e.dataset.cun==='*'?all:UN[e.dataset.cun]||0; e.hidden=!n; e.textContent=n>99?'99+':n; e.setAttribute('aria-label',n+(n===1?' unread message':' unread messages')); }); swHint(); window.gmPillLay&&gmPillLay(); };
+const unread=()=>{ clearTimeout(unT); unT=setTimeout(async()=>{ const n=rdN; try{ const {data,error}=await SB().rpc('chat_unread'); if(error||!data) return; if(n!==rdN) return unread(); /* a chat was read meanwhile: this answer is old */ UN=data; const g=openG(); if(g&&document.visibilityState==='visible') UN[g]=0; count(); }catch(e){} },250); };
 async function post(g,id){ const o=R[g], m=o&&o.m.find(x=>x.id===id); if(!m||m.st==='send') return; m.st='send'; paint(g); let e, data;
   try{ ({error:e,data}=await SB().from('group_messages').insert({id,group_id:g,body:m.x}).select('id,user_id,body,created_at')); }catch(x){ e=x; }
   if(!e) put(g,[{...fromRow(data[0]),live:1}]); else if(e.code==='23505') return pull(g); // an earlier try did arrive
@@ -173,14 +174,39 @@ async function post(g,id){ const o=R[g], m=o&&o.m.find(x=>x.id===id); if(!m||m.s
 function liveReact(id,e){ const g=openG(), m=g&&R[g].m.find(x=>x.id===id); if(!m) return; const me=window.ATLAS_ME, was=m.rx[me], now=was===e?'':e; const set=v=>{ const x=R[g].m.find(x=>x.id===id); if(x){ x.rx={...x.rx}; if(v) x.rx[me]=v; else delete x.rx[me]; paint(g); } }; set(now);
   SB().rpc('chat_react',{p_message:id,p_emoji:now}).then(r=>{ if(r.error) set(was); },()=>set(was)); }
 function liveShow(open){ const g=GRP(); if(!isGroup(g)){ location.replace('#/leaderboard'); return; } const y0=sc().scrollTop, up=openG()===g.id&&sc().scrollHeight-y0-sc().clientHeight>=90; open(); const body=document.getElementById('sheetBody');
-  body.innerHTML=`<div class="chx"><div class="ch-head"><div class="ch-stack">${g.members.slice(0,6).map(av).join('')}</div><div><h2>${E(g.name)}</h2><div class="sub">${g.members.length} member${g.members.length===1?'':'s'}</div></div></div><div class="thread" data-live="${E(g.id)}"></div>
+  if(VIA){ VIA=false; history.replaceState({...history.state,inbox:1},''); }
+  body.innerHTML=`<div class="chx">${switcher(g.id)}<div class="ch-head"><div class="ch-stack">${g.members.slice(0,6).map(av).join('')}</div><div><h2>${E(g.name)}</h2><div class="sub">${g.members.length} member${g.members.length===1?'':'s'}</div></div></div><div class="thread" data-live="${E(g.id)}"></div>
 <form class="composer" id="chForm"><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message ${E(g.name)}…"><button class="ib send" aria-label="Send">➤</button></form></div>`;
   if(window.ATLAS_PUSH) ATLAS_PUSH.bellFor(g); const f=body.querySelector('#chForm'), inp=f.querySelector('#chIn'); inp.value=DRAFT[g.id]||''; inp.oninput=()=>{ DRAFT[g.id]=inp.value; };
   f.onsubmit=e=>{ e.preventDefault(); const x=inp.value.trim(), o=R[g.id]; if(!x||!o) return; inp.value=''; DRAFT[g.id]=''; const at=new Date().toISOString(), id=crypto.randomUUID(); o.m.push({id,u:window.ATLAS_ME,x,at,tm:clock(at),rx:{}}); post(g.id,id); toBottom(); };
-  R[g.id]=R[g.id]||{m:[],more:false,ok:false}; paint(g.id,up); hold(); if(up) sc().scrollTop=y0; else toBottom(); pull(g.id).then(()=>{ if(!up&&openG()===g.id) toBottom(); }); }
-const catchUp=()=>{ if(!UIDME()) return; unread(); const g=openG(); if(g){ delete readAt[g]; pull(g); } };
+  R[g.id]=R[g.id]||{m:[],more:false,ok:false}; bindSwitch(body); count(); paint(g.id,up); hold(); if(up) sc().scrollTop=y0; else toBottom(); pull(g.id).then(()=>{ if(!up&&openG()===g.id) toBottom(); }); }
+// ---------- INBOX (#/chats): every group with its newest message, and the group pills inside a chat ----------
+const LAST={}; let VIA=false, boxErr=false, boxOk=false, boxAsk=''; // LAST: group id -> its newest message row
+const boxEl=()=>/^#\/chats$/.test(location.hash)&&!sheetEl().classList.contains('hidden')?document.querySelector('#sheetBody .chbox'):null;
+const note=x=>{ const o=LAST[x.group_id]; if(!o||T(x.created_at)>=T(o.created_at)) LAST[x.group_id]=x; };
+const newest=g=>{ const l=LAST[g], m=R[g]&&R[g].m.filter(x=>!x.st).pop(), a=l&&{u:who(l.user_id),x:l.body,at:l.created_at}; return m&&(!a||T(m.at)>T(a.at))?m:a; };
+// one request for all groups together: the newest message of each
+async function lasts(){ let r; try{ r=await SB().from('groups').select('id,group_messages(id,group_id,user_id,body,created_at)').order('created_at',{referencedTable:'group_messages',ascending:false}).limit(1,{referencedTable:'group_messages'}); }catch(e){ r={error:e}; }
+  boxErr=!!r.error; if(!r.error){ boxOk=true; r.data.forEach(g=>(g.group_messages||[]).forEach(note)); } count(); }
+const when=v=>{ const n=dayName(v), d=new Date(v); return n==='Today'?clock(v):n==='Yesterday'?n:d.toLocaleDateString([],{month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}); };
+function drawInbox(){ const b=boxEl(); if(!b) return; const G=myG(), at=g=>{ const m=newest(g.id); return m?T(m.at):0; };
+  const h=G.map(g=>[g,at(g)]).sort((a,b)=>b[1]-a[1]).map(([g])=>{ const m=newest(g.id), oth=(g.members||[]).filter(i=>i!==window.ATLAS_ME&&window.ATLAS_USER&&window.ATLAS_USER(i)), f=(oth.length?oth:[window.ATLAS_ME]).slice(0,3);
+    const tx=m?(m.u===window.ATLAS_ME?'You':U(m.u).name.split(' ')[0])+': '+m.x:boxOk?'No messages yet. Say hi 👋':boxErr?'Could not load the last message':'Loading…';
+    return `<a class="mitem chg${UN[g.id]?' un':''}" href="#/chat/${E(g.id)}"><span class="ch-stack">${f.map(av).join('')}</span><span class="mtx2"><b>${E(g.name)}</b><small>${E(tx)}</small></span><span class="chr"><time>${m?E(when(m.at)):''}</time><i class="cun" data-cun="${E(g.id)}" hidden></i></span></a>`; }).join('');
+  if(b._h!==h){ const on=b.contains(document.activeElement)&&document.activeElement.getAttribute('href'); b._h=h; b.innerHTML=h; if(on){ const a=[...b.children].find(e=>e.getAttribute('href')===on); if(a) a.focus({preventScroll:true}); } }
+  const k=Object.keys(UN).filter(i=>UN[i]&&!G.some(g=>g.id===i)).join(); if(k&&k!==boxAsk&&window.ATLAS_PEOPLE_RELOAD){ boxAsk=k; window.ATLAS_PEOPLE_RELOAD().then(count); } } // a group joined on another device
+window.showInbox=open=>{ if(!window.ATLAS_REAL){ location.replace('#/chat'); return; } if(!myG().length){ location.replace('#/leaderboard'); return; }
+  open(); const b=document.getElementById('sheetBody'); b.innerHTML='<h2>Chats</h2><div class="mlist chbox"></div>'; b.querySelector('.chbox').onclick=e=>{ if(e.target.closest('a')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey) VIA=true; }; VIA=false; count(); lasts(); };
+// go to another chat screen in place of this one, so Back never walks through every group that was looked at
+const swap=h=>{ history.replaceState(history.state,'',h); dispatchEvent(new HashChangeEvent('hashchange')); };
+window.CHAT_BACK=()=>{ if(!window.ATLAS_REAL||!/^#\/chat$/.test(location.hash)||!myG().length) return false; const s=history.state; if(s&&s.inbox) history.back(); else swap('#/chats'); return true; };
+const switcher=id=>{ const G=myG(); return G.length<2?'':`<div class="chsw"><div class="chswin" role="group" aria-label="Your group chats">${G.map(g=>`<button type="button" data-g="${E(g.id)}" class="${g.id===id?'on':''}"${g.id===id?' aria-current="true"':''}><span>${E(g.name)}</span><i class="cun" data-cun="${E(g.id)}" hidden></i></button>`).join('')}</div></div>`; };
+function bindSwitch(body){ const s=body.querySelector('.chswin'); if(!s) return; s.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(!b.classList.contains('on')) swap('#/chat/'+b.dataset.g); }); const o=s.querySelector('.on'); if(o) s.scrollLeft=o.offsetLeft-(s.clientWidth-o.offsetWidth)/2; s.addEventListener('scroll',swHint,{passive:true}); }
+// a red dot at the edge of the strip while a group with unread messages is scrolled out of sight there
+function swHint(){ const s=document.querySelector('#sheetBody .chswin'); if(!s) return; const r=s.getBoundingClientRect(), B=[...s.querySelectorAll('.cun:not([hidden])')].map(e=>e.getBoundingClientRect()); s.parentNode.classList.toggle('hl',B.some(b=>b.left<r.left)); s.parentNode.classList.toggle('hr',B.some(b=>b.right>r.right+1)); }
+const catchUp=()=>{ if(!UIDME()) return; unread(); if(boxEl()) lasts(); const g=openG(); if(g){ delete readAt[g]; pull(g); } };
 window.CHAT_START=()=>{ if(chan||!window.ATLAS_REAL) return; const rx=p=>{ const n=p.new; if(!n||!n.message_id) return; Object.keys(R).forEach(g=>{ const m=R[g].m.find(x=>x.id===n.message_id); if(m){ m.rx={...m.rx}; const u=who(n.user_id); if(n.emoji) m.rx[u]=n.emoji; else delete m.rx[u]; paint(g); } }); };
-  chan=SB().channel('atlas-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'group_messages'},p=>{ const n=p.new; if(!n||!n.id) return; put(n.group_id,[{...fromRow(n),live:1}]); paint(n.group_id); if(n.user_id!==UIDME()&&!(openG()===n.group_id&&document.visibilityState==='visible')) unread(); })
+  chan=SB().channel('atlas-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'group_messages'},p=>{ const n=p.new; if(!n||!n.id) return; note(n); if(boxEl()) count(); put(n.group_id,[{...fromRow(n),live:1}]); paint(n.group_id); if(n.user_id!==UIDME()&&!(openG()===n.group_id&&document.visibilityState==='visible')) unread(); })
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'message_reactions'},rx).on('postgres_changes',{event:'UPDATE',schema:'public',table:'message_reactions'},rx)
     .on('system',{},p=>{ if(p&&p.status==='ok') catchUp(); }) // live delivery is running (first time, or again after a drop): fetch whatever was missed before it
     .subscribe(); unread();
