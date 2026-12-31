@@ -1,4 +1,6 @@
-// ===== v11 (Dec 31 2026, Jeff: big countries a little lower). One added rule for everyone: the coverage curve bends more the longer a country's city list is (20 or fewer: no change, 50: full, P.big). A full visit still scores 100.
+// ===== v12 (Dec 31 2026, Jeff: US, France, Malaysia lower, Croatia slightly higher, retune everything). Still one equation. Changes: small towns count less next to the main ones (a, tc); sites weigh a little more against cities (ec, ms, es, qs);
+//  days add up to 2 points, was 4 (dcap); a World Heritage old town also counts the town it is in (ot); bigger countries bend more, full from 35 listed cities (big, bn).
+// ===== v11 (Dec 31 2026, Jeff: big countries a little lower). One added rule for everyone: the coverage curve bends more the longer a country's city list is (20 or fewer: no change, P.big; since v12 full from 35). A full visit still scores 100.
 // ===== v10 (Dec 31 2026, Jeff: one equation for every player, no per country tweaks). v9's per country ADJ is gone. Three plain rules were added:
 //  1. a town that is itself a World Heritage site counts as a town AND a site; 2. a capital counts as much as the largest city; 3. a city-state is one city, its districts are part of it.
 // ===== v9 (Dec 31 2026): one general rule. How much of a country is covered = cities + UNESCO + nature, each section weighing as much as that country has of it. v8 and older notes below are history.
@@ -53,8 +55,9 @@ window.SCORE3 = (function(){
   // CAPITAL: facts, not tuning. Capitals that are not the largest city in our population lists (or are spelled differently there). Everywhere else the largest city is the capital.
   const CAPITAL = {ARE:'abu dhabi',AUS:'canberra',BDI:'gitega',BEN:'porto novo',BHR:'manama',BLZ:'belmopan',BOL:'sucre',BRA:'brasilia',CAN:'ottawa',CHE:'bern',CHN:'beijing',CIV:'yamoussoukro',CMR:'yaounde',FJI:'suva',FSM:'palikir',GHA:'accra',GMB:'banjul',GNQ:'ciudad de la paz',IND:'delhi',KAZ:'astana',KWT:'kuwait city',LCA:'castries',LIE:'vaduz',MAR:'rabat',MLT:'valletta',MMR:'nay pyi taw',NGA:'abuja',NLD:'amsterdam',NRU:'yaren',NZL:'wellington',PAK:'islamabad',PHL:'manila',PLW:'ngerulmud',PSX:'ramallah',SAU:'riyadh',SMR:'san marino',SWZ:'mbabane',SYR:'damascus',TTO:'port of spain',TUR:'ankara',TZA:'dodoma',USA:'washington',VNM:'hanoi',ZAF:'pretoria|cape town'};
   const CITYSTATE = new Set(['SGP','MCO','VAT','HKG','MAC','GIB']);  // the city is the country
-  const P = window.SCORE3P = Object.assign({a:0.8, ec:0.7, ms:1.5, es:0.5, h:0.77, big:0.07, ltau:2.8, la:0.1, lk:2, dcap:4, dtau:30, born:1, wi:2, wm:1.5, ws:0.4}, window.SCORE3P||{});
-  const cwt = k => 1/Math.pow(k, P.a);                     // city weight by population rank: the largest city 1, the second about half, and so on
+  const P = window.SCORE3P = Object.assign({a:0.4, tc:0.6, ec:0.5, ms:1.15, es:0.43, qs:0.94, h:0.79, big:0.13, bn:15, ltau:2.8, la:0.1, lk:2, dcap:2, dtau:30, born:1, ot:1, wi:2, wm:1.5, ws:0.4}, window.SCORE3P||{});
+  const cwt = k => 1/Math.pow(k, P.a + P.tc*Math.min(1, (k-1)/4));                     // city weight by population rank: the largest city 1, the second about 0.7, the fifth about 0.2, and so on
+  const OLDTOWN = /\b(old town|old city|historic cent(re|er)|historic town|historic city|medina(?! azahara))\b/;
   const CR = {}; const cityRanks = code => { const R=ranks(code), c=CR[code]; if(c&&c.R===R) return c.m; const m=new Map(); R.forEach((x,i)=>{ const k=norm(x); if(!m.has(k)) m.set(k,i+1); }); CR[code]={R,m}; return m; };
   function score(code, ctx){
     const RL = ranks(code).length, n0 = catalog(code, ctx)[0], n = CITYSTATE.has(code) ? 1 : RL ? Math.min(n0, RL) : n0, RK = cityRanks(code), rk = x => RK.get(norm(x))||0;
@@ -67,21 +70,24 @@ window.SCORE3 = (function(){
     const isIcon = x => (ic && ic.test(norm(x))), wt = x => isIcon(x) ? P.wi : (mj && mj.test(norm(x))) ? P.wm : 1;
     Object.keys(link).forEach(x=>{ if(U.has(link[x])) N.delete(x); });
     const sum = L => { let t=0; L.forEach(x=>{ t+=wt(x); }); return t; }, wU = sum(U), wN = sum(N);
-    let cityGot = 0, gU = 0, gN = 0; const cnt = {1:0,2:0,3:0}, icons = [], done = new Set();
+    let cityGot = 0, gU = 0, gN = 0; const cnt = {1:0,2:0,3:0}, towns = [], old = [], icons = [], done = new Set();
     ctx.all.forEach(x0=>{
       const x = link[x0]&&U.has(link[x0]) ? link[x0] : x0; if(done.has(x)) return; done.add(x);
       const listed = U.has(x)||N.has(x)||PK.has(x), curated = (ctx.p.city||[]).includes(x), r = rk(x);
-      if(curated || (!listed && (r || ctx.isCity(x)))){ cityGot += isCap(x) ? 1 : cwt(r ? Math.min(r,n) : n); if(U.has(x)){ gU += wt(x); if(isIcon(x)) icons.push(x); cnt[wt(x)>=P.wi?1:2]++; } return; } // a town outside the list counts like the smallest listed city
+      if(curated || (!listed && (r || ctx.isCity(x)))){ towns.push(norm(x)); cityGot += isCap(x) ? 1 : cwt(r ? Math.min(r,n) : n); if(U.has(x)){ gU += wt(x); if(isIcon(x)) icons.push(x); cnt[wt(x)>=P.wi?1:2]++; } return; } // a town outside the list counts like the smallest listed city
       const w = ctx.small&&ctx.small.has(x) ? P.ws : listed || ctx.majorSet.has(x) ? wt(x) : P.ws; if(isIcon(x)) icons.push(x); cnt[w>=P.wi?1:w>=1?2:3]++;
+      if(U.has(x) && OLDTOWN.test(norm(x))) old.push(norm(x));
       if(N.has(x) || !wU || (!U.has(x) && (PK.has(x) || (ctx.small&&ctx.small.has(x))))) gN += w; else gU += w; // a landmark on neither list fills the UNESCO section (nature if there is none), inside its cap
     });
+    // An old town is in a town: seeing a World Heritage old town or historic centre also counts the town, unless that town is already on your list.
+    if(P.ot && n>1) old.forEach(x=>{ if(towns.some(t=>(' '+x+' ').includes(' '+t+' '))) return; let r=0; RK.forEach((k,t)=>{ if((!r||k<r) && (' '+x+' ').includes(' '+t+' ')) r=k; }); cityGot += P.ot*cwt(r ? Math.min(r,n) : n); });
     // How much there is to do: cities grow with population (the city list length follows it), UNESCO and nature with the length of their lists.
     // Each section's cap is its part of that whole, so one site is worth a lot where there is little else, and less where many cities or other places compete with it.
     const mC = Math.pow(n, P.ec), mU = wU ? P.ms*Math.pow(U.size, P.es) : 0, mN = wN ? P.ms*Math.pow(N.size, P.es) : 0, mass = mC+mU+mN;
     const capC = mC/mass, capU = mU/mass, capN = mN/mass, popShare = Math.min(1, cityGot/cmass);
-    const sC = capC*popShare, sU = wU ? capU*Math.min(1, gU/wU) : 0, sN = wN ? capN*Math.min(1, gN/wN) : 0, B = Math.min(1, sC+sU+sN);
-    // Coverage: a gentle curve from 0 (nothing) to 1 (everything). It is the same for every country with up to 20 listed cities, and bends a little more for bigger ones, up to 50.
-    const H = Math.pow(B, P.h*(1+P.big*Math.min(1, Math.max(0, (n-20)/30))));
+    const sec = v => Math.pow(Math.min(1, v), P.qs), sC = capC*popShare, sU = wU ? capU*sec(gU/wU) : 0, sN = wN ? capN*sec(gN/wN) : 0, B = Math.min(1, sC+sU+sN);
+    // Coverage: a gentle curve from 0 (nothing) to 1 (everything). It is the same for every country with up to 20 listed cities, and bends a little more for bigger ones, up to 35.
+    const H = Math.pow(B, P.h*(1+P.big*Math.min(1, Math.max(0, (n-20)/P.bn))));
     // Time: days add up to dcap points. Living there (from 2 months) multiplies with how much of the country was covered. Birth country adds a flat +1.
     const days = ctx.weeks*7 + ctx.livedMo*30.4, lvYrs = ctx.livedMo>=2 ? ctx.livedMo/12 : 0;
     const L = P.la*(1-Math.exp(-lvYrs/P.ltau))*Math.pow(Math.max(H, popShare), P.lk), C = 1-(1-H)*(1-L);
