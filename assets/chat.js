@@ -139,13 +139,13 @@ async function pull(g){ const o=R[g]||(R[g]={m:[],more:false,ok:false}); let res
   if(res.error){ o.err=!o.ok; paint(g); return; } const got=res.data.map(fromRow), had=o.m.filter(x=>!x.st), old=got[got.length-1], full=got.length===PAGE;
   if(!o.ok||!got.length||(full&&had.length&&!had.some(x=>x.id===old.id)&&T(had[had.length-1].at)<T(old.at))){ o.m=o.m.filter(x=>x.st); o.more=full; } // first look, or too much was missed to join up
   o.ok=true; o.err=false; put(g,got); paint(g); }
-async function earlier(g){ const o=R[g], first=o&&o.m.find(x=>!x.st); if(!first||o.busy) return; o.busy=true; let res; try{ res=await pageOf(g,first.at); }catch(e){ res={error:e}; } o.busy=false; if(res.error) return;
+async function earlier(g){ const o=R[g], first=o&&o.m.find(x=>!x.st); if(!first||o.busy) return; o.busy=true; o.stuck=false; paint(g,true); let res; try{ res=await pageOf(g,first.at); }catch(e){ res={error:e}; } o.busy=false; if(res.error){ o.stuck=true; paint(g,true); return; }
   const s=sc(), h=s.scrollHeight, y=s.scrollTop; o.more=res.data.length===PAGE; put(g,res.data.map(fromRow)); paint(g,true); s.scrollTop=y+s.scrollHeight-h; }
 function paint(g,still){ const t=thread(); if(!t||t.dataset.live!==g) return; const o=R[g]||{m:[]}, s=sc(), low=s.scrollHeight-s.scrollTop-s.clientHeight<90, d={mine:{}}, L=[]; let day='';
   if(o.err) L.push(['err','<button type="button" class="sys chbtn" data-do="again">Could not load messages. Tap to try again.</button>']);
   else if(!o.ok) L.push(['load','<div class="sys">Loading…</div>']);
   else if(!o.m.length) L.push(['none','<div class="sys">No messages yet. Say hi 👋</div>']);
-  if(o.more) L.push(['more','<button type="button" class="sys chbtn" data-do="more">Earlier messages</button>']);
+  if(o.more) L.push(['more','<button type="button" class="sys chbtn" data-do="more">'+(o.busy?'Loading…':o.stuck?'Could not load earlier messages. Tap to try again.':'Earlier messages')+'</button>']);
   const G=GRP(), lost=[];
   o.m.forEach(m=>{ const n=dayName(m.at); if(n!==day){ day=n; L.push(['d'+n,msgHtml({t:'sys',x:n})]); } const r={}; Object.entries(m.rx||{}).forEach(([u,e])=>{ if(u===window.ATLAS_ME) d.mine[m.id]=e; else r[e]=(r[e]||0)+1; });
     if(m.u!==window.ATLAS_ME&&!(window.ATLAS_USER&&window.ATLAS_USER(m.u))&&!ASKED[m.u]) lost.push(m.u); L.push([m.id,msgHtml({...m,r},d)]); });
