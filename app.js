@@ -648,10 +648,10 @@ function statPop(kind, btn){
   let pp=$('#statPop'); if(pp && pp.dataset.k===kind){ closeStatPop(); return; } closeStatPop();
   const fd=firstDates(), mine=allCountries().filter(c=>stats(ME,c)).sort((a,b)=>String(fd[a]).localeCompare(String(fd[b])));
   const fyr=c=>{ const k=fd[c]?String(fd[c]).slice(0,4):''; return /^\d{4}$/.test(k)&&k!=='9999'?k:''; }, byRecent=mine.slice().sort((a,b)=>{ const x=fyr(a), y=fyr(b); if(x&&y&&x!==y) return y.localeCompare(x); if(!!x!==!!y) return x?-1:1; if(x&&y&&fd[a]!==fd[b]) return String(fd[b]).localeCompare(String(fd[a])); return cname(a).localeCompare(cname(b)); }); // first visit year, most recent first (Jeff, batch4)
-  const list = kind==='vis' ? byRecent.sort((a,b)=>flagPos(a)-flagPos(b)) : /* his own flag order when he set one (Jeff, Dec 31) */ kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.filter(c=>stats(ME,c)).sort((a,b)=>cname(a).localeCompare(cname(b)));
+  const list = kind==='vis' ? byRecent.sort((a,b)=>flagPos(b)-flagPos(a)) : /* his own flag order when he set one, flipped so the newest is on top (Jeff, Dec 31) */ kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.filter(c=>stats(ME,c)).sort((a,b)=>cname(a).localeCompare(cname(b)));
   const MS = c => (stats(ME,c)||{}).score||0; if(kind==='won') list.sort((a,b)=>MS(b)-MS(a));
   const fy = firstYears(), oth = c => board(c).map(x=>user(x.uid)).filter(u=>u&&u.id!==ME);
-  const T={vis:['Visited',flagOrd()?'Countries I have been to, with the year of my first visit':'Countries I have been to, by year of first visit, most recent first'],won:['Top explorer','Countries where I am the top explorer'+inGrp()],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
+  const T={vis:['Visited','Countries I have been to, by year of first visit, most recent first'],won:['Top explorer','Countries where I am the top explorer'+inGrp()],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
   pp=document.createElement('div'); pp.id='statPop'; pp.dataset.k=kind;
   pp.innerHTML=`<div class="sph"><b>${T[0]} <em>${list.length}</em></b><button aria-label="Close">✕</button></div><small>${T[1]}</small><div class="spl">${list.map(c=>`<a href="#/country/${c}" title="${esc(cname(c))}">${flagImg(c,22)}<span>${esc(cname(c))}</span>${kind==='won'?`<i class="spv">${pct(MS(c))}</i>`:kind==='vis'?`<i class="spv">${fyr(c)||((stats(ME,c)||{}).bornOnly?'Born':'')}</i>`:`<i class="spav">${oth(c).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</i>`}</a>`).join('')||'<div class="sub">None yet</div>'}</div>`;
   document.body.appendChild(pp); const r=btn.getBoundingClientRect(); pp.style.top=Math.round(r.bottom+8)+'px'; { const w=pp.offsetWidth, vw=document.documentElement.clientWidth; pp.style.left=Math.max(8,Math.min(Math.round(r.right-w),vw-w-8))+'px'; }
@@ -766,7 +766,7 @@ function popFit(p){ if(!DETK||!detStep()[0]) return; const el=p.getElement(), ct
 function openCityPop(code,n,ll){ if(SITEPOP) SITEPOP.remove(); if(!CITYPOP) CITYPOP=new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'300px', className:'rpop'});
   CITYPOP.setMaxWidth('300px'); CITYPOP.setLngLat(ll).setHTML(cityCardX(code,n)).addTo(G); const el=CITYPOP.getElement(); if(!el) return; el.classList.add('sxpop'); popPlace(CITYPOP);
   nearbyWire(el, cityCardX.nb||[]);
-  const bt=el.querySelector('.sxbtn'); if(bt) bt.onclick=e=>{ e.stopPropagation(); const _v=G?{c:G.getCenter(),z:G.getZoom(),b:G.getBearing(),p:G.getPitch()}:null; const _rv=()=>{ if(_v&&G){ G.stop(); G.jumpTo({center:_v.c,zoom:_v.z,bearing:_v.b,pitch:_v.p}); } }; const on=!hasPlace(code,myPlaces(code),n); cityToggle(code,n,on); toast(on?`✓ ${n} added`:`${n} removed`); POPSTAY=true; openCityPop(code,n,ll); _rv(); setTimeout(_rv,0); setTimeout(_rv,350); }; }
+  const bt=el.querySelector('.sxbtn'); if(bt) bt.onclick=e=>{ e.stopPropagation(); const _v=G?{c:G.getCenter(),z:G.getZoom(),b:G.getBearing(),p:G.getPitch()}:null; const _rv=()=>{ if(_v&&G){ G.stop(); G.jumpTo({center:_v.c,zoom:_v.z,bearing:_v.b,pitch:_v.p}); } }; const on=!hasPlace(code,myPlaces(code),n); cityToggle(code,n,on); POPSTAY=true; openCityPop(code,n,ll); _rv(); setTimeout(_rv,0); setTimeout(_rv,350); }; }
 // Any map pop-out card closes on a tap/click outside it (markers open their own).
 // A drag/pan/pinch keeps it open: only a short, still tap closes it.
 let _popDn=null; document.addEventListener('pointerdown', e=>{ const t=e.target; if(!t.closest || t.closest('.maplibregl-popup') || t.closest('.pmk') || t.closest('.nbdot')){ _popDn=null; return; } _popDn = (_popDn&&_popDn.id!==e.pointerId) ? {multi:1} : {id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()}; }, true);
@@ -779,7 +779,7 @@ function openSitePop(n, ll){ if(!SITEPOP){ SITEPOP=new maplibregl.Popup({closeBu
   const ct=el.querySelector('.maplibregl-popup-content'), lim=Math.min(innerHeight,...['#legend','#nav'].map(s=>{ const b=document.querySelector(s); if(!b||!b.offsetParent&&getComputedStyle(b).position!=='fixed') return innerHeight; const q=b.getBoundingClientRect(); return q.height?q.top:innerHeight; }))-8; if(ct){ const tp=Math.max(70,...['#layers','#siteKey'].map(s=>{ const b=document.querySelector(s); if(!b||!b.offsetHeight||getComputedStyle(b).visibility==='hidden') return 0; const q=b.getBoundingClientRect(); return q.bottom>0&&q.bottom<innerHeight/2?q.bottom+8:0; })); ct.style.maxHeight=Math.max(160,lim-tp-14)+'px'; ct.style.overflowY='auto'; }
   if(popCty()||DETK&&detStep()[0]) popPlace(sp); else requestAnimationFrame(()=>{ const r=el.getBoundingClientRect(), vh=innerHeight, vw=innerWidth, top=Math.max(70,...['#layers','#siteKey'].map(s=>{ const b=document.querySelector(s); if(!b||!b.offsetHeight||getComputedStyle(b).visibility==='hidden') return 0; const q=b.getBoundingClientRect(); return q.bottom>0&&q.bottom<innerHeight/2?q.bottom+8:0; })), bot=innerHeight-lim; let dy=0, dx=0; if(r.top<top) dy=r.top-top; else if(r.bottom>vh-bot) dy=Math.min(r.bottom-(vh-bot), r.top-top); if(r.left<8) dx=r.left-8; else if(r.right>vw-8) dx=r.right-(vw-8); if(dx||dy) G.panBy([dx,dy],{duration:300}); });
   nearbyWire(el, siteCardX.nb||[]);
-  const bt = el.querySelector('.sxbtn'); if(bt) bt.onclick=e=>{ e.stopPropagation(); const _v=G?{c:G.getCenter(),z:G.getZoom(),b:G.getBearing(),p:G.getPitch()}:null; const _rv=()=>{ if(_v&&G){ G.stop(); G.jumpTo({center:_v.c,zoom:_v.z,bearing:_v.b,pitch:_v.p}); } }; const on = !badgeEarned(ME)[x.k].has(n); setBadge({n, codes:x.codes, cat:x.k==='un'?x.cat:undefined}, on); toast(on?`✓ ${shortName(n)} added`:`${shortName(n)} removed`); if(SITES) setSites(SITES); else syncCountryView(); POPSTAY=true; openSitePop(n, ll); _rv(); setTimeout(_rv,0); setTimeout(_rv,350); }; }
+  const bt = el.querySelector('.sxbtn'); if(bt) bt.onclick=e=>{ e.stopPropagation(); const _v=G?{c:G.getCenter(),z:G.getZoom(),b:G.getBearing(),p:G.getPitch()}:null; const _rv=()=>{ if(_v&&G){ G.stop(); G.jumpTo({center:_v.c,zoom:_v.z,bearing:_v.b,pitch:_v.p}); } }; const on = !badgeEarned(ME)[x.k].has(n); setBadge({n, codes:x.codes, cat:x.k==='un'?x.cat:undefined}, on); if(SITES) setSites(SITES); else syncCountryView(); POPSTAY=true; openSitePop(n, ll); _rv(); setTimeout(_rv,0); setTimeout(_rv,350); }; }
 function siteOpen(n){ const x = siteRows()[n]; if(!x) return; const go = () => { G.flyTo({center:[x.lon,x.lat], zoom:Math.max(G.getZoom(),4.5), duration:900}); setTimeout(()=>openSitePop(n), 950); };
   const want = x.k==='np' ? 'parks' : 'unesco'; if(SITES!==want){ location.hash = '#/'+want; setTimeout(go, 400); } else go(); }
 window.siteOpen = siteOpen; addEventListener('hashchange',()=>{ if(SITEPOP && !/^#\/(unesco|parks)/.test(location.hash)) SITEPOP.remove(); });
@@ -1270,7 +1270,7 @@ function togglePlace(root, code, el){ if(false) return; {
     if(on && tapPlace(code,n)){} else if(on){ if(ts.length){ ts[0].places=[...(ts[0].places||[]),n]; } else { S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); } }
     else { const a=aliasOf(code)[n]; ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n&&x!==a)); plOff(code,n,a); if(!el.closest('.pgrp[data-g="City"]')) linkedOff(code,n); }
     mirrorChip(root, code, el); save(); terrChips(root, code); refresh(); syncGroupCounts(root); liveCountry(root, code);
-    toast(on?`✓ ${n} added`:`${n} removed`); CMAP_DRAW && CMAP_DRAW(); if(on){ rateNew(code, n); celFirst(code,had); }
+    CMAP_DRAW && CMAP_DRAW(); if(on){ rateNew(code, n); celFirst(code,had); }
   }
 }
 const mapFilter = { off:new Set(), visited:true, all:true }; // Dec 30 (Jeff): a country map opens with all of its places; Show all turns the unvisited ones off
@@ -1721,8 +1721,9 @@ function drawLogo(x,X,Y,fs,ink,cor){
   x.fillText('s',ax+53*u,Y); const end=ax+53*u+x.measureText('s').width;
   x.restore(); return end;
 }
+const RECAP_BADGE_FROM=2027; // Dec 31 (Jeff): places and badges were never tied to a year before 2027, so older recaps leave badges out
 async function drawRecap(year){
-  const W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const BG=year>=RECAP_BADGE_FROM, W=1080, H=BG?1350:1150, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
   const me=user(ME), d=recapData(year), coral=me.color, ink='#2d2a32', soft='#8a8494';
   x.fillStyle='#fbf7f0'; x.fillRect(0,0,W,H);
   x.fillStyle=mix(coral,.75); x.beginPath(); x.arc(W-60,90,260,0,7); x.fill(); x.fillStyle=mix(coral,.88); x.beginPath(); x.arc(60,H-40,220,0,7); x.fill();
@@ -1731,10 +1732,10 @@ async function drawRecap(year){
   x.fillStyle=soft; x.font='700 28px Nunito, sans-serif'; x.fillText('Explore the world with friends',le+22,158);
   x.fillStyle=ink; x.font='700 200px Fredoka, sans-serif'; x.fillText(String(year),100,380);
   x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText('Year in travel',108,445);
-  const by=500, bw=(W-220-40)/3;
+  const by=500, bn=BG?3:2, bw=(W-220-20*(bn-1))/bn;
   const svgI=(n,c)=>'data:image/svg+xml,'+encodeURIComponent(ico(n,40,2.2).replace(/class="[^"]*" /,'xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,c));
   const tIco=await Promise.all(['flag','globe','medal'].map(n=>loadImg(svgI(n,dark(coral))))); // small icon by each recap number (batch4)
-  [[d.fresh.filter(counted).length,'New countries'],[d.cs.filter(counted).length,'Total countries'],[yearBadges(year).length,'Badges']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
+  [[d.fresh.filter(counted).length,'New countries'],[d.cs.filter(counted).length,'Total countries'],...(BG?[[yearBadges(year).length,'Badges']]:[])].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
     x.fillStyle=mix(coral,.88); x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
     x.fillStyle=dark(coral); x.font='700 100px Fredoka, sans-serif'; { const isz=44, gap=12, tw=x.measureText(String(v)).width, sx=bx+bw/2-(tw+isz+gap)/2; if(tIco[i]) x.drawImage(tIco[i],sx,by+118-36-isz/2,isz,isz); x.textAlign='left'; x.fillText(v,sx+isz+gap,by+118); x.textAlign='center'; } x.fillStyle=dark(coral); x.font='800 28px Nunito, sans-serif'; { let fz=28; while(x.measureText(l.toUpperCase()).width>bw-32 && --fz>14) x.font=`800 ${fz}px Nunito, sans-serif`; } x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
   const drawFlag=(c,im,fx,fy,fw,fh,rr)=>{ rr=fw/2; fh=fw; x.save(); x.beginPath(); x.roundRect(fx,fy,fw,fh,rr); x.clip();
@@ -1752,7 +1753,7 @@ async function drawRecap(year){
     if(!m){ x.fillStyle=soft; x.font='700 30px Nunito, sans-serif'; x.fillText(empty,110,fy+40); } };
   flagRow(d.fresh,'NEW COUNTRIES',760,'No new countries this year');
   flagRow(ret,'RETURN EXPLORATIONS',910,'No return explorations this year');
-  { const nb=yearBadges(year), by0=1080; x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('BADGES COLLECTED',110,by0);
+  if(BG){ const nb=yearBadges(year), by0=1080; x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('BADGES COLLECTED',110,by0);
     if(!nb.length){ x.fillStyle=soft; x.font='700 30px Nunito, sans-serif'; x.fillText('No new badges this year',110,by0+62); }
     const cols=3, cw=(W-220-2*20)/3, show=nb.slice(0,9), icons=await Promise.all(show.map(b=>loadImg('data:image/svg+xml,'+encodeURIComponent(ico(b.i,40,2.2).replace(/class="[^"]*" /,'xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,dark(coral)))))) ;
     { const maxW=W-220, PH=64, GX=16, GY=12; x.font='800 24px Nunito, sans-serif';
@@ -1770,7 +1771,7 @@ async function drawRecap(year){
 }
 async function showRecap(y){
   const yrs = recapYears(), year = +y || yrs[0] || new Date().getFullYear(), prevImg = (document.getElementById('recapImg')||{}).src || '';
-  openSheet(`<div class="rechd"><h2>Year recap</h2><div class="recyr"><select id="recYr" aria-label="Year">${(yrs.length?yrs:[year]).map(v=>`<option value="${v}"${v===year?' selected':''}>${v}</option>`).join('')}</select></div></div><div class="sharewrap recapwrap"><img id="recapImg" alt="Year recap card"></div><button class="btn" id="rShare">${ico('plane',18,2.4)} Share</button><button class="btn ghost" id="rDl">Download PNG</button>`,'full');
+  openSheet(`<div class="rechd"><h2>Year recap</h2><div class="recyr"><select id="recYr" aria-label="Year">${(yrs.length?yrs:[year]).map(v=>`<option value="${v}"${v===year?' selected':''}>${v}</option>`).join('')}</select></div></div><div class="sharewrap recapwrap"><img id="recapImg" alt="Year recap card" style="aspect-ratio:1080/${year>=RECAP_BADGE_FROM?1350:1150}"></div><button class="btn" id="rShare">${ico('plane',18,2.4)} Share</button><button class="btn ghost" id="rDl">Download PNG</button>`,'full');
   if(prevImg && $('#recapImg')) $('#recapImg').src = prevImg;
   { const ys=$('#recYr'); if(ys) ys.onchange=()=>location.replace('#/recap/'+ys.value); }
   try{ await document.fonts.ready; }catch(e){}
@@ -2863,7 +2864,7 @@ function badgeFocus(){ if(!G || !G.fitBounds) return; const pad = innerWidth>=90
   const f = badgeCty && BYCODE[badgeCty];
   if(f){ return G.fitBounds(mainBounds(f.geometry), {padding:pad, duration:900, maxZoom:6}); }
   G.fitBounds([[-170,-50],[180,72]], {padding:pad, duration:900}); }
-function toggleBadge(x){ if(RO()) return; const on = !x.me; setBadge(x, on); toast(on?`✓ ${x.n} added`:`${x.n} removed`); const sv=[[document.scrollingElement,document.scrollingElement.scrollTop],...[...document.querySelectorAll('#sheet,#sheet *,.sheet,.sheet *')].filter(e=>e.scrollTop>0).map(e=>[e.id||e.className,e.scrollTop])]; const rs=()=>{ document.scrollingElement.scrollTop=sv[0][1]; sv.slice(1).forEach(([k,t])=>{ const e=document.getElementById(k)||document.getElementsByClassName(k)[0]; if(e) e.scrollTop=t; }); }; showBadges(true); rs(); requestAnimationFrame(rs); setTimeout(rs,60); }
+function toggleBadge(x){ if(RO()) return; const on = !x.me; setBadge(x, on); const sv=[[document.scrollingElement,document.scrollingElement.scrollTop],...[...document.querySelectorAll('#sheet,#sheet *,.sheet,.sheet *')].filter(e=>e.scrollTop>0).map(e=>[e.id||e.className,e.scrollTop])]; const rs=()=>{ document.scrollingElement.scrollTop=sv[0][1]; sv.slice(1).forEach(([k,t])=>{ const e=document.getElementById(k)||document.getElementsByClassName(k)[0]; if(e) e.scrollTop=t; }); }; showBadges(true); rs(); requestAnimationFrame(rs); setTimeout(rs,60); }
 function setBadge(x, on){ if(RO()) return; x={...x, codes:(x.codes||[]).map(normCode)};
   if(x.cat && !x.codes.length){ S.extra=S.extra||{}; const set=extraOf('WHC','nc'); on?set.add(x.n):set.delete(x.n); S.extra['WHC|nc']=[...set]; save(); refresh(); return; }
   if(!x.cat){ S.extra=S.extra||{}; const set=extraOf('USA','np'); on?set.add(x.n):set.delete(x.n); S.extra['USA|np']=[...set]; }
