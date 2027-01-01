@@ -2023,3 +2023,10 @@ body.onbing #mapChat,body.onbmap #mapChat{pointer-events:none}
   #mapChat span{display:none}#mapChat .ico{width:19px;height:19px}
   #top .brand{padding-left:6px}
 }
+/* Rankings rows: one fixed size on both tabs, with or without flags (Jan 1, Jeff) */
+.lb .lbrow .row>.av{width:47px;height:47px;flex:0 0 47px}
+.lb .lbrow .lbnm{display:flex;align-items:center;height:26px;min-width:0}
+.lb .lbrow .lbnm .lbborn{flex:none;vertical-align:0}
+.lb .lbrow .lbnm .lbname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:26px}
+.lb .lbrow .lbn .lbfl{height:18px;margin-top:3px;line-height:18px}
+.lbfl .lbnone{font-size:13px;line-height:18px}
