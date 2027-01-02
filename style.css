@@ -2050,3 +2050,10 @@ body.onbing #mapChat,body.onbmap #mapChat{pointer-events:none}
 .tourshade i{grid-column:1/-1;height:14px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(45,42,50,.1)}
 .tourshade span{text-align:left}.tourshade span:last-child{text-align:right}
 @media(min-width:900px){#tour.tourmap{justify-content:flex-end;align-items:center;padding:16px 40px}}
+/* Jan 2: a ? in the top right of each stat, its text in the shared tooltip */
+.tstat .tile{position:relative}
+.tstat .tq{position:absolute;top:-6px;right:5px;width:17px;height:17px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:#fff;color:var(--soft);font:900 10.5px/1 Nunito,sans-serif;display:flex;align-items:center;justify-content:center;cursor:help}
+.tstat .tq::after{content:'';position:absolute;inset:-12px -8px -12px -14px}
+.tstat .tq:hover,.tstat .tq:focus-visible{outline:none;border-color:var(--jeff);color:var(--ink)}.tstat .tq:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--jeff) 30%,transparent)}
+#atip.wide{white-space:normal;width:max-content;max-width:min(260px,calc(100vw - 24px));box-sizing:border-box;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.4;text-wrap:balance}
+.tle .tlnote,.tle .tlask small{text-wrap:balance}

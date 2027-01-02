@@ -640,7 +640,12 @@ function renderHdr(){
   $('#wonPill').classList.toggle('on', LEADF); $('#wonPill').setAttribute('aria-pressed', LEADF);
 }
 const visKey = t => { const st=String(t.start||''), y=String(t.year||st.slice(0,4)||'9999'); return y+'~'+String(+t.ord||999).padStart(3,'0')+'~'+(st||'9999'); }; // year first, then Jeff's within-year order (trip.ord; unordered after ordered), then date
-function firstDates(){ const d={}; S.trips.filter(t=>t.user===ME).forEach(t=>{ const k=visKey(t); if(!d[t.country]||k<d[t.country]) d[t.country]=k; }); return d; }
+// THE year of a country (Jan 2, Jeff): the EARLIER of first visit and moving there. Flag order, yearly counts and recaps all read it here.
+// A year someone gave always beats a stand-in date (a place ticked without a trip carries the day it was ticked), and an entry with no year never counts as the earliest.
+const recYr = t => +t.year || +String(t.start||'').slice(0,4) || 0; // the year one entry is filed under, 0 = none
+function countryFirst(uid=ME){ const o={}; S.trips.filter(t=>t.user===uid).forEach(t=>{ const y=recYr(t), rank=(+t.year||tripYear(t))?0:y?1:2, key=visKey(t), b=o[t.country]; if(!b||rank<b.rank||(rank===b.rank&&key<b.key)) o[t.country]={rank,key,year:y}; }); return o; }
+const firstBy = (uid,k) => Object.fromEntries(Object.entries(countryFirst(uid)).filter(([,v])=>v[k]).map(([c,v])=>[c,v[k]]));
+function firstDates(){ return firstBy(ME,'key'); }
 function lastDates(){ const d={}; S.trips.filter(t=>t.user===ME).forEach(t=>{ const v=t.end||t.start; if(v&&(!d[t.country]||v>d[t.country])) d[t.country]=v; }); return d; }
 function setLeadF(on){ LEADF = on; renderHdr(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); placeLabels(); }
 // Header stat popovers: flags behind Visited / Shared / Top explorer.
@@ -984,7 +989,7 @@ function breakdownCard(s, rank, leaderScore){
       <span>Sites · ${s.seenSite.length+s.seenNat.length} of ${s.siteCount}</span><span>${f1(s.parts.sites+(s.parkTotal||s.parks?0:s.parts.parks||0))} pts</span>
       ${s.parkTotal||s.parks?`<span>Parks · ${s.parks} of ${s.parkTotal||s.parks}</span><span>${f1(s.parts.parks||0)} pts</span>`:''}
       <span>Time · ${s.livedMo?'lived '+livedLabel(s.livedMo)+(s.weeks?' + ':''):''}${s.bornOnly?'born here':(s.weeks||!s.livedMo?durTxt(s.weeks):'')+(s.parts.born?' · born here':'')}</span><span>${f1(s.parts.depth+s.parts.lived+(s.parts.born||0))} pts</span>
-      <span>Visits · ${pl(s.trips,'trip')}</span><span>${f1(s.parts.freq)} pts</span></div></details></div>`;
+      <span>Visits · ${s.trips}</span><span>${f1(s.parts.freq)} pts</span></div></details></div>`;
 }
 const TNAMES = {FRA:'French Guiana, Réunion, Martinique, Guadeloupe, Mayotte, New Caledonia, French Polynesia and other overseas France', USA:'Puerto Rico, Guam, the US Virgin Islands and other US territories', GBR:'Gibraltar, the Falklands, Bermuda, the Cayman Islands and other British territories', NLD:'Aruba, Curaçao, Sint Maarten and the Caribbean Netherlands', DNK:'the Faroe Islands', NOR:'Svalbard', AUS:'Norfolk, Christmas and Cocos Islands', NZL:'the Cook Islands, Niue and Tokelau', CHN:'Hong Kong and Macau', FIN:'the Åland Islands'};
 const terrNames = c => TNAMES[c]||'';
@@ -993,9 +998,11 @@ function heroInfo(code){
   return `<div class="info"><div class="fwrow">${flagRect(code,48)}</div><div class="nrow"><h2>${esc(cname(code))}</h2>${L?b.length?(()=>{ const o=b.map(x=>user(x.uid)).filter(Boolean); return `<span class="lead cont shav">${o.slice(0,5).map(u=>`<span class="lav" data-tip="${esc(dn(u))}" style="background:${avBg(u)}">${avOf(u)?`<img src="${avSrc(avOf(u))}" alt="">`:esc(u.name[0])}</span>`).join('')}${o.length>5?`<span class="lav lmore">+${o.length-5}</span>`:''}</span>`; })():'':''}</div>${NOCOUNT.has(code)?`<div class="terrtag">${code==='ATA'?'Continent':'Disputed territory'}</div>`:''}
     <div class="prow">${mine&&mine.bornOnly?`<span class="lead lived">${ico('pin',13,2.2)} Born here</span>`:''}${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}${(()=>{ if(!mine) return ''; const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), pc=Math.ceil(100*(1+sc.filter(n=>n>mine.score).length)/sc.length); return pc<=25?`<span class="lead toppill">${ico('crown',13,2.4)} Top ${pc}% of Atlas users</span>`:''; })()}${L?`<span class="lgrp"><span class="lead most"><span class="lav" data-tip="${esc(dn(L))}" style="background:${avBg(L)}">${avOf(L)?`<img src="${avSrc(avOf(L))}" alt="">`:esc(L.name[0])}</span>${ico('crown',13,2.4)} ${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span></span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}</div></div>`;
 }
-// Stats row, always the same three: score, trips, total time (trips plus lived). Units sit beside the numbers.
-function statRow(m, scoreLbl){ const tile=(ic,v,l)=>`<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`, d=tlDur(m?m.weeks+m.livedMo*30.44/7:0), n=m?m.trips:0;
-  return `<div class="tiles tstat">${tile('star', m?f1(m.score)+'%':'–', scoreLbl)}${tile('plane', n, n===1?'Trip':'Trips')}${tile('globe', d.v+(d.l?` <i class="tu">${d.l}</i>`:''), 'Total time spent')}</div>`; }
+// Stats row, always the same three: score, visits (never lived time), total time (visits plus lived). Units sit beside the numbers. The ? explains each one.
+const STIPS={star:['your score','How much of this country has been explored, from 0 to 100%. It is mostly the cities, UNESCO sites, and nature seen, plus a little for time spent, repeat visits, and living or being born there.'],
+  plane:['visits','Number of visits. Time lived there is not included.'], globe:['total time','Rounded total of all time spent living in and visiting this country.']};
+function statRow(m, scoreLbl){ const tile=(ic,v,l)=>`<div class="tile"><button type="button" class="tq" data-tip="${esc(STIPS[ic][1])}" aria-label="About ${STIPS[ic][0].replace('your ','the ')}" aria-describedby="atip">?</button><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`, d=tlDur(m?m.weeks+m.livedMo*30.44/7:0), n=m?m.trips:0;
+  return `<div class="tiles tstat">${tile('star', m?f1(m.score)+'%':'–', scoreLbl)}${tile('plane', n, n===1?'Visit':'Visits')}${tile('globe', d.v+(d.l?` <i class="tu">${d.l}</i>`:''), 'Total time spent')}</div>`; }
 // The place filter over a country's map: the country page and the Finalize steps draw the same one.
 function cmapKeyDraw(){
   let ck=document.getElementById('cmapKey'); if(!ck){ ck=document.createElement('div'); ck.id='cmapKey'; document.body.appendChild(ck); }
@@ -1049,7 +1056,7 @@ document.addEventListener('input', e=>unitPlu(e.target), true); document.addEven
 const keepScroll = top => { const set=()=>{ sheet.scrollTop=top; }; set(); requestAnimationFrame(set); [80,250,600].forEach(ms=>setTimeout(set,ms)); };
 function timeEditHTML(code){ return hasRec(ME,code) ? `<div class="tlpanel"><button type="button" class="tlunv" onclick="atlasUnvisit('${code}')">${ico('x',17,2.6)}<span>Remove ${esc(cname(code))} from my atlas</span></button></div>` : ''; } // Add / Edit visits sits on the picture at the top (Dec 30, Jeff)
 // Dec 28: undo a country visit: clears my trips, lived time and saved sites there, so its flag leaves my atlas
-window.atlasUnvisit = code => { if(RO() || !hasRec(ME,code)) return; const bn=bornIn(ME,code); if(!confirm(`Remove ${cname(code)} from your atlas?\n\nThis deletes your trips, lived time and saved places there, ${bn?'but its flag stays because you were born there':'and its flag leaves your atlas'}.`)) return;
+window.atlasUnvisit = code => { if(RO() || !hasRec(ME,code)) return; const bn=bornIn(ME,code); if(!confirm(`Remove ${cname(code)} from your atlas?\n\nThis deletes your visits, lived time, and saved places there, ${bn?'but its flag stays because you were born there':'and its flag leaves your atlas'}.`)) return;
   S.trips = S.trips.filter(t=>!(t.user===ME && t.country===code)); if(S.extra) Object.keys(S.extra).forEach(k=>{ if(k.startsWith(code+'|')) delete S.extra[k]; });
   save(); refresh(); toast(bn?`${cname(code)} stays as your birth country`:`${cname(code)} removed from your atlas`); if(location.hash==='#/country/'+code) showCountry(code); else location.hash='#/country/'+code; };
 function timeEditHTMLOld(code){ const P=timeState(code), LV=counted(code)&&P.lvOn, CUR=LV&&P.cur;
@@ -1338,7 +1345,7 @@ function postcard(x){
 }
 const pOpen = new Set();
 function showPassport(){
-  const mine = allCountries().map(c=>({c, s:stats(ME,c)})).filter(x=>x.s).map(x=>{ const first = S.trips.filter(t=>t.user===ME&&t.country===x.c).map(t=>t.start).sort()[0]||''; return {...x, year:first?+first.slice(0,4):bornIn(ME,x.c)?'Born here':'No trips', first, lead: board(x.c)[0].uid===ME}; });
+  const fy0 = firstYears(), fd0 = firstDates(), mine = allCountries().map(c=>({c, s:stats(ME,c)})).filter(x=>x.s).map(x=>{ return {...x, year:fy0[x.c]||(bornIn(ME,x.c)?'Born here':'No trips'), first:fd0[x.c]||'', lead: board(x.c)[0].uid===ME}; });
   const conts = new Set(mine.map(x=>continentOf(x.c)));
   let groups = {};
   const key = x => pMode==='year' ? x.year : pMode==='continent' ? continentOf(x.c) : cname(x.c)[0].toUpperCase();
@@ -1587,8 +1594,8 @@ async function showShare(){
 // ---------- wishlist / stats / milestones / recap ----------
 const CONT7 = ['Europe','Asia','North America','South America','Africa','Oceania','Antarctica'];
 const myCountries = uid => allCountries().filter(c=>counted(c)&&stats(uid||ME,c));
-function firstVisit(uid){ const y={}; S.trips.filter(t=>t.user===(uid||ME)).forEach(t=>{ const d=visKey(t); if(!y[t.country]||d<y[t.country]) y[t.country]=d; }); return y; } // earliest trip date per country: flag strips run first visit -> latest
-function firstYears(uid){ const y={}; S.trips.filter(t=>t.user===(uid||ME)).forEach(t=>{ const yr=+String(t.start).slice(0,4); if(yr&&(!y[t.country]||yr<y[t.country])) y[t.country]=yr; }); return y; }
+function firstVisit(uid){ return firstBy(uid||ME,'key'); } // sort key per country: flag strips run earliest -> latest
+function firstYears(uid){ return firstBy(uid||ME,'year'); }
 function wishHTML(){
   const l = WISH.filter(c=>BYCODE[c]), wp = window.MKWISHP ? MKWISHP() : '';
   return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${pfImg(c)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · Explored':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Tap the star on any country, city, UNESCO site, park or territory to save it here. </div>`) + wp;
@@ -1695,13 +1702,13 @@ function milestonesHTML(){
   const m = milestones(), got = m.filter(x=>x.on).length;
   return `<h3>${ico('badge',16,2.4)} Milestones <em class="cnt">${got}/${m.length}</em></h3>${[...new Set(m.map(x=>x.g))].map(g=>{ const l=m.filter(x=>x.g===g); return `<details class="mgd"><summary class="mgh">${esc(g)} <em>${l.filter(x=>x.on).length}/${l.length}</em></summary><div class="mgrid">${l.map(x=>`<div class="mst${x.on?' on':''}"><div class="mi">${ico(x.on?x.i:'lock',22,2.2)}</div><b>${esc(x.t)}</b><small>${esc(x.d)}</small><em>${x.on?'Unlocked':x.pr}</em></div>`).join('')}</div></details>`; }).join('')}`;
 }
-function yearBadges(year){ const keep=S.trips, at=y=>{ S.trips=keep.filter(t=>+String(t.start).slice(0,4)<=y); BORNOFF=true; try{ return milestones().filter(m=>m.on).map(m=>m.t); } finally { S.trips=keep; BORNOFF=false; } };
+function yearBadges(year){ const keep=S.trips, fy=firstYears(), at=y=>{ S.trips=keep.filter(t=>recYr(t)&&recYr(t)<=y&&(t.user!==ME||fy[t.country]<=y)); BORNOFF=true; try{ return milestones().filter(m=>m.on).map(m=>m.t); } finally { S.trips=keep; BORNOFF=false; } };
   let now, before; try{ now=at(year); before=new Set(at(year-1)); } catch(e){ S.trips=keep; return []; }
   const all=milestones(); return now.filter(t=>!before.has(t)).map(t=>all.find(m=>m.t===t)).filter(Boolean); }
-function recapYears(){ return [...new Set(S.trips.filter(t=>t.user===ME).map(t=>+String(t.start).slice(0,4)))].filter(Boolean).sort((a,b)=>b-a); }
+function recapYears(){ const fy=firstYears(); return [...new Set(S.trips.filter(t=>t.user===ME&&recYr(t)>=fy[t.country]).map(recYr))].filter(Boolean).sort((a,b)=>b-a); }
 function recapData(year){
-  const ts = S.trips.filter(t=>t.user===ME && +String(t.start).slice(0,4)===year);
-  const cs = [...new Set(ts.map(t=>t.country))], fy = firstYears(), fresh = cs.filter(c=>fy[c]===year);
+  const fy = firstYears(), ts = S.trips.filter(t=>t.user===ME && recYr(t)===year && fy[t.country]<=year);
+  const cs = [...new Set(ts.map(t=>t.country))], fresh = cs.filter(c=>fy[c]===year);
   const per = {}; ts.forEach(t=>{ per[t.country]=(per[t.country]||0)+(t.lived?0:(t.weeks||0))*7+(t.places||[]).length; });
   const top = cs.slice().sort((a,b)=>per[b]-per[a])[0];
   const places = ts.reduce((a,t)=>a+(t.places||[]).length,0), weeks = ts.reduce((a,t)=>a+(t.lived?0:(+t.weeks||0)),0);
@@ -2317,32 +2324,34 @@ const tlYOf = t => +(t.year||String(t.start||'').slice(0,4))||'';
 const tlLived = l => l.find(t=>+t.lived>0&&t.current)||l.find(t=>+t.lived>0&&!t.terr)||l.find(t=>+t.lived>0); // the lived record the editor shows
 function tlState(code, uid=ME){ const mine=S.trips.filter(t=>t.user===uid&&t.country===code); if(!mine.length) return TLD();
   const trs=mine.filter(t=>!(+t.lived>0)), lr=tlLived(mine), w=trs.reduce((a,t)=>a+(+t.weeks||0),0), nu=tlNU(w||1), lm=lr?Math.round(+lr.lived):0, ys=trs.map(tlYOf).filter(Boolean);
-  return {m: lr&&trs.length?'b':lr?'l':'v', vy: ys.length?Math.min(...ys):'', vn: trs.reduce((a,t)=>a+(+t.n||1),0)||1, vt:nu.n, vu:nu.u, ly: lr?tlYOf(lr):'', lyy: lr&&!lr.nd?Math.floor(lm/12):1, lmm: lr&&!lr.nd?lm%12:0, cur: !!(lr&&lr.current)}; }
+  return {m: lr&&trs.length?'b':lr?'l':'v', vy: ys.length?Math.min(...ys):'', vn: trs.reduce((a,t)=>a+(+t.n||1),0)||1, vt:nu.n, vu:nu.u, ly: lr?tlYOf(lr):'', lyy: lr&&!lr.nd?Math.floor(lm/12):1, lmm: lr&&!lr.nd?lm%12:0, cur: !!(lr&&lr.current), home: lr&&lr.current?lm:0}; }
 const tlYr = (cls, sel, ph) => `<select class="tly ${cls}" aria-label="${ph}"><option value="">${ph}</option>${Array.from({length:new Date().getFullYear()-1919},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}"${y===+sel?' selected':''}>${y}</option>`).join('')}</select>`;
 const tlvW = v => Math.max(1,String(v).length)+'ch'; // the box is as wide as its number, so number and word sit in the middle together
-const tlHTML = P => `<div class="tle" data-m="${P.m}">
+const tlHTML = P => `<div class="tle" data-m="${P.m}" data-home="${P.home||0}">
   <div class="tlask"><b>Which one fits you?</b><small>Only select the one that matches your time in the country.</small></div>
-  <div class="tlpick" role="radiogroup" aria-label="Which one fits you?">${[['v','Visited','I took one or more trips here. Typically chosen by people who have never lived in the country.'],['l','Lived','This was my home base for 2+ months. Choose this option if you’ve lived in the country your whole life.'],['b','Both','I lived here for a time and also took separate trips before and/or after.']].map(([k,t,d])=>`<button type="button" role="radio" data-m="${k}" class="${P.m===k?'on':''}" aria-checked="${P.m===k}" tabindex="${P.m===k?0:-1}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
-  <div class="fcard tlsec tlv"><div class="tlh">${ico('plane',17,2.2)} <b>Trips</b></div><div class="tlnote">Trips count separately from lived time: visits before you moved there and after you moved away. Time while living there is not a trip.</div>
-    <label class="tll1">Year of first trip</label>${tlYr('tlvy',P.vy,'Select a year')}
-    <label class="tll1">Number of trips</label><div class="frow ftimes tlstep"><button type="button" class="ftb" data-d="-1" aria-label="One fewer trip">−</button><span class="tlmid"><input type="number" class="tlvn" min="1" max="200" step="1" value="${P.vn}" style="width:${tlvW(P.vn)}" inputmode="numeric" aria-label="Number of trips"><span class="ftl">${+P.vn===1?'trip':'trips'}</span></span><button type="button" class="ftb" data-d="1" aria-label="One more trip">+</button></div>
-    <label class="tll1">Total time across all trips</label><div class="frow"><input type="number" class="pkn tlvt" min="1" step="1" value="${P.vt}" inputmode="numeric" aria-label="Total time across all trips"><select class="pku tlvu" aria-label="Unit">${TLU.map(([k,t])=>`<option value="${k}"${k===P.vu?' selected':''}>${t}</option>`).join('')}</select></div></div>
-  <div class="fcard tlsec tllv"><div class="tlh">${ico('house',17,2.2)} <b>Lived</b></div><div class="tlnote">Lived time counts separately from trips. Don't count it again as trips.</div>
+  <div class="tlpick" role="radiogroup" aria-label="Which one fits you?">${[['l','Lived','I have lived or been based in the country for 2+ months but have never visited outside of this. Also choose this if you have lived in a country for all or most of your life.'],['v','Visited','I have visited one or more times but have never lived in the country for 2+ months.'],['b','Both','I lived here for a time and also took separate trips before and/or after. Choose this if you\'re unsure of what counts.']].map(([k,t,d])=>`<button type="button" role="radio" data-m="${k}" class="${P.m===k?'on':''}" aria-checked="${P.m===k}" tabindex="${P.m===k?0:-1}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
+  <div class="fcard tlsec tllv"><div class="tlh">${ico('house',17,2.2)} <b>Lived</b></div><div class="tlnote">Lived time counts separately from visits. Don't double count time visiting as time living.</div>
     <label class="tll1"><span class="lvo">First Year You Visited or Moved There</span><span class="lvb">Year you moved there</span></label>${tlYr('tlly',P.ly,'Select a year')}
     <label class="fcheck tlcurl"><input type="checkbox" class="tlcur"${P.cur?' checked':''}><span class="box">✓</span><span><b>Current home</b><small>You still live here</small></span></label>
     <div class="tlym"><label class="tll1"><span class="lvo">Total Time Spent</span><span class="lvb">Total time lived</span></label><div class="obnote lvo">Include all time living and visiting in your life.</div><div class="frow lvym"><input type="number" class="pkn tlyy" min="0" max="99" step="1" value="${P.lyy}" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn tlmm" min="0" max="11" step="1" value="${P.lmm}" inputmode="numeric" aria-label="Months lived"><span>months</span></div></div></div>
+  <div class="fcard tlsec tlv"><div class="tlh">${ico('plane',17,2.2)} <b>Visits</b></div><div class="tlnote">Visits count separately from lived time. Count the ones before you moved there and after you moved away. Time while living there is not a visit.</div>
+    <label class="tll1">Year of first visit</label>${tlYr('tlvy',P.vy,'Select a year')}
+    <label class="tll1">Number of visits</label><div class="frow ftimes tlstep"><button type="button" class="ftb" data-d="-1" aria-label="One fewer visit">−</button><span class="tlmid"><input type="number" class="tlvn" min="1" max="200" step="1" value="${P.vn}" style="width:${tlvW(P.vn)}" inputmode="numeric" aria-label="Number of visits"><span class="ftl">${+P.vn===1?'visit':'visits'}</span></span><button type="button" class="ftb" data-d="1" aria-label="One more visit">+</button></div>
+    <label class="tll1">Total time across all visits</label><div class="frow"><input type="number" class="pkn tlvt" min="1" step="1" value="${P.vt}" inputmode="numeric" aria-label="Total time across all visits"><select class="pku tlvu" aria-label="Unit">${TLU.map(([k,t])=>`<option value="${k}"${k===P.vu?' selected':''}>${t}</option>`).join('')}</select></div></div>
   <div class="tlerr" hidden></div></div>`;
+// Months lived the form stands for. A current home runs from the year moved there to today, and never below what is already saved for it. Under LIVED_MIN is not lived.
+const tlMo = (P, home=0) => { const now=new Date(); return P.cur ? Math.max((now.getFullYear()-P.ly)*12+now.getMonth()+1, home||0) : P.lyy*12+P.lmm; };
 function teBind(root){ root.querySelectorAll('.tle').forEach(el=>{ const q=s=>el.querySelector(s);
   const opt=[...el.querySelectorAll('.tlpick button')]; opt.forEach((b,i)=>{ b.onclick=()=>{ el.dataset.m=b.dataset.m; opt.forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-checked',x===b); x.tabIndex=x===b?0:-1; }); q('.tlerr').hidden=true; };
     b.onkeydown=e=>{ const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); const n=opt[(i+d+opt.length)%opt.length]; n.click(); n.focus(); }; });
-  const n=q('.tlvn'), lab=()=>{ q('.ftl').textContent=+n.value===1?'trip':'trips'; tlvFit(n); }; lab();
+  const n=q('.tlvn'), lab=()=>{ q('.ftl').textContent=+n.value===1?'visit':'visits'; tlvFit(n); }; lab();
   el.querySelectorAll('.ftb').forEach(b=>b.onclick=()=>{ n.value=Math.min(200,Math.max(1,Math.round(+n.value||1)+(+b.dataset.d))); lab(); });
   n.oninput=lab; const cur=q('.tlcur'), ym=()=>{ q('.tlym').hidden=cur.checked; }; cur.onchange=ym; ym(); }); }
 function teRead(el, quiet){ const q=s=>el.querySelector(s), m=el.dataset.m, V=m!=='l', L=m!=='v', yr=v=>+yrV(v)||'';
   const P={m, vy:yr(q('.tlvy').value), vn:Math.max(1,Math.round(+q('.tlvn').value||1)), vt:Math.max(1,Math.round(+q('.tlvt').value||1)), vu:q('.tlvu').value, ly:yr(q('.tlly').value), cur:q('.tlcur').checked, lyy:Math.max(0,Math.round(+q('.tlyy').value||0)), lmm:Math.max(0,Math.min(11,Math.round(+q('.tlmm').value||0)))};
-  const bad = V&&!P.vy ? ['.tlvy','Pick the year of your first trip'] : L&&!P.ly ? ['.tlly','Pick the year you moved there'] : L&&!P.cur&&P.lyy*12+P.lmm<LIVED_MIN ? ['.tlyy','Lived means 2 months or more. Shorter stays are trips.'] : null;
+  const bad = V&&!P.vy ? ['.tlvy','Pick the year of your first visit'] : L&&!P.ly ? ['.tlly','Pick the year you moved there'] : L&&tlMo(P,+el.dataset.home)<LIVED_MIN ? [P.cur?'.tlly':'.tlyy','Lived means 2 months or more. Shorter stays are visits.'] : null;
   P.err = bad ? bad[1] : '';
-  if(!quiet){ const e=q('.tlerr'); e.textContent=P.err; e.hidden=!bad; if(bad){ const x=q(bad[0]); (x.closest('.adw')||x).scrollIntoView({block:'center',behavior:'smooth'}); } }
+  if(!quiet){ const e=q('.tlerr'); e.textContent=P.err; e.hidden=!bad; if(bad){ const x=q(bad[0]); x.closest('.tlsec').after(e); (x.closest('.adw')||x).scrollIntoView({block:'center',behavior:'smooth'}); } }
   return P; }
 // a territory picked on its own: saved under the parent country with the territory's name, next to whatever the parent already has
 function terrRecs(k, P){ const c=pkCode(k), n=pkTerr(k), l=tlRecs(c,P,[],ME,true,[]); if(P.cur) S.trips.forEach(t=>{ if(t.user===ME&&t.country===c&&t.current) delete t.current; });
@@ -2350,7 +2359,7 @@ function terrRecs(k, P){ const c=pkCode(k), n=pkTerr(k), l=tlRecs(c,P,[],ME,true
 // records for one country from the entry state; keeps ids/extra fields of the records it replaces, and every place ever saved there
 function tlRecs(code, P, places, uid=ME, quick, from){ const all=from||S.trips.filter(t=>t.user===uid&&t.country===code), keep=quick?all.filter(t=>t.terr):[], old=all.filter(t=>!keep.includes(t)), id='c'+Date.now().toString(36)+(quick?code.toLowerCase():''), recs=[], now=new Date();
   const olr=tlLived(old), otr=old.filter(t=>!(+t.lived>0)), ow=otr.reduce((a,t)=>a+(+t.weeks||0),0), onu=tlNU(ow||1);
-  if(P.m!=='v'){ const mo=P.cur ? Math.max(LIVED_MIN,(now.getFullYear()-P.ly)*12+now.getMonth()+1, olr&&olr.current?Math.round(+olr.lived):0) : (olr&&!olr.current&&Math.round(+olr.lived)===P.lyy*12+P.lmm ? +olr.lived : P.lyy*12+P.lmm);
+  if(P.m!=='v'){ const mo=P.cur ? Math.max(LIVED_MIN, tlMo(P, olr&&olr.current?Math.round(+olr.lived):0)) : (olr&&!olr.current&&Math.round(+olr.lived)===P.lyy*12+P.lmm ? +olr.lived : P.lyy*12+P.lmm);
     const r={...(olr||{}), id:(olr&&olr.id)||id+'l', user:uid, country:code, start:yrStart(String(P.ly), (olr&&olr.start)||''), year:+P.ly, weeks:0, lived:mo, places:[]}; delete r.n; delete r.nd; delete r.imp; delete r.plus; if(P.cur) r.current=1; else delete r.current; recs.push(r); }
   if(P.m!=='l'){ const o=otr[0]||{}, r={...o, id:o.id||id+'t', user:uid, country:code, start:yrStart(String(P.vy), o.start||''), year:+P.vy, weeks:(otr.length&&onu.n===P.vt&&onu.u===P.vu)?+ow.toFixed(4):tlW(P.vt,P.vu), n:P.vn, places:[]}; delete r.lived; delete r.current; delete r.city; delete r.bornSpan; delete r.still; delete r.nd; delete r.imp; delete r.plus; if(otr.some(t=>!t.terr)) delete r.terr; recs.push(r); }
   old.filter(t=>+t.lived>0&&t.terr&&t!==olr).forEach(t=>{ const r={...t,places:[]}; if(P.cur) delete r.current; recs.push(r); }); // lived territories of this country keep their own entry
@@ -2380,7 +2389,7 @@ function startDetails(){
 function countryEdit(code){
   const mine = S.trips.filter(t=>t.user===ME && t.country===code).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
   const T0 = tlState(code);
-  openSheet(`<h2>${mine.length?'Edit trips &amp; lived time':'Add a country'}</h2><div class="sub">Add how long you've lived in or visited each country. Approximate times are fine.</div>
+  openSheet(`<h2>${mine.length?'Edit visits &amp; lived time':'Add a country'}</h2><div class="sub">Add how long you've lived in or visited each country. Approximate times are fine.</div>
    <div class="tledit-wrap" data-c="${code}"><div class="row tlehd">${flagImg(code,26)}<b>${esc(cname(code))}</b></div>
      ${tlHTML(T0)}</div>
    <button class="btn" id="ceSave">Save</button><button class="btn ghost" id="ceBack">‹ Back to ${esc(cname(code))}</button>`, 'full');
@@ -3047,11 +3056,14 @@ window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
 })();
 
 // Hover (desktop) / tap (mobile) tooltip for header flags and country-panel flag and avatars
-(function(){ const tip=document.createElement('div'); tip.id='atip'; document.body.appendChild(tip); let tm=null;
-  const show=el=>{ tip.textContent=el.dataset.tip; tip.style.display='block'; const r=el.getBoundingClientRect(), w=tip.offsetWidth; tip.style.left=Math.max(6,Math.min(innerWidth-w-6, r.left+r.width/2-w/2))+'px'; tip.style.top=(r.bottom+6)+'px'; };
+(function(){ const tip=document.createElement('div'); tip.id='atip'; tip.setAttribute('role','tooltip'); document.body.appendChild(tip); let tm=null;
+  const Q=el=>el.classList.contains('tq'); // the ? buttons: a few lines of text, open until you tap elsewhere
+  const show=el=>{ tip.textContent=el.dataset.tip; tip.classList.toggle('wide',Q(el)); tip.style.left='0px'; tip.style.display='block'; const r=el.getBoundingClientRect(), w=tip.offsetWidth; tip.style.left=Math.max(6,Math.min(innerWidth-w-6, r.left+r.width/2-w/2))+'px'; const h=tip.offsetHeight; tip.style.top=(Q(el)&&r.bottom+6+h>innerHeight-6?Math.max(6,r.top-h-6):r.bottom+6)+'px'; };
   const hide=()=>{ tip.style.display='none'; };
   document.addEventListener('mouseover',e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); el?show(el):hide(); });
-  document.addEventListener('touchstart',e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return hide(); show(el); clearTimeout(tm); tm=setTimeout(hide,1600); },{passive:true});
+  document.addEventListener('touchstart',e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return hide(); show(el); clearTimeout(tm); if(!Q(el)) tm=setTimeout(hide,1600); },{passive:true});
+  document.addEventListener('focusin',e=>{ if(e.target.classList&&e.target.classList.contains('tq')) show(e.target); }); document.addEventListener('focusout',e=>{ if(e.target.classList&&e.target.classList.contains('tq')) hide(); });
+  document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('.tq'); if(el) show(el); }); document.addEventListener('keydown',e=>{ if(e.key==='Escape') hide(); });
   addEventListener('scroll',hide,true); addEventListener('hashchange',hide); })();
 // r117 mobile: stack map controls under the header and fold Map/Streets + Flat/Globe into a gear menu
 (()=>{ const g=document.createElement('button'); g.id='mapGear'; g.type='button'; g.setAttribute('aria-label','Map settings');
