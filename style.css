@@ -1998,10 +1998,12 @@ body.onbmap #sheet.onbmapsheet.onbfin .sheethead{display:block;position:absolute
 .tle:has(>.tlpick)>*{grid-column:1;min-width:0}
 .tle:has(>.tlpick)[data-m=v]>.tlsec,.tle:has(>.tlpick)[data-m=l]>.tlsec{display:block;grid-row:3}
 .tle:has(>.tlpick)[data-m=v]>.tllv,.tle:has(>.tlpick)[data-m=l]>.tlv{visibility:hidden;pointer-events:none}
+/* the Lived card is only as tall as its own fields */
+.tle:has(>.tlpick)[data-m=l]>.tlv{display:none}
 .tle:has(>.tlpick):not([data-m=b])>.tlerr{grid-row:4}
 .tle:has(>.tlpick):not([data-m=b]) .tlh{height:24px;margin:0 0 2px;display:flex;align-items:center;gap:6px}
 .tle:has(>.tlpick):not([data-m=b]) .tll1{height:16px;line-height:16px;white-space:nowrap}
-.tle:has(>.tlpick):not([data-m=b]) .fcheck.tlcurl{height:66px;margin:12px 0 0!important;box-sizing:border-box}
+.tle:has(>.tlpick):not([data-m=b]) .fcheck.tlcurl{height:auto;margin:12px 0 0!important;box-sizing:border-box}
 .tle:has(>.tlpick):not([data-m=b]) .tlym:not([hidden]){display:flex;flex-direction:column}
 .tle:has(>.tlpick):not([data-m=b]) .tlym .obnote{order:3;margin:8px 0 0}
 .tle:has(>.tlpick):not([data-m=b]) :is(.tlv>.frow:last-child,.lvym){min-height:48px;margin:0}
