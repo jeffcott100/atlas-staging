@@ -789,7 +789,7 @@ function topSitesOf(code){ const off = whcOf(code); if(!off.length) return []; c
 const fmtPop = n => n>=1e9 ? (n/1e9).toFixed(2).replace(/0$/,'')+' billion' : n>=1e6 ? (n/1e6).toFixed(n>=1e8?0:1).replace(/\.0$/,'')+' million' : Math.round(n/1e3)+'K';
 function aboutHTML(code){ const c = INFO && INFO.c[code]; if(!c) return ''; const [intro, cap, pop, lang, cur, side] = c, n = whcOf(code).length, tops = topSitesOf(code);
   const fact = (l,v) => v ? `<div class="fact"><small>${l}</small><b>${esc(v)}</b></div>` : '';
-  return `<h3 class="lbl">About ${esc(cname(code))}</h3><div class="about"><div class="facts">${fact('Capital',cap)}${fact('Population',pop?fmtPop(pop):'')}${fact('Language',lang)}${fact('Currency',cur)}${fact('UNESCO sites',String(n))}${fact('Drives on',side==='L'?'Left':side==='R'?'Right':'')}</div><div class="src">Sources: REST Countries · Wikidata · UNESCO WHC</div></div>`; }
+  return `<h3 class="lbl">About ${esc(cname(code))}</h3><div class="about"><div class="facts">${fact('Capital',cap)}${fact('Population',pop?fmtPop(pop):'')}${fact('Language',lang)}${fact('Currency',cur)}${n&&counted(code)?`<button type="button" class="fact factgo" id="factUn" aria-label="UNESCO sites: ${n}. See the list"><small>UNESCO sites</small><b>${n}</b>${ico('chev',16,2.6)}</button>`:fact('UNESCO sites',String(n))}${fact('Drives on',side==='L'?'Left':side==='R'?'Right':'')}</div><div class="src">Sources: REST Countries · Wikidata · UNESCO WHC</div></div>`; }
 function setSites(kind){
   if(!G || !G.isStyleLoaded || !G.getLayer('cfill')){ if(G) G.once('load',()=>{ SITES=null; setSites(kind); }); SITES=kind; return; }
   const was = SITES; SITES = kind||null;
@@ -1023,6 +1023,7 @@ function showCountry(code){
   const oldLeg=document.getElementById('cmapLeg'); if(oldLeg) oldLeg.remove(); // bottom legend removed
   cmapKeyDraw();
   body.querySelectorAll('.about .top3').forEach(b=>b.onclick=()=>siteOpen(b.dataset.n));
+  const fu=$('#factUn'); if(fu) fu.onclick=()=>{ const g=body.querySelector('.pgrp[data-g="UNESCO"]'); if(!g) return; g.open=true; g.querySelector('summary').focus({preventScroll:true}); g.scrollIntoView({block:'start',behavior:'smooth'}); }; // the count opens the list it counts
   const wb=$('#wishBtn'); if(wb) wb.onclick=()=>{ const on=!WISH.includes(code); WISH = on ? WISH.concat(code) : WISH.filter(x=>x!==code); saveWish(); wb.classList.toggle('on',on); wb.setAttribute('aria-pressed',on); wb.setAttribute('aria-label',on?'On wishlist':'Add to wishlist'); toast(on?cname(code)+' added to your wishlist':'Removed from wishlist'); };
   if(ME===ME && !false) bindTimeEdit(body, code);
   if(!false){ bindPlaceCards(body, code); bindExtra(body, code); } loadCities(code).then(()=>{ if(location.hash==='#/country/'+code) { redrawCityGroup(body, code); redrawH2H(body, code); CMAP_DRAW && CMAP_DRAW(); } });
@@ -1812,7 +1813,14 @@ const pkCirc=k=>{ if(!pkTerr(k)) return circFlag(k); const a=terrIso(k); return 
 const pkDot=k=>`<span class="pfc">${pkCirc(k)}</span>`; // true circle flag, same crop as the rest of the app
 // every onboarding choice: countries + territories, [key, name, other spellings]
 const pkChoices=()=>FEATURES.filter(f=>!OWNF[codeOf(f)]).map(f=>[codeOf(f),f.properties.NAME,'']).concat(Object.values(terrPicks()).map(e=>[e.k,e.n,e.raw.map(r=>r.split('~')[1]).join(' ')])).filter(x=>x[1]).sort((a,b)=>a[1].localeCompare(b[1]));
-const pkNorm=x=>anorm(String(x||'').replace(/\./g,''));
+const pkNorm=x=>anorm(String(x||'').replace(/[.'’]/g,'').replace(/&/g,' and '));
+// THE country search, used by every box that looks up a country: any word of the name, ignoring accents, case and punctuation. Best first: the whole name, its start, the start of a later word, then anywhere inside.
+const CALT={USA:['USA','US','United States of America'],GBR:['UK','Great Britain','England','Scotland','Wales','Northern Ireland'],NLD:['Holland'],ARE:['UAE'],CIV:['Ivory Coast'],MMR:['Burma'],CZE:['Czech Republic'],SWZ:['Swaziland'],TUR:['Turkey','Türkiye'],CPV:['Cape Verde'],TLS:['East Timor'],MKD:['Macedonia']};
+function countryFind(q, items, get){ const nq=pkNorm(q); if(!nq) return q.trim()?[]:[...items];
+  const rk=(n,alt)=>n===nq?0:n.startsWith(nq)?1:(' '+n).includes(' '+nq)?2:!alt&&n.includes(nq)?3:9; // other names only count from the start of a word
+  const hit=items.map((it,i)=>{ const [k,n,more]=get?get(it):it; return {it,i,r:k?Math.min(rk(pkNorm(n)),...[...(CALT[k]||[]),...(more?[more]:[])].map(a=>rk(pkNorm(a),1))):9}; }).filter(x=>x.r<9).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.it);
+  return hit.length?hit:items.filter(it=>String((get?get(it):it)[0]).toLowerCase()===nq); } // nothing by name: a three letter code still works
+window.atlasCountryFind=countryFind;
 const terrDot=f=>{ if(f._dot) return f._dot; const g=f.geometry, ps=g.type==='Polygon'?[g.coordinates]:g.coordinates, big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a, ps[0])[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); return f._dot=[X/big.length,Y/big.length]; }; // same spot as the map dot
 // Onboarding tap: the territory's own shape first, then the closest dot. A country's fill still wins unless the tap is right on the dot.
 function olHit(pt){ const far=f=>{ const q=G.project(terrDot(f)); return Math.hypot(q.x-pt.x,q.y-pt.y); };
@@ -1852,8 +1860,7 @@ function bornLivedTrip(){ const me=ALLU.find(x=>x.id===ME), g=k=>{ const e=$('#'
   if(S.trips.some(t=>t.user===ME&&t.country===me.born&&t.bornSpan)) return null;
   return {id:'p'+Date.now().toString(36)+'b', user:ME, country:me.born, start:fy+'-'+String(fm).padStart(2,'0')+'-01', year:fy, places:[], weeks:0, lived:mo, bornSpan:1}; }
 function pkSearch(q){ const box=$('#pkRes'); if(!box) return; const sel=OLMAP?$('#pkSel'):null; if(sel) sel._pos=olPos(sel)||sel._pos; q=q.trim().toLowerCase(); if(!q){ box.innerHTML=''; olGlide(sel); return; }
-  const nq=pkNorm(q), VT=OLMAP&&PICK===OVIS?ovTaken():null, OM=OLMAP?new Set():onMapKeys(), om=c=>!PICK.has(c)&&OM.has(c), all=pkChoices().filter(([c])=>!OLMAP || VT || PICK.has(c) || pkTerr(c) || !hasRec(ME,c)), first=all.filter(([c,n])=>n.toLowerCase().startsWith(q)||(nq&&pkTerr(c)&&pkNorm(n).startsWith(nq))),
-    hit=first.concat(nq?all.filter(x=>pkTerr(x[0])&&!first.includes(x)&&(' '+pkNorm(x[1])+' '+pkNorm(x[2])).includes(' '+nq)):[]).slice(0,8);
+  const VT=OLMAP&&PICK===OVIS?ovTaken():null, OM=OLMAP?new Set():onMapKeys(), om=c=>!PICK.has(c)&&OM.has(c), all=pkChoices().filter(([c])=>!OLMAP || VT || PICK.has(c) || pkTerr(c) || !hasRec(ME,c)), hit=countryFind(q,all).slice(0,8);
   box.innerHTML = hit.length ? hit.map(([c,n])=>`<button class="pkres${PICK.has(c)?' on':om(c)||(VT&&VT.has(c))?' onmap':''}" data-c="${esc(c)}">${pkDot(c)}<span class="pkrn">${esc(n)}</span><em>${PICK.has(c)?'✓ Added':VT&&VT.has(c)?(VT.get(c)==='lived'?'Lived':'On your map'):om(c)?'On your map ›':'+ Add'}</em>${PICK.has(c)?`<i class="pkrx" title="Remove ${esc(n)}">✕</i>`:''}</button>`).join('') : '<div class="sub">No match</div>';
   box.querySelectorAll('.pkres').forEach(b=>b.onclick=()=>{ if(om(b.dataset.c)) return openOnMap(b.dataset.c); if(VT&&VT.has(b.dataset.c)){ toast(ovWhy(b.dataset.c)); return; } pickToggle(b.dataset.c); const q=$('#pkQ'); q.value=''; box.innerHTML=''; olGlide(sel); q.focus(); }); }
 const needBorn = () => false;
@@ -1891,7 +1898,7 @@ function cddBind(dd,onPick){ const db=dd.querySelector('.cddb'), dp=dd.querySele
   const lab=()=>{ const v=dd.dataset.v; dd.classList.toggle('has',!!v); db.innerHTML=v?`${pkDot(v)}<span class="cddn">${esc(pkName(v))}</span>`:`<span class="ph">Country</span><i>▾</i>`; };
   const set=v=>{ dd.dataset.v=v; dp.classList.add('hidden'); lab(); if(onPick) onPick(v); }; // '' = removed
   dd.pick=set; dd.querySelector('.cddx').onclick=()=>set('');
-  const list=q=>{ q=(q||'').toLowerCase(); dl.innerHTML=(q?all:all.filter(x=>x[0]===dd.dataset.v).concat(all.filter(x=>x[0]!==dd.dataset.v))).filter(([c,n,x])=>!q||n.toLowerCase().includes(q)||(pkTerr(c)&&pkNorm(q)&&pkNorm(n+' '+x).includes(pkNorm(q)))).map(([c,n])=>`<button type="button" class="cddo${c===dd.dataset.v?' on':''}" data-c="${esc(c)}">${pkDot(c)}<span class="cddn">${esc(n)}</span>${c===dd.dataset.v?`<i class="pkrx" title="Remove ${esc(n)}">✕</i>`:''}</button>`).join('')||'<div class="sub">No match</div>';
+  const list=q=>{ q=(q||'').trim(); dl.innerHTML=(q?countryFind(q,all):all.filter(x=>x[0]===dd.dataset.v).concat(all.filter(x=>x[0]!==dd.dataset.v))).map(([c,n])=>`<button type="button" class="cddo${c===dd.dataset.v?' on':''}" data-c="${esc(c)}">${pkDot(c)}<span class="cddn">${esc(n)}</span>${c===dd.dataset.v?`<i class="pkrx" title="Remove ${esc(n)}">✕</i>`:''}</button>`).join('')||'<div class="sub">No match</div>';
     dl.querySelectorAll('.cddo').forEach(b=>b.onclick=()=>set(b.dataset.c===dd.dataset.v?'':b.dataset.c)); };
   lab(); const place=()=>{ dp.classList.remove('up'); dl.style.maxHeight=''; const r=db.getBoundingClientRect(), vh=innerHeight, below=vh-r.bottom-14, above=r.top-14, need=300, phone=innerWidth<900; const up=phone&&below<need&&above>below; dp.classList.toggle('up',up); dl.style.maxHeight=Math.max(120,Math.min(240,(up?above:below)-70))+'px'; }; // opens down; up only on phone when there's no room below; list never leaves the viewport
   db.onclick=()=>{ const o=dp.classList.toggle('hidden'); if(!o){ place(); list(''); dq.value=''; dq.focus({preventScroll:true}); } }; dq.oninput=()=>list(dq.value);
@@ -2181,7 +2188,7 @@ function pkSaveAll(){ const l=[...PICK]; if(!l.length) return; // each pick goes
   save(); localStorage.setItem('atlas.onb','1'); endPick(); refresh(); location.hash='#/'; toast(`${pkCount(l)} added`); tourAfterOnb(); detNudgeQueue([...new Set(l.filter(k=>!pkTerr(k)))]); }
 
 // ---------- first-run tour: after onboarding closes, a click-through of the main features, then a nudge to add past countries ----------
-// Dec 29 (Jeff): 8 steps, flags last, then the detail bubbles. Where a new user is in it survives a refresh (this tab, this account only), same way as the onboarding draft.
+// Dec 29 (Jeff): flags, then (Jan 1) the shades last, then the detail bubbles. Where a new user is in it survives a refresh (this tab, this account only), same way as the onboarding draft.
 const TOUR=[['#nav [data-r="home"]','globe','Your map','Every country you visit fills in with your color. Tap a country to see the places you\'ve visited and your country score.'],
   ['#nav [data-r="passport"]','book','Your Atlas','Collect badges for every city, UNESCO site, and natural site you visit, plus find ratings on each place to see what places your friends loved.'],
   ['#nav [data-r="add"] .plus','plane','Add a trip','Tap a plus to log a trip to any new place or country.'],
@@ -2189,7 +2196,9 @@ const TOUR=[['#nav [data-r="home"]','globe','Your map','Every country you visit 
   ['#nav [data-r="profile"]','user','You','Your profile, avatar, color and invites live here.'],
   ['#layers','compass','What the map shows','Switch your map between countries, UNESCO sites, and US national parks.'],
   ['#legend','group','You and your friends',()=>S.users.length>1?'Choose whose travels the map shows. Tap All for the whole group, or tap one person to see only theirs.':'Choose whose travels the map shows. It\'s only you for now, and friends appear here once they join your group.'],
-  ['#hflags','flag','Your flags','Each new country you visit adds a flag to your collection, growing from the right.']];
+  ['#hflags','flag','Your flags','Each new country you visit adds a flag to your collection, growing from the right.'],
+  ['#globe','globe','What the shades mean','Your country score sets the shade. The more of a country you explore, the deeper your color gets.',
+    ()=>{ const h=user(ME).color; return `<div class="tourshade"><i style="background:linear-gradient(90deg,${mix(h,.78)},${mix(h,.4)} 50%,${h})"></i><span>Just started</span><span>Deeply explored</span></div>`; }]]; // same strengths as the map's own ramp(): .22, .6, 1
 const TRK='atlas.tourAt', tourGet=()=>{ try{ const d=JSON.parse(sessionStorage.getItem(TRK)); return d&&d.w===olWho()?d.at:null; }catch(e){ return null; } }; // step number, 'add' (past trips prompt), 'tap' (edit your trips popup), or nothing
 const tourSet=at=>{ try{ if(at===null) delete sessionStorage[TRK]; else sessionStorage[TRK]=JSON.stringify({w:olWho(),at}); }catch(e){} };
 const tourOnMap=()=>/^(#\/?(unesco|parks)?\/?)?$/.test(location.hash||''), tourHome=()=>!location.hash.replace(/^#\/?/,'');
@@ -2198,14 +2207,17 @@ function tourClear(){ document.querySelectorAll('#tour,.tourring').forEach(x=>x.
 function tourRect(el){ if(!el||!el.getClientRects().length) return null; let rs=[el.getBoundingClientRect()]; if(el.id==='legend') rs=[...el.querySelectorAll('.pchip')].map(x=>x.getBoundingClientRect()).filter(r=>r.right>0&&r.left<innerWidth);
   if(!rs.length) return null; const l=Math.max(10,Math.min(...rs.map(r=>r.left))), t=Math.min(...rs.map(r=>r.top)), r=Math.min(innerWidth-10,Math.max(...rs.map(x=>x.right))), b=Math.max(...rs.map(x=>x.bottom)); return r-l<2||b-t<2?null:{l,t,r,b}; }
 function tourPlace(){ const d=$('#tour'), i=tourGet(); if(!d||!d.dataset.step||!TOUR[i]) return; const el=document.querySelector(TOUR[i][0]), q=tourRect(el), c=d.querySelector('.tourc'), ring=$('.tourring');
-  d.style.cssText=''; c.style.maxHeight=''; if(!q) return; if(ring) ring.style.cssText=`left:${q.l}px;top:${q.t}px;width:${q.r-q.l}px;height:${q.b-q.t}px`;
+  d.style.cssText=''; c.style.maxHeight=''; if(!q) return;
+  if(el.id==='globe'){ const k=c.getBoundingClientRect(), ph=innerWidth<900, lay=$('#layers'), a=lay&&lay.getClientRects().length?lay.getBoundingClientRect().bottom+12:q.t+10, nav=$('#nav').getBoundingClientRect().top, l=q.l+6, r=ph?q.r-6:k.left-24, b=ph?k.top-20:Math.min(q.b,nav)-14; if(ring) ring.style.cssText=`left:${l}px;top:${a}px;width:${r-l}px;height:${Math.max(0,b-a)}px`; return; }
+  if(ring) ring.style.cssText=`left:${q.l}px;top:${q.t}px;width:${q.r-q.l}px;height:${q.b-q.t}px`;
   const g=20, k=c.getBoundingClientRect(); if(k.right<q.l-g||k.left>q.r+g||k.bottom<q.t-g||k.top>q.b+g) return; // the card never sits on what it points at
   const up=q.t-g, dn=innerHeight-q.b-g; if(up>dn){ d.style.alignItems='flex-end'; d.style.paddingBottom=(innerHeight-up)+'px'; } else { d.style.alignItems='flex-start'; d.style.paddingTop=(q.b+g)+'px'; } c.style.maxHeight=Math.max(up,dn)-10+'px'; }
 addEventListener('resize',()=>tourPlace());
 function atlasTour(i){ i=i||0; tourClear(); tourSet(i); document.body.classList.add('touring');
-  const [sel,em,h,t]=TOUR[i], el=document.querySelector(sel), last=i===TOUR.length-1;
-  if(el && el.getClientRects().length){ el.classList.add('tourhi'); if(el.id==='legend'){ el.scrollLeft=0; const r=document.createElement('div'); r.className='tourring'; document.body.appendChild(r); } }
-  const d=document.createElement('div'); d.id='tour'; d.dataset.step=i+1; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">${ico(em,32)}</div><div class="tourn">${i+1} of ${TOUR.length}</div><h3 id="tourH">${h}</h3><p>${typeof t==='function'?t():t}</p><div class="tourdots">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button type="button" class="btn" id="tourNext">${last?'Done':'Next'}</button><div class="tourrow"><button type="button" class="tourlk" id="tourSkip">Skip</button><button type="button" class="tourlk" id="tourOff">Don't show again</button></div></div>`;
+  const [sel,em,h,t,more]=TOUR[i], el=document.querySelector(sel), last=i===TOUR.length-1;
+  const map=sel==='#globe'; // the map itself: nothing is dimmed, and the ring goes around the part the card leaves free
+  if(el && el.getClientRects().length){ if(!map) el.classList.add('tourhi'); if(map||el.id==='legend'){ if(!map) el.scrollLeft=0; const r=document.createElement('div'); r.className='tourring'+(map?' tourmapring':''); document.body.appendChild(r); } }
+  const d=document.createElement('div'); d.id='tour'; d.classList.toggle('tourmap',map); d.dataset.step=i+1; d.innerHTML=`<div class="tourc" role="dialog" aria-modal="true" aria-labelledby="tourH"><div class="toure">${ico(em,32)}</div><div class="tourn">${i+1} of ${TOUR.length}</div><h3 id="tourH">${h}</h3><p>${typeof t==='function'?t():t}</p>${more?more():''}<div class="tourdots">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button type="button" class="btn" id="tourNext">${last?'Done':'Next'}</button><div class="tourrow"><button type="button" class="tourlk" id="tourSkip">Skip</button><button type="button" class="tourlk" id="tourOff">Don't show again</button></div></div>`;
   document.body.appendChild(d); tourPlace(); [120,500].forEach(ms=>setTimeout(tourPlace,ms)); // again once the header and map have settled
   $('#tourNext').onclick=()=>{ if(last) return tourGo(); tourBase(); atlasTour(i+1); }; $('#tourSkip').onclick=tourGo; $('#tourOff').onclick=()=>{ localStorage.setItem('atlas.tourOff','1'); tourGo(); }; }
 function tourBase(){ if(PLAYER) setPlayer(null,true); if(!tourHome()) location.hash='#/'; } // a map layer or a friend's map tried out during the tour: back to your own world map
@@ -2309,8 +2321,8 @@ function tlState(code, uid=ME){ const mine=S.trips.filter(t=>t.user===uid&&t.cou
 const tlYr = (cls, sel, ph) => `<select class="tly ${cls}" aria-label="${ph}"><option value="">${ph}</option>${Array.from({length:new Date().getFullYear()-1919},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}"${y===+sel?' selected':''}>${y}</option>`).join('')}</select>`;
 const tlvW = v => Math.max(1,String(v).length)+'ch'; // the box is as wide as its number, so number and word sit in the middle together
 const tlHTML = P => `<div class="tle" data-m="${P.m}">
-  <div class="tlask">Have you visited, lived here, or both?</div>
-  <div class="seg tlseg">${[['v','Visited'],['l','Lived'],['b','Both']].map(([k,t])=>`<button type="button" data-m="${k}" class="${P.m===k?'on':''}" aria-pressed="${P.m===k}">${t}</button>`).join('')}</div>
+  <div class="tlask"><b>Which one fits you?</b><small>Pick one.</small></div>
+  <div class="tlpick" role="radiogroup" aria-label="Which one fits you?">${[['v','Visited','I took one or more trips here.'],['l','Lived here','This was my home base for 2+ months.'],['b','Both','I lived here, and also took separate trips.']].map(([k,t,d])=>`<button type="button" role="radio" data-m="${k}" class="${P.m===k?'on':''}" aria-checked="${P.m===k}" tabindex="${P.m===k?0:-1}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
   <div class="fcard tlsec tlv"><div class="tlh">${ico('plane',17,2.2)} <b>Trips</b></div><div class="tlnote">Trips count separately from lived time: visits before you moved there and after you moved away. Time while living there is not a trip.</div>
     <label class="tll1">Year of first trip</label>${tlYr('tlvy',P.vy,'Select a year')}
     <label class="tll1">Number of trips</label><div class="frow ftimes tlstep"><button type="button" class="ftb" data-d="-1" aria-label="One fewer trip">−</button><span class="tlmid"><input type="number" class="tlvn" min="1" max="200" step="1" value="${P.vn}" style="width:${tlvW(P.vn)}" inputmode="numeric" aria-label="Number of trips"><span class="ftl">${+P.vn===1?'trip':'trips'}</span></span><button type="button" class="ftb" data-d="1" aria-label="One more trip">+</button></div>
@@ -2321,7 +2333,8 @@ const tlHTML = P => `<div class="tle" data-m="${P.m}">
     <div class="tlym"><label class="tll1"><span class="lvo">Total Time Spent</span><span class="lvb">Total time lived</span></label><div class="obnote lvo">Include all time living and visiting in your life.</div><div class="frow lvym"><input type="number" class="pkn tlyy" min="0" max="99" step="1" value="${P.lyy}" inputmode="numeric" aria-label="Years lived"><span>years</span><input type="number" class="pkn tlmm" min="0" max="11" step="1" value="${P.lmm}" inputmode="numeric" aria-label="Months lived"><span>months</span></div></div></div>
   <div class="tlerr" hidden></div></div>`;
 function teBind(root){ root.querySelectorAll('.tle').forEach(el=>{ const q=s=>el.querySelector(s);
-  el.querySelectorAll('.tlseg button').forEach(b=>b.onclick=()=>{ el.dataset.m=b.dataset.m; el.querySelectorAll('.tlseg button').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b); }); q('.tlerr').hidden=true; });
+  const opt=[...el.querySelectorAll('.tlpick button')]; opt.forEach((b,i)=>{ b.onclick=()=>{ el.dataset.m=b.dataset.m; opt.forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-checked',x===b); x.tabIndex=x===b?0:-1; }); q('.tlerr').hidden=true; };
+    b.onkeydown=e=>{ const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); const n=opt[(i+d+opt.length)%opt.length]; n.click(); n.focus(); }; });
   const n=q('.tlvn'), lab=()=>{ q('.ftl').textContent=+n.value===1?'trip':'trips'; tlvFit(n); }; lab();
   el.querySelectorAll('.ftb').forEach(b=>b.onclick=()=>{ n.value=Math.min(200,Math.max(1,Math.round(+n.value||1)+(+b.dataset.d))); lab(); });
   n.oninput=lab; const cur=q('.tlcur'), ym=()=>{ q('.tlym').hidden=cur.checked; }; cur.onchange=ym; ym(); }); }
@@ -2367,7 +2380,7 @@ function startDetails(){
 function countryEdit(code){
   const mine = S.trips.filter(t=>t.user===ME && t.country===code).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
   const T0 = tlState(code);
-  openSheet(`<h2>${mine.length?'Edit trips &amp; lived time':'Add a country'}</h2><div class="sub">Add how long you've lived in or visited each country. If you've done both, mark both. Approximate times are fine.</div>
+  openSheet(`<h2>${mine.length?'Edit trips &amp; lived time':'Add a country'}</h2><div class="sub">Add how long you've lived in or visited each country. Approximate times are fine.</div>
    <div class="tledit-wrap" data-c="${code}"><div class="row tlehd">${flagImg(code,26)}<b>${esc(cname(code))}</b></div>
      ${tlHTML(T0)}</div>
    <button class="btn" id="ceSave">Save</button><button class="btn ghost" id="ceBack">‹ Back to ${esc(cname(code))}</button>`, 'full');
@@ -2886,7 +2899,7 @@ function showBadges(keep){
   let list = badgeTab==='np' ? np : un;
   if(badgeTab==='un' && badgeCty) list = list.filter(x=>x.codes.map(normCode).includes(badgeCty));
   const qn = bnorm(badgeQ||''); if(badgeTab==='np' && qn) list = list.filter(x=>bnorm(x.n).startsWith(qn) || bnorm(ptxt(x.n)).startsWith(qn));
-  if(badgeTab==='un' && qn) list = list.filter(x=>bnorm(x.n).startsWith(qn) || x.codes.some(c=>bnorm(cname(normCode(c))).startsWith(qn)));
+  if(badgeTab==='un' && qn){ const cs=new Set(countryFind(badgeQ,[...new Set(un.flatMap(x=>x.codes.map(normCode)))],c=>[c,cname(c)])); list = list.filter(x=>bnorm(x.n).startsWith(qn) || x.codes.some(c=>cs.has(normCode(c)))); }
   const grp = true, ckey = x => x.codes.length ? cname(normCode(x.codes[0])) : (x.where||x.n).replace(/\s*\(.*$/,'');
   const visK = new Set(un.filter(x=>x.me).map(ckey));
   const srt = grp ? [...list].sort((a,b)=>ckey(a).localeCompare(ckey(b)) || (badgeSort==='az'?0:(b.me-a.me)) || a.n.localeCompare(b.n)) : badgeSort==='az' ? [...list].sort((a,b)=>a.n.localeCompare(b.n)) : badgeSort==='country' ? [...list].sort((a,b)=>(a.where||'').localeCompare(b.where||'')||a.n.localeCompare(b.n)) : [...list.filter(x=>x.me), ...list.filter(x=>!x.me)];

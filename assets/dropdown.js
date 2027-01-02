@@ -18,7 +18,7 @@
     const list=pop.querySelector('.adlist'), q=pop.querySelector('input');
     const opts=[...s.options].map((o,i)=>({i,v:o.value,t:o.text,dis:o.disabled,ic:o.dataset.ico||''}));
     let shown=[], act=-1;
-    const render=()=>{ const f=(q&&q.value||'').trim().toLowerCase(); shown=opts.filter(o=>!f||o.t.toLowerCase().includes(f)||o.v.toLowerCase()===f);
+    const render=()=>{ const f=(q&&q.value||'').trim().toLowerCase(); shown=f?window.atlasCountryFind(f,opts,o=>[o.v,o.t.replace(/ · On your map$/,'')]):opts; // only country lists have a search box
       list.innerHTML=shown.length?shown.map((o,k)=>`<div class="ado${o.i===s.selectedIndex?' sel':''}${o.dis?' dis':''}" role="option" data-k="${k}" aria-selected="${o.i===s.selectedIndex}">${o.ic?`<span class="adf">${o.ic}</span>`:d.country?`<span class="adf">${flag(o.v)}</span>`:''}<span class="adt">${esc(o.t)}</span>${o.i===s.selectedIndex?'<span class="adck">✓</span>':''}</div>`).join(''):'<div class="adno">No matches</div>';
       act=Math.max(0,shown.findIndex(o=>o.i===s.selectedIndex)); hl(true); };
     const hl=scroll=>{ list.querySelectorAll('.ado').forEach((e,k)=>e.classList.toggle('act',k===act)); const e=list.children[act]; if(scroll&&e&&e.scrollIntoView) e.scrollIntoView({block:'nearest'}); };

@@ -12,7 +12,7 @@ const SB=window.supabase.createClient('https://zmisajxjslnntptvtlqz.supabase.co'
 window.ATLAS_SB=SB;
 const TABKEYS=['atlas.rl','atlas.detNudge','atlasRecovery']; // belong to one tab (sessionStorage), never saved to the account
 const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !TABKEYS.includes(k) && k!=='atlas.rateAsked';
-const APPS=['app.js?v=20270101230318','assets/social.js?v=20270101230318','assets/dropdown.js?v=20270101230318'];
+const APPS=['app.js?v=20270102005135','assets/social.js?v=20270102005135','assets/dropdown.js?v=20270102005135'];
 const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
 let uid=null, timer=null, ready=false;
 const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=_get(k); } return o; };
