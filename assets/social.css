@@ -121,3 +121,6 @@ body.mkplace1 #rateBadge{display:none!important}
 .mkinv .mkinvh{display:block}
 .mkrtp{display:grid;grid-template-columns:repeat(4,max-content);gap:8px}.mkrtb{justify-content:center}
 @media (max-width:480px){.mkrtp{grid-template-columns:1fr 1fr}}
+
+/* place page title: no gap kept for the X (the star row sits below it), and long names get smaller letters so they fill the line */
+.mkpt{gap:10px}#sheet .mkpt h2{padding-right:0;text-wrap:pretty}.mkpt h2.ptl{font-size:22px;line-height:1.2}.mkpt h2.ptxl{font-size:18px;line-height:1.25}
